@@ -121,10 +121,10 @@ const PUBLISHED=Object.keys(VIDEOS).map(Number).sort((a,b)=>a-b);
 const jsq=s=>"'"+String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;')+"'";
 const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today=()=>new Date().toISOString().slice(0,10);
-let S={consent:"",guestStart:"",guestDismiss:"",account:null,theme:"light",lang:"en",xp:0,done:[],saved:[],posts:[],likes:{},comments:{},friends:["Marie 🇫🇷","Lucas","Sofia"],chat:{},basket:[],notifRead:[],quizAnswered:[],plays:{},premium:false,avatar:"",cover:"",privacy:{userId:"Public",dob:"Friends"},dob:"",reminder:true,weak:[],cefr:"",streak:1};
+let S={consent:"",guestStart:"",guestDismiss:"",account:null,theme:"light",lang:"en",xp:0,done:[],saved:[],posts:[],likes:{},comments:{},friends:["Marie 🇫🇷","Lucas","Sofia"],chat:{},basket:[],notifRead:[],quizAnswered:[],feedSeen:{},plays:{},premium:false,avatar:"",cover:"",privacy:{userId:"Public",dob:"Friends"},dob:"",reminder:true,weak:[],cefr:"",streak:1};
 try{const raw=(window.Android&&Android.getData&&Android.getData("f100v7"))||localStorage.getItem("f100v7");if(raw)S=Object.assign(S,JSON.parse(raw));}catch(e){}
 function save(){try{const v=JSON.stringify(S);localStorage.setItem("f100v7",v);if(window.Android&&Android.saveData)Android.saveData("f100v7",v);}catch(e){}}
-let view="home",menuOpen=false,openGroups=["learning"],toastMsg="",toastT=null,authOpen=false,composerOpen=false,robotOpen=false,dictQ="",profileTab="posts",puzzleTab="puzzle",chatPerson=null,adCb=null,adSec=0,feedSeed=0,newsTr={},objOpen=false,storyDay=null,videoDay=null,exam=null,game=null,speakIdx=0,writeIdx=0,levelIdx=0,termsReturn="app",consentChecked=false,authTab="create";
+let view="home",menuOpen=false,openGroups=["learning"],toastMsg="",toastT=null,authOpen=false,composerOpen=false,robotOpen=false,dictQ="",profileTab="posts",puzzleTab="puzzle",chatPerson=null,adCb=null,adSec=0,feedSeed=0,feedLimit=36,sessionSeen=new Set(),quizFeedback={},newsTr={},objOpen=false,storyDay=null,videoDay=null,exam=null,game=null,speakIdx=0,writeIdx=0,levelIdx=0,termsReturn="app",consentChecked=false,authTab="create";
 function toast(m){toastMsg=m;render();clearTimeout(toastT);toastT=setTimeout(()=>{toastMsg="";render()},4200)}
 function go(v){view=v;menuOpen=false;render();const m=$("main");if(m)m.scrollTop=0;if(window.Android&&Android.setUiState)try{Android.setUiState(!!chatPerson,v)}catch(e){}}
 const guestDay=S.guestStart?Math.max(1,Math.floor((new Date(today())-new Date(S.guestStart))/864e5)+1):0;
@@ -163,22 +163,43 @@ const NEWS=[["La météo annonce du soleil à Paris ce week-end.","The weather f
 ["Les trains pour Lyon partent toutes les heures.","Trains to Lyon leave every hour."],
 ["Une nouvelle boulangerie fait le meilleur croissant de la rue.","A new bakery makes the best croissant on the street."],
 ["La bibliothèque propose des cours de français gratuits.","The library offers free French classes."]];
-const OBJECTS=[["le livre","the book","masculine"],["la table","the table","feminine"],["le café","the coffee / café","masculine"],["la maison","the house","feminine"],["le train","the train","masculine"],["la fleur","the flower","feminine"]];
+const OBJECTS=[["la brosse à dents","the toothbrush","feminine"],["le rasoir","the razor","masculine"],["les lunettes","the glasses","feminine plural"],["la fourchette","the fork","feminine"],["la cuillère","the spoon","feminine"],["l’assiette","the plate","feminine"],["le patron / la patronne","the boss (m/f)","masculine / feminine"],["le livre","the book","masculine"],["la table","the table","feminine"],["le café","the coffee / café","masculine"],["la maison","the house","feminine"],["le train","the train","masculine"],["la fleur","the flower","feminine"]];
 const QUIZ=[["How do you say “thank you very much”?","Merci beaucoup",["Merci beaucoup","Bonjour","Au revoir","S'il vous plaît"]],
 ["“Je voudrais un café” means…","I would like a coffee",["I would like a coffee","I am tired","Where is the station?","See you tomorrow"]],
 ["Which is correct: ___ maison","la",["la","le","les","un"]],
 ["“Où est la gare ?” asks…","Where is the station?",["Where is the station?","How much is it?","What time is it?","Do you speak English?"]],
 ["“J'ai faim” means…","I am hungry",["I am hungry","I am cold","I am happy","I am late"]],
 ["How do you say “slowly, please”?","Lentement, s'il vous plaît",["Lentement, s'il vous plaît","Vite, merci","À demain","Bonne nuit"]]];
-function feedQuiz(){const q=QUIZ.find((_,i)=>!S.quizAnswered.includes(i));if(!q)return "";
- const idx=QUIZ.indexOf(q);const opts=[...q[2]].sort((a,b)=>(a.length*7+idx)%5-(b.length*7+idx)%5);
- return `<section class="card" aria-label="Feed quiz"><p class="small dim" style="font-weight:900">🧩 QUICK QUIZ · +10 XP</p>
- <h2 style="margin:6px 0">${esc(q[0])}</h2>
- ${opts.map(o=>`<button class="opt" onclick="answerQuiz(${idx},${jsq(o)})">${esc(o)}</button>`).join("")}
- <p class="dim small">Answered quizzes disappear and never repeat.</p></section>`}
+
+const SENTENCES=[["Je voudrais un café, s’il vous plaît.","I would like a coffee, please."],["Où est la gare ?","Where is the train station?"],["Je ne comprends pas. Lentement, s’il vous plaît.","I don’t understand. Slowly, please."],["Combien coûte le billet ?","How much is the ticket?"],["Je vais à la boulangerie.","I am going to the bakery."],["Pouvez-vous m’aider ?","Can you help me?"],["Je suis en retard, désolé.","I am late, sorry."],["À demain, bonne journée !","See you tomorrow, have a good day!"]];
+function quizCard(idx){const q=QUIZ[idx];const done=S.quizAnswered.includes(idx);
+ return `<section class="card" data-feed="quiz${idx}" aria-label="Feed quiz"><p class="small dim" style="font-weight:900">🧩 QUICK QUIZ</p><h2 style="margin:6px 0">${esc(q[0])}</h2>
+ ${done?`<p style="font-weight:900;color:var(--green)">${esc(quizFeedback[idx]||("✅ Answer: "+q[1]))}</p><p class="dim small">This quiz will not repeat after refresh.</p>`:q[2].map(o=>`<button class="opt" onclick="answerQuiz(${idx},${jsq(o)})">${esc(o)}</button>`).join("")}</section>`}
 function answerQuiz(i,o){if(S.quizAnswered.includes(i))return;S.quizAnswered.push(i);
- if(o===QUIZ[i][1]){S.xp+=10;toast("✅ Correct! +10 XP")}else{S.weak.push(QUIZ[i][1]);toast("💪 Not quite — correct answer: "+QUIZ[i][1])}
+ if(o===QUIZ[i][1]){S.xp+=10;quizFeedback[i]="✅ Correct! +10 XP — "+QUIZ[i][1]}else{S.weak.push(QUIZ[i][1]);quizFeedback[i]="💪 Correct answer: "+QUIZ[i][1]}
  save();render()}
+function feedStream(){
+ const daySeed=[...today()].reduce((a,c)=>a+c.charCodeAt(0),0)+feedSeed*97;
+ const rot=(arr,n)=>arr.map((_,i)=>arr[(i+daySeed)%arr.length]).slice(0,n);
+ const cards=[];
+ cards.push({id:"mission",html:`<section class="card" data-feed="mission" aria-label="Today mission"><p class="small dim" style="font-weight:900">🎯 TODAY’S MISSION</p><h2 style="margin:6px 0">Watch · Puzzle · Speak · Write</h2><p class="dim" style="font-weight:700">One small step each. Score stays in Profile.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="go('video')">🎬 Video</button><button class="btn-soft" onclick="go('puzzle')">🧩 Puzzle</button></div></section>`});
+ rot(NEWS,5).forEach((n,i)=>cards.push({id:"news"+NEWS.indexOf(n),html:`<article class="card" data-feed="news${NEWS.indexOf(n)}"><p class="small dim" style="font-weight:900">📰 FRENCH NEWS · PRACTICE HEADLINE ${i+1}/5</p><h2 style="margin:6px 0">${esc(n[0])}</h2>${newsTr[NEWS.indexOf(n)]?`<p class="dim" style="font-weight:700">${esc(n[1])}</p>`:""}<div style="display:flex;gap:8px;flex-wrap:wrap">${listenBtn(n[0])}<button class="chip" aria-label="Translate headline ${NEWS.indexOf(n)+1}" onclick="newsTr[${NEWS.indexOf(n)}]=!newsTr[${NEWS.indexOf(n)}];render()">${newsTr[NEWS.indexOf(n)]?"Hide translation":"🌐 Translate this news"}</button></div></article>`}));
+ rot(OBJECTS,4).forEach(o=>cards.push({id:"obj"+o[0],html:`<section class="card" data-feed="obj${esc(o[0])}"><p class="small dim" style="font-weight:900">🖼️ DAILY OBJECT · LE / LA</p><h2 style="font-size:32px;margin:6px 0">${esc(o[0])}</h2><p class="dim" style="font-weight:700">${esc(o[1])} · ${esc(o[2])}</p><div style="display:flex;gap:8px;flex-wrap:wrap">${listenBtn(o[0])}<button class="chip" onclick="saveWord(${jsq(o[0])},${jsq(o[1])})">🧺 Word Basket</button><button class="btn-blue" onclick="objOpen=!objOpen;render()">Learn More</button>${objOpen?`<p style="font-weight:700">Always learn the article with the word: <b>${esc(o[0])}</b>. Example: « Je vois ${esc(o[0])}. »</p>`:""}</div></section>`}));
+ QUIZ.forEach((q,i)=>{if(!S.quizAnswered.includes(i)||quizFeedback[i])cards.push({id:"quiz"+i,html:quizCard(i)})});
+ SENTENCES.forEach((x,i)=>cards.push({id:"sent"+i,html:`<article class="card" data-feed="sent${i}"><p class="small dim" style="font-weight:900">💬 SENTENCE OF THE MOMENT</p><h2 style="margin:6px 0">${esc(x[0])}</h2><p class="dim" style="font-weight:700">${esc(x[1])}</p><div style="display:flex;gap:8px;flex-wrap:wrap">${listenBtn(x[0])}<button class="chip" onclick="saveWord(${jsq(x[0])},${jsq(x[1])})">🧺 Save phrase</button></div></article>`}));
+ [30,29,27,26,25,24,23,22,21,20].forEach(d=>cards.push({id:"vid"+d,html:`<article class="card" data-feed="vid${d}"><div style="display:flex;gap:10px;align-items:center"><img class="avatar" src="assets/icon.webp" alt=""><div><b>French in 100 Days</b><div class="dim small">Day ${d} · ${esc(TOPICS[d-1]||"French lesson")} · 🎬 Video</div></div></div><img src="assets/lessons/day${String(d).padStart(2,"0")}.webp" alt="Day ${d} lesson photo" style="width:100%;border-radius:18px;margin:12px 0" onerror="this.src='assets/scene-paris.webp'"><button class="btn" onclick="videoDay=${d};go('video')">▶ Watch Day ${d}</button></article>`}));
+ [18,15,12,9,6,3].forEach(d=>cards.push({id:"photo"+d,html:`<article class="card" data-feed="photo${d}"><p class="small dim" style="font-weight:900">📸 LESSON PHOTO · DAY ${d}</p><img src="assets/lessons/day${String(d).padStart(2,"0")}.webp" alt="Day ${d} photo" style="width:100%;border-radius:18px" onerror="this.src='assets/scene-boulangerie.webp'"><h2 style="margin:10px 0 4px">${esc(TOPICS[d-1]||"French lesson")}</h2><button class="btn-soft" onclick="videoDay=${d};go('video')">Open lesson</button></article>`}));
+ if(!S.premium)for(let i=0;i<4;i++)cards.splice(6+i*8,0,{id:"ad"+i,html:`<section class="card" data-feed="ad${i}" style="border:2px dashed var(--border)"><p class="small dim" style="font-weight:900">SPONSORED · AD</p><h2 style="margin:6px 0">👑 Premium — no ads</h2><p class="dim" style="font-weight:700">Unlimited practice. Videos always free.</p><button class="btn" onclick="go('premium')">See Premium</button></section>`});
+ const fresh=cards.filter(c=>!S.feedSeen[c.id]||Date.now()-S.feedSeen[c.id]>2*864e5||c.id==="mission"||quizFeedback[c.id.replace("quiz","")]);
+ const _g={};fresh.forEach(c=>{const k=["mission","news","obj","quiz","sent","vid","photo","ad"].find(x=>c.id.startsWith(x))||"misc";(_g[k]=_g[k]||[]).push(c)});
+ const _keys=["news","obj","quiz","sent","vid","photo","ad"];const ordered=[];
+ if(_g.mission)ordered.push(..._g.mission);
+ for(let i=0;ordered.length<fresh.length;i++){let added=false;for(const k of _keys){if(_g[k]&&_g[k][i]){ordered.push(_g[k][i]);added=true}}if(!added)break}
+ const shown=ordered.slice(0,feedLimit);
+ return shown.map(c=>c.html).join("")+`<div id="feedMore" class="card" style="text-align:center"><b>${ordered.length>feedLimit?"↓ Keep scrolling — more French coming":"✨ You are caught up. Pull to refresh for fresh order."}</b><br><button class="btn-soft" style="margin-top:10px" onclick="loadMoreFeed()">Load more</button></div>`;
+}
+function loadMoreFeed(){feedLimit+=12;render()}
+
 function postCard(p){const liked=S.likes[p.id];const cs=S.comments[p.id]||[];
  return `<article class="card"><div style="display:flex;gap:10px;align-items:center"><img class="avatar" src="${esc(p.avatar||avatarSrc())}" alt="">
  <div><b>${esc(p.author)}</b><div class="dim small">${esc(p.when||"Today")} · 🌍 Public</div></div></div>
@@ -220,28 +241,8 @@ function homeView(){const obj=OBJECTS[(new Date().getDate()+feedSeed)%OBJECTS.le
   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="go('video')">🎬 Watch Day ${PUBLISHED.find(d=>!S.done.includes(d))||30}</button>
   <button class="btn-soft" onclick="go('puzzle')">🧩 Play puzzle</button>${listenBtn("Bienvenue ! Apprenons le français ensemble.")}</div></article>
  ${S.posts.map(postCard).join("")}
- <section class="card" aria-label="Object of the day"><p class="small dim" style="font-weight:900">🖼️ OBJECT OF THE DAY · LE / LA</p>
-  <h2 style="font-size:34px;margin:6px 0">${esc(obj[0])}</h2><p class="dim" style="font-weight:700">${esc(obj[1])} · ${obj[2]} — use <b>${obj[0].split(" ")[0]}</b> before this noun.</p>
-  <div style="display:flex;gap:8px;flex-wrap:wrap">${listenBtn(obj[0])}
-  <button class="chip" onclick="saveWord(${jsq(obj[0])},${jsq(obj[1])})">${S.basket.some(w=>w.fr===obj[0])?"🧺 In basket":"🧺 Save to Word Basket"}</button>
-  <button class="btn-blue" aria-expanded="${objOpen}" onclick="objOpen=!objOpen;render()">Learn More ${objOpen?"▲":"▼"}</button></div>
-  ${objOpen?`<div style="margin-top:12px;background:var(--surface2);border-radius:16px;padding:14px;font-weight:700">
-   <p>French nouns are masculine (<b>le</b>) or feminine (<b>la</b>). Always learn the article with the word: <b>${esc(obj[0])}</b>, never the word alone.</p>
-   <p>Example: « Je vois ${esc(obj[0])}. » — I see ${esc(obj[1])}. ${listenBtn("Je vois "+obj[0]+".","Listen example")}</p>
-   <button class="chip" onclick="openDict(${jsq(obj[0].split(" ")[1]||obj[0])})">📖 Open in dictionary</button></div>`:""}</section>
- <section class="card" aria-label="French news practice"><h2 style="margin:0 0 4px">📰 French news · practice headlines</h2>
-  <p class="dim small">5 short headlines. Tap Translate to check yourself.</p>
-  ${NEWS.map((n,i)=>`<div style="border-top:1px solid var(--border);padding:12px 0">
-   <p style="font-weight:800;margin:0 0 6px">${esc(n[0])}</p>
-   ${newsTr[i]?`<p class="dim" style="font-weight:700;margin:0 0 8px">${esc(n[1])}</p>`:""}
-   <div style="display:flex;gap:8px">${listenBtn(n[0])}
-   <button class="chip" aria-label="Translate headline ${i+1}" onclick="newsTr[${i}]=!newsTr[${i}];render()">${newsTr[i]?"Hide translation":"🌐 Translate"}</button></div></div>`).join("")}</section>
- ${feedQuiz()}
- <section class="card" aria-label="Sponsored" style="border:2px dashed var(--border)">
-  <p class="small dim" style="font-weight:900;margin:0">SPONSORED · AD</p>
-  <h2 style="margin:6px 0">👑 French in 100 Days Premium</h2>
-  <p class="dim" style="font-weight:700">Unlimited puzzle, speaking &amp; writing — no ads. Videos always stay free.</p>
-  <button class="btn" onclick="go('premium')">See Premium plans</button></section>
+ ${feedStream()}
+ 
  <section class="card" aria-label="Follow us"><h2 style="margin-top:0">Follow French in 100 Days</h2>
   <div style="display:flex;gap:8px;flex-wrap:wrap">
   <a class="chip" href="https://www.facebook.com/frenchin100days" target="_blank" rel="noopener">📘 Facebook</a>
@@ -705,8 +706,8 @@ function bottomNav(){const un=PUBLISHED.filter(d=>!S.done.includes(d)).length;
  ${b("notifications",I.bell,"Notifications",unread())}
  <button class="${view==="profile"?"on":""}" aria-label="Profile" aria-current="${view==="profile"}" onclick="go('profile')">
  <img src="${avatarSrc()}" alt=""><span>Profile</span></button></nav>`}
-function refreshContent(){feedSeed++;toast(navigator.onLine?"↻ Content refreshed — Day 1–27, 29–30 unlocked":"📴 Offline — showing saved lessons, dictionary and phrases");render()}
-function render(){document.documentElement.dataset.theme=S.theme;
+function refreshContent(){sessionSeen.forEach(id=>S.feedSeen[id]=Date.now());sessionSeen.clear();quizFeedback={};feedLimit=36;feedSeed++;save();toast(navigator.onLine?"↻ Content refreshed — Day 1–27, 29–30 unlocked":"📴 Offline — showing saved lessons, dictionary and phrases");render()}
+function render(){const _ms=document.getElementById("mainScroll");const _st=_ms?_ms.scrollTop:0;document.documentElement.dataset.theme=S.theme;
  const views={home:homeView,video:videoView,puzzle:puzzleView,notifications:notifView,profile:profileView,
  messages:messagesView,dashboard:dashboardView,premium:premiumView,terms:termsView};
  const main=(views[view]||homeView)();
@@ -733,6 +734,10 @@ document.addEventListener("keydown",e=>{if(/INPUT|TEXTAREA|SELECT/.test(document
 window.addEventListener("online",()=>toast("✅ Back online — content resynced"));
 window.addEventListener("offline",()=>render());
 window.toggleChat=()=>{chatPerson=null;go("home")};
+setInterval(()=>{const m=document.getElementById("mainScroll");if(!m||view!=="home")return;
+ document.querySelectorAll("[data-feed]").forEach(el=>{const r=el.getBoundingClientRect();if(r.top<innerHeight&&r.bottom>0)sessionSeen.add(el.dataset.feed)});
+ const more=document.getElementById("feedMore");if(more&&more.getBoundingClientRect().top<innerHeight+300&&feedLimit<80){feedLimit+=12;const st=m.scrollTop;render();const n=document.getElementById("mainScroll");if(n)n.scrollTop=st}
+},900);
 render();
 </script>
 </body></html>
