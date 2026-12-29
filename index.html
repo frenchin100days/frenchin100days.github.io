@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>French in 100 Days — Learn French Together</title>
+<meta name="description" content="French in 100 Days: a social French learning website and app prototype.">
+<style>
+:root{--blue:#0055a4;--red:#ef4135;--bg:#f4f7fb;--card:#fff;--ink:#14213d;--muted:#667085;--line:#dbe4f0;--soft:#eaf2ff}
+body.dark{--bg:#0d1526;--card:#16223a;--ink:#f4f7fb;--muted:#b8c4d8;--line:#2a3a5c;--soft:#1d2f52}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+button{font:inherit;cursor:pointer;border:0;border-radius:999px;padding:.55rem .95rem;background:var(--soft);color:var(--ink)}button.primary{background:var(--blue);color:#fff}button.red{background:var(--red);color:#fff}button:hover{filter:brightness(.96)}
+.flag{height:6px;background:linear-gradient(90deg,var(--blue) 0 33%,#fff 33% 66%,var(--red) 66%)}
+header{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line)}
+.top{max-width:1280px;margin:auto;display:flex;align-items:center;gap:1rem;padding:.7rem 1rem}.logo{font-weight:900;font-size:1.25rem}.logo span{color:var(--blue)}.logo b{color:var(--red)}
+nav.desktop{display:flex;gap:.35rem;margin-left:auto}nav.desktop button.active{background:var(--blue);color:#fff}.icon{position:relative}.badge{position:absolute;top:-4px;right:-2px;background:var(--red);color:#fff;border-radius:999px;font-size:.68rem;padding:.05rem .35rem}
+.layout{max-width:1280px;margin:auto;display:grid;grid-template-columns:250px 1fr 320px;gap:1rem;padding:1rem}aside,.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:1rem}aside{height:max-content;position:sticky;top:82px}
+.hero{background:linear-gradient(120deg,var(--blue),#2b7cd3 55%,var(--red));color:#fff;border-radius:24px;padding:1.6rem;margin-bottom:1rem}.hero h1{font-size:clamp(2rem,5vw,3.6rem);line-height:1;margin:.2rem 0}.hero p{max-width:640px}
+.stories{display:flex;gap:.8rem;overflow:auto;padding:.4rem 0}.story{text-align:center;min-width:76px}.avatar{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-size:1.8rem;background:linear-gradient(135deg,#fff,var(--soft));border:3px solid var(--red);margin:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:1rem}.object{font-size:3rem}.fr{font-size:1.35rem;font-weight:800;color:var(--blue)}body.dark .fr{color:#8fc1ff}.muted{color:var(--muted)}section.view{display:none}section.view.active{display:block}.stack{display:grid;gap:1rem}
+.video{min-height:150px;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(150deg,var(--soft),var(--card))}.video.locked{opacity:.62}.play{font-size:2rem}
+input,textarea,select{width:100%;padding:.75rem;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:inherit}.row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}.pill{display:inline-block;padding:.25rem .6rem;border-radius:999px;background:var(--soft)}
+.chat{display:grid;gap:.6rem}.bubble{max-width:82%;padding:.7rem .9rem;border-radius:18px;background:var(--soft)}.bubble.me{margin-left:auto;background:var(--blue);color:#fff}.friend{display:flex;justify-content:space-between;padding:.55rem 0;border-bottom:1px solid var(--line)}
+#toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%) translateY(30px);background:#14213d;color:#fff;padding:.7rem 1rem;border-radius:999px;opacity:0;transition:.25s;z-index:50}#toast.show{opacity:1;transform:translateX(-50%)}
+#pull{text-align:center;color:var(--muted);height:0;overflow:hidden;transition:height .2s}.robot{font-size:4rem;text-align:center}dialog{border:0;border-radius:22px;max-width:520px;width:92%;background:var(--card);color:var(--ink)}dialog::backdrop{background:#0008}
+.bottomnav{display:none}@media(max-width:980px){.layout{grid-template-columns:1fr;padding:.7rem .7rem 92px}aside{display:none}nav.desktop{display:none}.bottomnav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:30;background:var(--card);border-top:1px solid var(--line);padding:.45rem}.bottomnav button{flex:1;background:transparent;border-radius:14px;font-size:.78rem}.bottomnav button.active{background:var(--blue);color:#fff}}
+</style></head><body>
+<div class="flag"></div><header><div class="top"><div class="logo">🇫🇷 <span>French</span> in <b>100 Days</b></div>
+<nav class="desktop" aria-label="Main"></nav>
+<button class="icon" onclick="showPanel('notes')" aria-label="Notifications">🔔<span class="badge" id="noteCount">3</span></button>
+<button class="icon" onclick="showPanel('basket')" aria-label="Word basket">🧺<span class="badge" id="basketCount">0</span></button>
+<button onclick="toggleTheme()" aria-label="Bright or dark mode">☀️/🌙</button></div></header>
+<div id="pull">↓ Pull to refresh…</div>
+<div class="layout">
+<aside><h2>Bonjour, Deepak! 👋</h2><p class="muted">Day 27 of 100 · 🔥 12-day streak</p><progress value="27" max="100" style="width:100%"></progress><p><span class="pill">⭐ 1,240 XP</span> <span class="pill">🏆 Level A2</span></p><hr><h3>One account, everywhere</h3><p class="muted">Design note: the app runs under this website. Website and app will share <strong>one account and one database</strong> — progress, friends, chats, notifications and your word basket stay in sync.</p><button class="primary" onclick="go('videos')">▶ Continue Day 27</button></aside>
+<main>
+<section id="feed" class="view active stack">
+<div class="hero"><p>🇫🇷 SOCIAL FRENCH LEARNING</p><h1>Learn French in 100 days, together.</h1><p>Daily videos, friendly stories, object cards, quizzes, speaking and writing — on desktop and mobile, with one shared account.</p><div class="row"><button class="red" onclick="go('videos')">Start today’s lesson</button><button onclick="speak('Bonjour ! Bienvenue à French in 100 Days.')">🔊 Écouter</button></div></div>
+<div class="card"><h2>Stories</h2><div class="stories" id="stories"></div></div>
+<div class="card"><h2>📰 French news for learners</h2><p><strong>Paris se prépare pour le printemps</strong> <button onclick="speak('Paris se prépare pour le printemps.')">🔊</button></p><p class="muted">Paris is getting ready for spring. Tap any French sentence to listen.</p><p><strong>Un nouveau café ouvre près de la Seine.</strong> <button onclick="speak('Un nouveau café ouvre près de la Seine.')">🔊</button></p></div>
+<div><h2>Tap an object · écoutez · add it to your basket</h2><div class="grid" id="objects"></div></div>
+<div class="card"><h2>⚡ Quick quiz</h2><p>What does <strong class="fr">la pomme</strong> mean?</p><div class="row" id="quiz"></div><p id="quizOut" aria-live="polite"></p></div>
+<div class="card"><h2>Community feed</h2><p>🧑‍🎓 <strong>Marie</strong> finished Day 27 and earned 50 XP.</p><p class="muted">“Je parle français tous les jours !” <button onclick="speak('Je parle français tous les jours !')">🔊 Listen</button> · ❤️ 24 · 💬 6</p><div class="row"><button onclick="toast('❤️ Liked')">❤️ Like</button><button onclick="go('profile')">💬 Chat with friends</button></div></div>
+</section>
+<section id="videos" class="view stack"><div class="card"><h2>🎬 Video lessons — Days 1–30</h2><p class="muted">Days 1–27, 29 and 30 are unlocked in this prototype. Day 28 is locked.</p></div><div class="grid" id="videoGrid"></div></section>
+<section id="practice" class="view stack">
+<div class="card"><h2>🧩 Puzzle — build the sentence</h2><p>Tap the words in order: <em>I would like a coffee, please.</em></p><div class="row" id="puzzleWords"></div><p><strong id="puzzleOut"></strong></p><div class="row"><button class="primary" onclick="checkPuzzle()">Check</button><button onclick="resetPuzzle()">Reset</button><button onclick="speak('Je voudrais un café, s’il vous plaît.')">🔊 Listen</button></div></div>
+<div class="card"><h2>🎙️ Speaking</h2><p class="fr">Bonjour, je m’appelle Deepak. J’apprends le français.</p><div class="row"><button onclick="speak('Bonjour, je m’appelle Deepak. J’apprends le français.')">🔊 Listen first</button><button class="red" onclick="speakPractice()">🎙️ Speak now</button></div><p id="speakOut" class="muted">Uses your browser’s speech recognition where available.</p></div>
+<div class="card"><h2>✍️ Writing</h2><p>Write in French: <em>Today I am learning French with my friends.</em></p><textarea id="writing" rows="3" placeholder="Aujourd’hui…"></textarea><div class="row" style="margin-top:.6rem"><button class="primary" onclick="checkWriting()">Check my writing</button><button onclick="speak(document.getElementById('writing').value||'Aujourd’hui, j’apprends le français avec mes amis.')">🔊 Hear it</button></div><p id="writeOut"></p></div>
+</section>
+<section id="dictionary" class="view stack"><div class="card"><div class="robot">🤖</div><h2 style="text-align:center">Dictionary Robot</h2><p class="muted" style="text-align:center">Ask me in English or French — try <em>apple, bonjour, coffee, merci, house</em>.</p><div class="row"><input id="dictInput" placeholder="Type a word…" style="flex:1" onkeydown="if(event.key==='Enter')askRobot()"><button class="primary" onclick="askRobot()">Ask 🤖</button></div><p id="dictOut" aria-live="polite"></p></div></section>
+<section id="profile" class="view stack">
+<div class="card"><h2>👤 Deepak</h2><p class="muted">@deepak · Paris · Learning French 🇫🇷 · Day 27/100</p><p><span class="pill">⭐ 1,240 XP</span> <span class="pill">🔥 12 days</span> <span class="pill">👥 128 friends</span></p></div>
+<div class="card"><h2>Friends</h2><div id="friends"></div></div>
+<div class="card"><h2>💬 Chat with Marie</h2><div class="chat" id="chat"><div class="bubble">Salut Deepak ! Tu as fini le jour 27 ? <button onclick="speak('Salut Deepak ! Tu as fini le jour vingt-sept ?')">🔊</button></div><div class="bubble me">Oui ! C’était super. 😊</div></div><div class="row" style="margin-top:.7rem"><input id="chatInput" placeholder="Écris un message…" style="flex:1" onkeydown="if(event.key==='Enter')sendChat()"><button class="primary" onclick="sendChat()">Send</button></div></div>
+</section>
+</main>
+<aside><h3>🔔 Notifications</h3><p>Marie liked your progress.</p><p>🎬 Day 29 video is unlocked.</p><p>🏆 You earned the “Bavard” badge.</p><hr><h3>🧺 Word basket</h3><div id="basketList"><p class="muted">Tap ➕ on object cards to collect words.</p></div><hr><h3>Daily phrase</h3><p class="fr">Petit à petit, l’oiseau fait son nid.</p><p class="muted">Little by little, the bird builds its nest.</p><button onclick="speak('Petit à petit, l’oiseau fait son nid.')">🔊 Listen</button></aside>
+</div>
+<nav class="bottomnav" aria-label="Mobile"></nav><div id="toast"></div>
+<dialog id="panel"><div id="panelBody"></div><form method="dialog"><button class="primary">Close</button></form></dialog>
+<script>
+const views=[['feed','🏠 Feed'],['videos','🎬 Videos'],['practice','🧩 Practice'],['dictionary','🤖 Dictionary'],['profile','👤 Profile']];
+function navHTML(){return views.map(v=>`<button data-view="${v[0]}" onclick="go('${v[0]}')">${v[1]}</button>`).join('')}
+document.querySelector('nav.desktop').innerHTML=navHTML();document.querySelector('.bottomnav').innerHTML=navHTML();
+function go(id){document.querySelectorAll('.view').forEach(s=>s.classList.toggle('active',s.id===id));document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===id));scrollTo({top:0,behavior:'smooth'})}
+go('feed');
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200)}
+function speak(text){if(!text)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='fr-FR';u.rate=.88;const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.startsWith('fr'));if(v)u.voice=v;speechSynthesis.speak(u)}
+function toggleTheme(){document.body.classList.toggle('dark');localStorage.theme=document.body.classList.contains('dark')?'dark':'bright';toast(document.body.classList.contains('dark')?'🌙 Dark mode':'☀️ Bright mode')}
+if(localStorage.theme==='dark')document.body.classList.add('dark');
+const stories=[['👩','Marie','Bonjour !'],['🧑','Lucas','Au café'],['👧','Emma','Les couleurs'],['🧔','Hugo','À Paris'],['👵','Mamie','La cuisine'],['🐶','Chien','Les animaux']];
+document.getElementById('stories').innerHTML=stories.map(s=>`<div class="story"><button class="avatar" onclick="speak('${s[2]}');toast('${s[1]}: ${s[2]}')">${s[0]}</button><div>${s[1]}</div><small class="muted">${s[2]}</small></div>`).join('');
+const objects=[['🍎','la pomme','the apple'],['☕','le café','the coffee'],['🥐','le croissant','the croissant'],['🏠','la maison','the house'],['📚','le livre','the book'],['🚲','le vélo','the bicycle'],['🐱','le chat','the cat'],['🌸','la fleur','the flower']];
+let basket=JSON.parse(localStorage.basket||'[]');
+function renderBasket(){document.getElementById('basketCount').textContent=basket.length;document.getElementById('basketList').innerHTML=basket.length?basket.map(w=>`<p>🧺 <strong>${w}</strong> <button onclick="speak('${w}')">🔊</button></p>`).join(''):'<p class="muted">Tap ➕ on object cards to collect words.</p>'}
+function addBasket(w){if(!basket.includes(w))basket.push(w);localStorage.basket=JSON.stringify(basket);renderBasket();toast('🧺 Added '+w)}
+document.getElementById('objects').innerHTML=objects.map(o=>`<article class="card"><div class="object">${o[0]}</div><div class="fr">${o[1]}</div><p class="muted">${o[2]}</p><div class="row"><button onclick="speak('${o[1]}')">🔊 Listen</button><button onclick="addBasket('${o[1]}')">➕ Basket</button></div></article>`).join('');renderBasket();
+document.getElementById('quiz').innerHTML=['the apple','the house','the coffee'].map(a=>`<button onclick="quizAnswer('${a}')">${a}</button>`).join('');
+function quizAnswer(a){document.getElementById('quizOut').textContent=a==='the apple'?'✅ Bravo ! La pomme = the apple. +10 XP':'❌ Pas tout à fait — try again!';if(a==='the apple')speak('Bravo ! La pomme.')}
+const topics=['Bonjour !','Se présenter','Les nombres','La famille','Au café','Les couleurs','La maison','Le temps','Voyager','Au marché'];
+document.getElementById('videoGrid').innerHTML=Array.from({length:30},(_,i)=>i+1).map(d=>{const locked=d===28;return `<article class="card video ${locked?'locked':''}"><div><span class="pill">Day ${d}</span><h3>${topics[(d-1)%topics.length]}</h3><p class="muted">${locked?'🔒 Locked — finish Day 27 first':'▶ Unlocked · 8 min · quiz included'}</p></div><button class="${locked?'':'primary'}" onclick="playDay(${d})">${locked?'🔒 Locked':'▶ Watch'}</button></article>`}).join('');
+function playDay(d){if(d===28){toast('🔒 Day 28 is locked in this prototype');return}showPanel('video',d);speak('Bienvenue au jour '+d)}
+let puzzle=[];const answer=['Je','voudrais','un','café','s’il vous plaît'];
+function resetPuzzle(){puzzle=[];document.getElementById('puzzleOut').textContent='';document.getElementById('puzzleWords').innerHTML=[...answer].sort(()=>Math.random()-.5).map(w=>`<button onclick="pickWord(this,'${w}')">${w}</button>`).join('')}
+function pickWord(btn,w){puzzle.push(w);btn.disabled=true;document.getElementById('puzzleOut').textContent=puzzle.join(' ')}
+function checkPuzzle(){const ok=puzzle.join(' ')===answer.join(' ');toast(ok?'✅ Parfait ! +20 XP':'❌ Try another order');if(ok)speak(answer.join(' '))}resetPuzzle();
+function speakPractice(){const R=window.SpeechRecognition||window.webkitSpeechRecognition;const out=document.getElementById('speakOut');if(!R){out.textContent='🎙️ Speech recognition is not available in this browser — listen and repeat aloud instead.';speak('Bonjour, je m’appelle Deepak.');return}const r=new R();r.lang='fr-FR';out.textContent='🎙️ Listening… parle maintenant !';r.onresult=e=>{out.textContent='You said: “'+e.results[0][0].transcript+'” ✅'};r.onerror=()=>out.textContent='Could not hear you — please try again.';r.start()}
+function checkWriting(){const v=document.getElementById('writing').value.toLowerCase();const ok=v.includes('apprends')&&v.includes('français');document.getElementById('writeOut').textContent=ok?'✅ Très bien ! Suggested: Aujourd’hui, j’apprends le français avec mes amis.':'💡 Hint: Aujourd’hui, j’apprends le français avec mes amis.'}
+const dict={apple:'la pomme',bonjour:'hello / good morning',coffee:'le café',merci:'thank you',house:'la maison',cat:'le chat',book:'le livre',friend:'un ami / une amie','la pomme':'the apple','le café':'the coffee'};
+function askRobot(){const q=document.getElementById('dictInput').value.trim().toLowerCase();const a=dict[q];document.getElementById('dictOut').innerHTML=a?`🤖 <strong>${q}</strong> → <span class="fr">${a}</span> <button onclick="speak('${a}')">🔊 Listen</button> <button onclick="addBasket('${a}')">➕ Basket</button>`:'🤖 Je ne sais pas encore — try apple, bonjour, coffee, merci or house.'}
+document.getElementById('friends').innerHTML=[['Marie','Day 42 · 🇫🇷'],['Lucas','Day 18 · 🇧🇪'],['Emma','Day 67 · 🇨🇦']].map(f=>`<div class="friend"><span>👤 <strong>${f[0]}</strong> <span class="muted">${f[1]}</span></span><button onclick="toast('💬 Chat with ${f[0]} opened below')">Chat</button></div>`).join('');
+function sendChat(){const i=document.getElementById('chatInput');if(!i.value.trim())return;document.getElementById('chat').innerHTML+=`<div class="bubble me">${i.value.replace(/</g,'&lt;')}</div>`;i.value='';setTimeout(()=>{document.getElementById('chat').innerHTML+='<div class="bubble">Super ! On continue demain ? 😊</div>'},700)}
+function showPanel(kind,day){const p=document.getElementById('panel'),b=document.getElementById('panelBody');
+if(kind==='notes'){b.innerHTML='<h2>🔔 Notifications</h2><p>Marie liked your progress.</p><p>🎬 Day 29 video is unlocked.</p><p>🏆 You earned the “Bavard” badge.</p>';document.getElementById('noteCount').textContent='0'}
+else if(kind==='basket'){b.innerHTML='<h2>🧺 Word basket</h2>'+(basket.length?basket.map(w=>`<p><strong>${w}</strong> <button onclick="speak('${w}')">🔊</button></p>`).join(''):'<p class="muted">Your basket is empty — add words from object cards.</p>')}
+else{b.innerHTML=`<h2>🎬 Day ${day}: ${topics[(day-1)%topics.length]}</h2><div style="font-size:5rem;text-align:center">▶️🇫🇷</div><p>Video player prototype — the real lesson video will play here, followed by a quiz, speaking and writing practice.</p><button onclick="speak('Bienvenue au jour ${day}. Commençons !')">🔊 Hear the introduction</button>`}
+p.showModal()}
+let startY=null;addEventListener('touchstart',e=>{if(scrollY===0)startY=e.touches[0].clientY},{passive:true});
+addEventListener('touchmove',e=>{if(startY!==null&&e.touches[0].clientY-startY>70)document.getElementById('pull').style.height='34px'},{passive:true});
+addEventListener('touchend',()=>{if(document.getElementById('pull').style.height==='34px'){toast('🔄 Feed refreshed — nouvelles histoires !');speak('Bonjour !')}document.getElementById('pull').style.height='0';startY=null});
+</script></body></html>
+
+<script>
+/* French in 100 Days — full static app layer. One localStorage database shared by website + app views on this device. */
+document.title='French in 100 Days — Learn French Together';
+const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let tn;while(tn=walker.nextNode()){tn.textContent=tn.textContent.replace('in this prototype','').replace('Video player prototype — the real lesson video will play here, followed by a quiz, speaking and writing practice.','Watch, listen, then complete the quiz, speaking and writing practice.')}
+const DB_KEY='fi100_db_v1';
+let db=JSON.parse(localStorage.getItem(DB_KEY)||'null')||{users:{},session:null,posts:[{id:1,author:'Marie',text:'Je parle français tous les jours !',likes:24,liked:false,comments:['Bravo Marie !']},{id:2,author:'Lucas',text:'Aujourd’hui, j’ai appris les couleurs. Le bleu, le blanc et le rouge !',likes:11,liked:false,comments:[]}],friends:['Marie','Lucas','Emma'],chats:{Marie:[['them','Salut ! Tu as fini le jour 27 ?'],['me','Oui ! C’était super. 😊']]},notifications:['Marie liked your progress.','🎬 Day 29 video is unlocked.','🏆 You earned the Bavard badge.'],completed:[],examBest:null,xp:1240};
+const saveDB=()=>localStorage.setItem(DB_KEY,JSON.stringify(db));saveDB();
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hash=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return 'h'+h};
+const me=()=>db.session||'Guest';
+function notify(m){db.notifications.unshift(m);saveDB();renderNotes()}
+function renderNotes(){document.getElementById('noteCount').textContent=db.notifications.length}
+/* Navigation: exams + premium */
+[['exams','📝 Exams'],['premium','👑 Premium']].forEach(v=>{document.querySelectorAll('nav.desktop,.bottomnav').forEach(n=>{const b=document.createElement('button');b.dataset.view=v[0];b.textContent=v[1];b.onclick=()=>go(v[0]);n.appendChild(b)})});
+const main=document.querySelector('main');
+main.insertAdjacentHTML('beforeend',`<section id="exams" class="view stack"><div class="card"><h2>📝 French exams</h2><p class="muted">A1–A2 checkpoint exam · 5 questions · pass mark 60% · best score: <strong id="examBest">${db.examBest===null?'not taken yet':db.examBest+'%'}</strong></p><div id="examQs"></div><button class="primary" onclick="submitExam()">Submit exam</button><p id="examOut" aria-live="polite"></p></div></section>
+<section id="premium" class="view stack"><div class="card"><h2>👑 Premium</h2><p class="muted">Premium design — payments are not connected on GitHub Pages, so no charge is made here.</p><div class="grid"><article class="card"><h3>Free</h3><p class="fr">€0</p><p>Daily lessons, feed, dictionary, word basket, quizzes.</p><button onclick="toast('✅ You are on the Free plan')">Current plan</button></article><article class="card" style="border:2px solid var(--red)"><h3>Premium ⭐</h3><p class="fr">€6.99/month</p><p>All 100 days, exams & certificates, speaking feedback, offline mode, no adverts.</p><button class="red" onclick="toast('👑 Premium checkout needs a backend — no payment taken')">Go Premium</button></article><article class="card"><h3>Family</h3><p class="fr">€11.99/month</p><p>Premium for up to 5 learners, shared progress.</p><button onclick="toast('👨‍👩‍👧 Family checkout needs a backend — no payment taken')">Choose Family</button></article></div></div></section>`);
+const exam=[['How do you say “thank you”?',['Bonjour','Merci','Au revoir'],1],['“La maison” means…',['the house','the cat','the book'],0],['Choose: Je ___ français.',['parle','parles','parlons'],0],['“Un café, s’il vous plaît” means…',['A coffee, please','Good night','See you tomorrow'],0],['Which is a colour?',['rouge','table','vite'],0]];
+document.getElementById('examQs').innerHTML=exam.map((q,i)=>`<fieldset style="border:1px solid var(--line);border-radius:14px;margin:.7rem 0"><legend><strong>${i+1}. ${q[0]}</strong></legend>${q[1].map((a,j)=>`<label style="display:block;padding:.3rem"><input type="radio" name="ex${i}" value="${j}" style="width:auto"> ${a}</label>`).join('')}</fieldset>`).join('');
+function submitExam(){let score=0;exam.forEach((q,i)=>{const s=document.querySelector(`input[name=ex${i}]:checked`);if(s&&+s.value===q[2])score++});const pct=Math.round(score/exam.length*100);db.examBest=Math.max(db.examBest||0,pct);db.xp+=score*20;saveDB();document.getElementById('examBest').textContent=db.examBest+'%';document.getElementById('examOut').innerHTML=pct>=60?`🎓 <strong>Bravo, ${esc(me())} !</strong> You scored ${pct}% and passed. Certificate unlocked in your profile.`:`You scored ${pct}%. Keep practising and try again — tu peux le faire !`;notify('📝 Exam completed: '+pct+'%');speak(pct>=60?'Bravo ! Tu as réussi !':'Continue, tu peux le faire !')}
+/* Account create / login (local) */
+const top=document.querySelector('.top');const authBtn=document.createElement('button');authBtn.className='primary';authBtn.onclick=openAuth;top.appendChild(authBtn);
+document.body.insertAdjacentHTML('beforeend',`<dialog id="auth"><h2>👤 Your account</h2><p class="muted">One account for the website and the app. On GitHub Pages this account is stored only in this browser (localStorage); a real backend is needed for public multi-user accounts.</p><label>Name<input id="authName" autocomplete="name"></label><label>Email<input id="authEmail" type="email" autocomplete="email"></label><label>Password<input id="authPass" type="password" autocomplete="current-password"></label><p id="authOut"></p><div class="row"><button class="primary" onclick="createAccount()">Create account</button><button onclick="loginAccount()">Log in</button><button onclick="logoutAccount()">Log out</button><button onclick="document.getElementById('auth').close()">Close</button></div></dialog>`);
+function openAuth(){document.getElementById('auth').showModal()}
+function authVals(){return{name:document.getElementById('authName').value.trim(),email:document.getElementById('authEmail').value.trim().toLowerCase(),pass:document.getElementById('authPass').value}}
+function createAccount(){const{name,email,pass}=authVals();const out=document.getElementById('authOut');if(!name||!email.includes('@')||pass.length<6){out.textContent='Enter your name, a valid email and a password of 6+ characters.';return}if(db.users[email]){out.textContent='That email already has a local account — log in instead.';return}db.users[email]={name,pass:hash(pass),created:new Date().toISOString()};db.session=name;saveDB();syncUser();out.textContent='✅ Account created. Bienvenue, '+name+' !';notify('👋 Welcome to French in 100 Days, '+name)}
+function loginAccount(){const{email,pass}=authVals();const u=db.users[email];const out=document.getElementById('authOut');if(!u||u.pass!==hash(pass)){out.textContent='❌ No matching local account for that email and password.';return}db.session=u.name;saveDB();syncUser();out.textContent='✅ Logged in as '+u.name}
+function logoutAccount(){db.session=null;saveDB();syncUser();document.getElementById('authOut').textContent='Logged out.'}
+function syncUser(){authBtn.textContent=db.session?'👤 '+db.session:'👤 Log in / Join';const h=document.querySelector('aside h2');if(h)h.textContent='Bonjour, '+me()+'! 👋';const p=document.querySelector('#profile .card h2');if(p)p.textContent='👤 '+me()}
+/* Feed composer, posts, likes, comments */
+const feed=document.getElementById('feed');
+feed.insertAdjacentHTML('beforeend',`<div class="card"><h2>✍️ Share with the community</h2><textarea id="postText" rows="2" placeholder="Écris quelque chose en français…"></textarea><div class="row" style="margin-top:.6rem"><button class="primary" onclick="createPost()">Post</button><button onclick="speak(document.getElementById('postText').value)">🔊 Listen</button></div></div><div id="posts" class="stack"></div>`);
+function renderPosts(){document.getElementById('posts').innerHTML=db.posts.map(p=>`<article class="card"><p>🧑‍🎓 <strong>${esc(p.author)}</strong></p><p>${esc(p.text)}</p><div class="row"><button onclick="likePost(${p.id})">${p.liked?'❤️':'🤍'} ${p.likes}</button><button onclick="speak(${JSON.stringify(p.text).replace(/"/g,'&quot;')})">🔊 Listen</button></div><div>${p.comments.map(c=>`<p class="muted">💬 ${esc(c)}</p>`).join('')}</div><div class="row"><input id="c${p.id}" placeholder="Add a comment…" style="flex:1" onkeydown="if(event.key==='Enter')commentPost(${p.id})"><button onclick="commentPost(${p.id})">Comment</button></div></article>`).join('')}
+function createPost(){const t=document.getElementById('postText').value.trim();if(!t)return;db.posts.unshift({id:Date.now(),author:me(),text:t,likes:0,liked:false,comments:[]});document.getElementById('postText').value='';saveDB();renderPosts();notify('✍️ Your post is live in the feed');toast('✅ Posted')}
+function likePost(id){const p=db.posts.find(x=>x.id===id);p.liked=!p.liked;p.likes+=p.liked?1:-1;saveDB();renderPosts()}
+function commentPost(id){const i=document.getElementById('c'+id);if(!i.value.trim())return;db.posts.find(x=>x.id===id).comments.push(me()+': '+i.value.trim());saveDB();renderPosts()}
+renderPosts();
+/* Friends + chat (local, stored) */
+let chatWith='Marie';
+function renderFriends(){document.getElementById('friends').innerHTML=db.friends.map(f=>`<div class="friend"><span>👤 <strong>${esc(f)}</strong> <span class="muted">learning French 🇫🇷</span></span><button onclick="openChat('${esc(f)}')">Chat</button></div>`).join('')+`<div class="row" style="margin-top:.7rem"><input id="newFriend" placeholder="Add a friend by name…" style="flex:1"><button class="primary" onclick="addFriend()">Add friend</button></div>`}
+function addFriend(){const n=document.getElementById('newFriend').value.trim();if(!n||db.friends.includes(n))return;db.friends.push(n);saveDB();renderFriends();notify('👥 '+n+' added to your friends')}
+function openChat(f){chatWith=f;renderChat();toast('💬 Chat with '+f)}
+function renderChat(){const msgs=db.chats[chatWith]||[];document.getElementById('chat').innerHTML=msgs.map(m=>`<div class="bubble ${m[0]==='me'?'me':''}">${esc(m[1])}</div>`).join('')||'<p class="muted">Say bonjour to start the conversation.</p>'}
+window.sendChat=function(){const i=document.getElementById('chatInput');if(!i.value.trim())return;(db.chats[chatWith]=db.chats[chatWith]||[]).push(['me',i.value.trim()]);i.value='';saveDB();renderChat();setTimeout(()=>{db.chats[chatWith].push(['them','Super ! On continue demain ? 😊']);saveDB();renderChat();notify('💬 '+chatWith+' replied to you')},800)};
+renderFriends();renderChat();
+/* Notifications panel from the shared database */
+const oldShowPanel=window.showPanel;
+window.showPanel=function(kind,day){if(kind==='notes'){const p=document.getElementById('panel');document.getElementById('panelBody').innerHTML='<h2>🔔 Notifications</h2>'+db.notifications.map(n=>`<p>${esc(n)}</p>`).join('');p.showModal();return}oldShowPanel(kind,day)};
+renderNotes();
+/* Mark video lessons complete */
+document.querySelectorAll('#videoGrid .video').forEach((card,i)=>{const d=i+1;if(d===28)return;const b=document.createElement('button');b.textContent=db.completed.includes(d)?'✅ Completed':'Mark complete';b.onclick=()=>{if(!db.completed.includes(d)){db.completed.push(d);db.xp+=50;saveDB();notify('🎬 Day '+d+' completed · +50 XP')}b.textContent='✅ Completed';toast('✅ Day '+d+' complete')};card.appendChild(b)});
+syncUser();
+</script>
