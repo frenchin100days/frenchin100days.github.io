@@ -238,6 +238,25 @@ section.card[data-feed^="obj"] h2{font-size:30px!important}
 .robotpill small{font-size:9.5px}
 .bottomnav button{font-size:11px}
 h1{letter-spacing:-.01em}
+
+/* --- 30 Dec: smaller Facebook-like type, endless feed --- */
+body{font-size:14.5px;line-height:1.42}
+.card{padding:12px 14px;margin-bottom:9px}
+.posthead b{font-size:15px}.posthead .dim,.dim.small{font-size:12.5px}
+.feedtitle{font-size:20px}
+h1{font-size:26px!important}h2{font-size:19px}
+article.card[data-feed^="news"] h2{font-size:21px!important}
+article.card[data-feed^="news"]>p{font-size:15px!important}
+section.card[data-feed^="obj"] h2{font-size:26px!important}
+.btn,.btn-blue,.btn-soft{font-size:14px;padding:9px 16px}
+.chip{font-size:13px;padding:7px 12px}
+.actionrow button{font-size:13.5px;padding:8px 2px}
+.composer .fake,.searchrow input{font-size:14px}
+.story{width:104px;height:174px}.story .lab{font-size:13px}
+.sidebtn{font-size:14px}.groupbtn{font-size:16px}
+.opt{font-size:14.5px;padding:11px 13px}
+.robotpill{font-size:14px;padding:8px 13px}
+.tabs button{font-size:13.5px}
 </style></head><body>
 <div id="app"></div>
 <button id="splash" type="button" aria-label="Welcome animation — tap to enter French in 100 Days" onclick="dismissSplash()">
@@ -397,6 +416,7 @@ function quizCard(idx){const q=QUIZ[idx];const done=S.quizAnswered.includes(idx)
 function answerQuiz(i,o){if(S.quizAnswered.includes(i))return;S.quizAnswered.push(i);
  if(o===QUIZ[i][1]){S.xp+=10;confetti();quizFeedback[i]="✅ Correct! +10 XP — "+QUIZ[i][1]}else{S.weak.push(QUIZ[i][1]);quizFeedback[i]="💪 Correct answer: "+QUIZ[i][1]}
  save();render()}
+function answerGen(btn,ok){const card=btn.closest(".card");if(card.dataset.done)return;card.dataset.done=1;btn.style.background=ok?"#d9f5e3":"#ffe1e4";if(ok){S.xp+=10;confetti();toast("✅ Correct! +10 XP")}else toast("💪 Try the green idea again next card — keep scrolling!");save()}
 function feedStream(){
  const daySeed=[...today()].reduce((a,c)=>a+c.charCodeAt(0),0)+feedSeed*97;
  const rot=(arr,n)=>arr.map((_,i)=>arr[(i+daySeed)%arr.length]).slice(0,n);
@@ -414,8 +434,24 @@ function feedStream(){
  const _keys=["quiz","sent","photo","ad"];const ordered=[];
  if(_g.newshead)ordered.push(..._g.newshead); if(_g.news)ordered.push(..._g.news); if(_g.obj)ordered.push(..._g.obj); ordered.push(mission);
  for(let i=0;ordered.length<=fresh.length;i++){let added=false;for(const k of _keys){if(_g[k]&&_g[k][i]){ordered.push(_g[k][i]);added=true}}if(!added)break}
+ // Unlimited feed: never finishes. Fresh different cards generated endlessly
+ // from the 7,973-word dictionary, sentences, objects, lessons and quizzes.
+ const GRAMMAR=[["le / la","Learn every noun with its article: le café, la maison. The article is part of the word."],["je / tu / vous","Tu = friend/family. Vous = polite or group. In an office, start with vous."],["je voudrais","Je voudrais = I would like. Softer and more polite than je veux (I want)."],["avoir faim / soif","French uses avoir (to have): j'ai faim = I am hungry, j'ai soif = I am thirsty."],["chez","Chez moi = at my place. Chez le médecin = at the doctor's."],["il y a","Il y a = there is / there are. Il y a un café ici."],["en / au / à la","En France, au Canada, à la gare, au marché — place words change with gender."],["ne ... pas","Je ne comprends pas = I don't understand. Pas makes it negative."],["très / beaucoup","Très bon = very good. Merci beaucoup = thank you very much."],["demain / hier","Hier = yesterday, aujourd'hui = today, demain = tomorrow."]];
+ let xn=0;
+ while(ordered.length<feedLimit){
+  const n=xn++, k=n%7, di=(daySeed*131+n*7919)%DICT.length, w=DICT[di]||["bonjour","bonjour","phrase","A1"];
+  if(k===0)ordered.push({id:"xword"+n,html:`<article class="card" data-feed="xword${n}">${postHead("WORD","Word of the scroll · "+esc(w[3]||"A1")+" · dictionary")}<p class="vocab">📖 NEW WORD · TAP TO LISTEN</p><h2 style="margin:6px 0">${esc(w[1])}</h2><p class="dim" style="font-weight:700">${esc(w[0])} · ${esc(w[2]||"")}</p><div style="display:flex;gap:8px;flex-wrap:wrap">${listenBtn(w[1])}${slowBtn(w[1])}<button class="chip" onclick="saveWord(${jsq(w[1])},${jsq(w[0])})">🧺 Word Basket</button><button class="chip" onclick="openDict(${jsq(w[0])})">📖 Dictionary</button></div>${actionRow("xword"+n,w[1])}</article>`});
+  else if(k===1){const x=SENTENCES[(daySeed+n)%SENTENCES.length];ordered.push({id:"xsent"+n,html:`<article class="card" data-feed="xsent${n}"><p class="small dim" style="font-weight:900">💬 SAY IT IN REAL LIFE</p><h2 style="margin:6px 0">${esc(x[0])}</h2><p class="dim" style="font-weight:700">${esc(x[1])}</p><div style="display:flex;gap:8px;flex-wrap:wrap">${listenBtn(x[0])}${slowBtn(x[0])}<button class="chip" onclick="saveWord(${jsq(x[0])},${jsq(x[1])})">🧺 Save phrase</button></div>${actionRow("xsent"+n,x[0])}</article>`})}
+  else if(k===2){const o=OBJECTS[(daySeed+n*3)%OBJECTS.length];ordered.push({id:"xobj"+n,html:`<section class="card" data-feed="xobj${n}">${postHead("DAILY OBJECT","Daily object · le / la")}<p class="vocab">🖼️ DAILY OBJECT · LE / LA</p><h2 style="margin:6px 0">${esc(o[0])}</h2><p style="font-weight:800">${esc(o[1])} · ${esc(o[2])}</p><div style="display:flex;gap:8px;flex-wrap:wrap">${listenBtn(o[0])}${slowBtn(o[0])}<button class="chip" onclick="saveWord(${jsq(o[0])},${jsq(o[1])})">🧺 Word Basket</button></div>${actionRow("xobj"+n,o[0])}</section>`})}
+  else if(k===3){const opts=[w,DICT[(di+101)%DICT.length],DICT[(di+202)%DICT.length],DICT[(di+303)%DICT.length]];const rot2=n%4;const shown2=opts.slice(rot2).concat(opts.slice(0,rot2));
+   ordered.push({id:"xquiz"+n,html:`<section class="card" data-feed="xquiz${n}"><p class="small dim" style="font-weight:900">🧩 QUICK QUIZ · NEW</p><h2 style="margin:6px 0">How do you say “${esc(w[0])}” in French?</h2>${shown2.map(o=>`<button class="opt" onclick="answerGen(this,${o===w})">${esc(o[1])}</button>`).join("")}</section>`})}
+  else if(k===4){const d=((daySeed+n*7)%30)+1;ordered.push({id:"xphoto"+n,html:`<article class="card" data-feed="xphoto${n}"><p class="small dim" style="font-weight:900">📸 LESSON PHOTO · DAY ${d}</p><img loading="lazy" src="assets/lessons/day${String(d).padStart(2,"0")}.webp" alt="Day ${d} photo" style="width:100%;border-radius:14px" onerror="this.src='assets/photos/${STORY_IMG_GLOBAL[d]||"paris"}.webp'"><h2 style="margin:10px 0 4px">${esc(TOPICS[d-1]||"French lesson")}</h2><button class="btn-soft" onclick="videoDay=${d};go('video')">Open lesson</button>${actionRow("xphoto"+n,TOPICS[d-1]||"French")}</article>`})}
+  else if(k===5){const g=GRAMMAR[(daySeed+n)%GRAMMAR.length];ordered.push({id:"xgram"+n,html:`<article class="card" data-feed="xgram${n}">${postHead("GRAMMAR","Grammar tip · simple French")}<p class="vocab">✏️ GRAMMAR TIP</p><h2 style="margin:6px 0">${esc(g[0])}</h2><p style="font-weight:700">${esc(g[1])}</p><div style="display:flex;gap:8px;flex-wrap:wrap">${listenBtn(g[0])}<button class="chip" onclick="go('puzzle')">🧩 Practise in Puzzle</button></div>${actionRow("xgram"+n,g[0])}</article>`})}
+  else if(!S.premium)ordered.push({id:"xad"+n,html:`<section class="card" data-feed="xad${n}" style="border:2px dashed var(--border)"><p class="small dim" style="font-weight:900">SPONSORED · AD</p><h2 style="margin:6px 0">👑 Premium — no ads</h2><p class="dim" style="font-weight:700">Unlimited practice. Videos always free.</p><button class="btn" onclick="go('premium')">See Premium</button></section>`});
+  else ordered.push({id:"xwordb"+n,html:`<article class="card" data-feed="xwordb${n}">${postHead("WORD","Premium · extra word")}<h2 style="margin:6px 0">${esc(w[1])}</h2><p class="dim" style="font-weight:700">${esc(w[0])}</p>${listenBtn(w[1])}</article>`});
+ }
  const shown=ordered.slice(0,feedLimit);
- return shown.map(c=>c.html).join("")+`<div id="feedMore" class="card" style="text-align:center"><b>${ordered.length>feedLimit?"↓ Keep scrolling — more French coming":"↓ More French below — pull to refresh for fresh order."}</b><br><button class="btn-soft" style="margin-top:10px" onclick="loadMoreFeed()">Load more</button></div>`;
+ return shown.map(c=>c.html).join("")+`<div id="feedMore" class="card" style="text-align:center"><b>↓ Keep scrolling — unlimited French, never finishes</b><br><button class="btn-soft" style="margin-top:10px" onclick="loadMoreFeed()">Load more</button></div>`;
 }
 function loadMoreFeed(){feedLimit+=12;render()}
 
@@ -986,7 +1022,7 @@ window.addEventListener("offline",()=>render());
 window.toggleChat=()=>{chatPerson=null;go("home")};
 setInterval(()=>{const m=document.getElementById("mainScroll");if(!m||view!=="home")return;
  document.querySelectorAll("[data-feed]").forEach(el=>{const r=el.getBoundingClientRect();if(r.top<innerHeight&&r.bottom>0)sessionSeen.add(el.dataset.feed)});
- const more=document.getElementById("feedMore");if(more&&more.getBoundingClientRect().top<innerHeight+300&&feedLimit<80){feedLimit+=12;const st=m.scrollTop;render();const n=document.getElementById("mainScroll");if(n)n.scrollTop=st}
+ const more=document.getElementById("feedMore");if(more&&more.getBoundingClientRect().top<innerHeight+300){feedLimit+=12;const st=m.scrollTop;render();const n=document.getElementById("mainScroll");if(n)n.scrollTop=st}
 },900);
 render();
 </script>
