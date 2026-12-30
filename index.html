@@ -288,10 +288,10 @@ const PUBLISHED=Object.keys(VIDEOS).map(Number).sort((a,b)=>a-b);
 const jsq=s=>"'"+String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;')+"'";
 const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today=()=>new Date().toISOString().slice(0,10);
-let S={consent:"",guestStart:"",guestDismiss:"",account:null,theme:"light",lang:"en",xp:0,done:[],saved:[],posts:[],likes:{},comments:{},friends:["Marie 🇫🇷","Lucas","Sofia"],chat:{},basket:[],notifRead:[],quizAnswered:[],feedSeen:{},plays:{},premium:false,avatar:"",cover:"",bio:"",privacy:{userId:"Public",dob:"Friends"},dob:"",reminder:true,prefs:{notifDailyLesson:true,reminderTime:"19:00",notifDailyWords:true,wordTimes:["08:00","12:00","16:00","19:00"],notifSundayExam:true,notifSocial:true,goal:"",dailyMinutes:15,whyFrench:"",speakingConfidence:"",preferredPractice:"",timezone:"Europe/Paris"},apiBase:"",apiToken:"",weak:[],cefr:"",streak:1,lastActive:"",dictRequests:[],scoredPhrases:[]};
+let S={consent:"",guestStart:"",guestDismiss:"",account:null,theme:"light",lang:"en",xp:0,done:[],saved:[],posts:[],likes:{},comments:{},friends:["Marie 🇫🇷","Lucas","Sofia"],chat:{},basket:[],notifRead:[],quizAnswered:[],feedSeen:{},plays:{},puzzleWins:0,knownWords:[],premium:false,avatar:"",cover:"",bio:"",privacy:{userId:"Public",dob:"Friends"},dob:"",reminder:true,prefs:{notifDailyLesson:true,reminderTime:"19:00",notifDailyWords:true,wordTimes:["08:00","12:00","16:00","19:00"],notifSundayExam:true,notifSocial:true,goal:"",dailyMinutes:15,whyFrench:"",speakingConfidence:"",preferredPractice:"",timezone:"Europe/Paris"},apiBase:"",apiToken:"",weak:[],cefr:"",streak:1,lastActive:"",dictRequests:[],scoredPhrases:[]};
 try{const raw=(window.Android&&Android.getData&&Android.getData("f100v7"))||localStorage.getItem("f100v7");if(raw)S=Object.assign(S,JSON.parse(raw));}catch(e){}
 S.privacy=Object.assign({userId:"Public",dob:"Friends"},S.privacy||{});S.prefs=Object.assign({notifDailyLesson:true,reminderTime:"19:00",notifDailyWords:true,wordTimes:["08:00","12:00","16:00","19:00"],notifSundayExam:true,notifSocial:true,goal:"",dailyMinutes:15,whyFrench:"",speakingConfidence:"",preferredPractice:"",timezone:"Europe/Paris"},S.prefs||{});if(typeof S.bio!=="string")S.bio="";
-["done","saved","posts","friends","basket","notifRead","quizAnswered","weak","dictRequests","scoredPhrases"].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});
+["done","saved","posts","friends","basket","notifRead","quizAnswered","weak","dictRequests","scoredPhrases","knownWords"].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});
 ["likes","comments","chat","feedSeen","plays"].forEach(k=>{if(!S[k]||typeof S[k]!=="object")S[k]={}});
 (function(){const td=today();if(S.lastActive!==td){const y=new Date(Date.now()-864e5).toISOString().slice(0,10);
  S.streak=S.lastActive===y?(S.streak||0)+1:1;S.lastActive=td;setTimeout(save,0)}})();
@@ -306,7 +306,7 @@ let syncT=null;function queueSync(){if(!S.account||!S.apiBase||!S.apiToken)retur
 function vis(v){return v==="Public"?"public":v==="Friends"?"friends":"private"}
 function syncPayload(){return {profile:{name:S.account?S.account.name:undefined,bio:S.bio||null,avatar_url:(S.avatar&&S.avatar.length<480)?S.avatar:null,cover_url:(S.cover&&S.cover.length<480)?S.cover:null,dob:S.dob||null,language:S.lang,dob_visibility:vis(S.privacy.dob),id_visibility:vis(S.privacy.userId)},
  preferences:{theme:S.theme,language:S.lang,timezone:S.prefs.timezone,notif_daily_lesson:!!S.reminder,daily_reminder_time:S.prefs.reminderTime,notif_daily_words:!!S.prefs.notifDailyWords,daily_word_times:S.prefs.wordTimes,notif_sunday_exam:!!S.prefs.notifSundayExam,notif_social:!!S.prefs.notifSocial,goal:S.prefs.goal||"",daily_minutes:S.prefs.dailyMinutes||15,why_french:S.prefs.whyFrench||"",speaking_confidence:S.prefs.speakingConfidence||"",preferred_practice:S.prefs.preferredPractice||"",streak:S.streak||0,last_active_date:S.lastActive||null,
- extra:{saved:S.saved,weak:S.weak,friends:S.friends,quizAnswered:S.quizAnswered,feedSeen:S.feedSeen,notifRead:S.notifRead,plays:S.plays,premium:!!S.premium}},
+ extra:{puzzleWins:S.puzzleWins||0,knownWords:S.knownWords||[],saved:S.saved,weak:S.weak,friends:S.friends,quizAnswered:S.quizAnswered,feedSeen:S.feedSeen,notifRead:S.notifRead,plays:S.plays,premium:!!S.premium}},
  xp:S.xp||0,cefr_level:["A1","A2","B1","B2","C1","C2"].includes(S.cefr)?S.cefr:undefined,done_days:(S.done||[]).filter(n=>Number.isInteger(n)),
  basket_learned:(S.basket||[]).filter(b=>b&&(b.learned||b.known)).map(b=>b.en||b.english||"").filter(Boolean)}}
 async function syncProfile(){if(!S.account||!S.apiBase||!S.apiToken)return false;
@@ -424,7 +424,7 @@ function feedStream(){
  const mission={id:"mission",html:`<section class="card" data-feed="mission" aria-label="Today mission"><p class="small dim" style="font-weight:900">🎯 TODAY’S MISSION</p><h2 style="margin:6px 0">Watch · Puzzle · Speak · Write</h2><p class="dim" style="font-weight:700">One small step each. Score stays in Profile.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="go('video')">🎬 Video</button><button class="btn-soft" onclick="go('puzzle')">🧩 Puzzle</button></div></section>`};
  cards.push({id:"newshead",html:`<h2 class="feedtitle">🗞️ French news practice — 5 simple headlines</h2>`});
  NEWS.forEach((n,i)=>cards.push({id:"news"+i,html:`<article class="card" data-feed="news${i}">${postHead("NEWS")}<h2 style="font-size:29px;margin:14px 0 8px">${n[2]} ${esc(n[0])}</h2><p style="font-size:18px;font-weight:700;line-height:1.45;margin:0 0 16px">${esc(n[3])}</p>${newsTr[i]?`<p style="font-weight:800;color:#0a3d91">🇬🇧 ${esc(n[1])}</p>`:""}<div style="display:flex;gap:8px;flex-wrap:wrap">${listenBtn(n[3])}${slowBtn(n[3])}<button class="btn-blue" aria-label="Translate headline ${i+1}" onclick="newsTr[${i}]=!newsTr[${i}];render()">🌐 Translate</button></div><p class="vocab">VOCABULARY — TAP A WORD</p><div style="display:flex;gap:8px;flex-wrap:wrap">${n[4].map(w=>`<button class="chip" onclick="openDict(${jsq(w)})">📖 ${esc(w)}</button>`).join("")}</div><p class="dim small" style="margin-top:14px">Source: prototype sample (simulated, 29 Dec 2026). Store app: daily backend news job, licensed/public sources with attribution, original simplified summaries.</p>${actionRow("news"+i,n[0])}</article>`}));
- const OBJ_IMG={"le livre":"book","le café":"cafe","la maison":"house","le train":"gare","la fleur":"flower"};rot(OBJECTS,4).forEach(o=>cards.push({id:"obj"+o[0],html:`<section class="card" data-feed="obj${esc(o[0])}">${postHead("DAILY OBJECT","Daily object · le / la · prototype sample 29 Dec 2026")}${OBJ_IMG[o[0]]?`<img src="assets/photos/${OBJ_IMG[o[0]]}.webp" alt="${esc(o[1])}" style="width:100%;border-radius:18px;margin-top:12px" onerror="this.remove()">`:""}<p class="vocab">🖼️ DAILY OBJECT · LE / LA</p><h2 style="font-size:34px;margin:6px 0">${esc(o[0])}</h2><p style="font-size:18px;font-weight:800">${esc(o[1])} · ${esc(o[2])}</p><div style="display:flex;gap:8px;flex-wrap:wrap">${listenBtn(o[0])}${slowBtn(o[0])}<button class="chip" onclick="saveWord(${jsq(o[0])},${jsq(o[1])})">🧺 Word Basket</button><button class="btn-blue" onclick="objOpen=!objOpen;render()">Learn More</button>${objOpen?`<p style="font-weight:800">Always learn the article with the word: <b>${esc(o[0])}</b>. Example: « Je vois ${esc(o[0])}. »</p>`:""}</div>${actionRow("obj"+o[0],o[0])}</section>`}));
+ const OBJ_IMG={"le livre":"book","le café":"cafe","la maison":"house","le train":"gare","la fleur":"flower"};rot(OBJECTS,4).forEach(o=>cards.push({id:"obj"+o[0],html:`<section class="card" data-feed="obj${esc(o[0])}">${postHead("DAILY OBJECT","Daily object · le / la · prototype sample 29 Dec 2026")}${OBJ_IMG[o[0]]?`<img src="assets/photos/${OBJ_IMG[o[0]]}.webp" alt="${esc(o[1])}" style="width:100%;border-radius:18px;margin-top:12px" onerror="this.remove()">`:""}<p class="vocab">🖼️ DAILY OBJECT · LE / LA</p><h2 style="font-size:26px;margin:6px 0">${esc(o[0])}</h2><p style="font-size:18px;font-weight:800">${esc(o[1])} · ${esc(o[2])}</p><div style="display:flex;gap:8px;flex-wrap:wrap">${listenBtn(o[0])}${slowBtn(o[0])}<button class="chip" onclick="saveWord(${jsq(o[0])},${jsq(o[1])})">🧺 Word Basket</button><button class="btn-blue" onclick="objOpen=!objOpen;render()">Learn More</button>${objOpen?`<p style="font-weight:800">Always learn the article with the word: <b>${esc(o[0])}</b>. Example: « Je vois ${esc(o[0])}. »</p>`:""}</div>${actionRow("obj"+o[0],o[0])}</section>`}));
  QUIZ.forEach((q,i)=>{if(!S.quizAnswered.includes(i)||quizFeedback[i])cards.push({id:"quiz"+i,html:quizCard(i)})});
  SENTENCES.forEach((x,i)=>cards.push({id:"sent"+i,html:`<article class="card" data-feed="sent${i}"><p class="small dim" style="font-weight:900">💬 SENTENCE OF THE MOMENT</p><h2 style="margin:6px 0">${esc(x[0])}</h2><p class="dim" style="font-weight:700">${esc(x[1])}</p><div style="display:flex;gap:8px;flex-wrap:wrap">${listenBtn(x[0])}<button class="chip" onclick="saveWord(${jsq(x[0])},${jsq(x[1])})">🧺 Save phrase</button></div></article>`}));
  [18,15,12,9,6,3].forEach(d=>cards.push({id:"photo"+d,html:`<article class="card" data-feed="photo${d}"><p class="small dim" style="font-weight:900">📸 LESSON PHOTO · DAY ${d}</p><img src="assets/lessons/day${String(d).padStart(2,"0")}.webp" alt="Day ${d} photo" style="width:100%;border-radius:18px" onerror="this.src='assets/scene-boulangerie.webp'"><h2 style="margin:10px 0 4px">${esc(TOPICS[d-1]||"French lesson")}</h2><button class="btn-soft" onclick="videoDay=${d};go('video')">Open lesson</button></article>`}));
@@ -506,8 +506,8 @@ const stories=`<div class="stories" aria-label="Stories">
 function openStory(d){storyDay=d;render()}
 function openComposer(){if(needId("post"))return;composerOpen=true;render()}
 /* ---------- video ---------- */
-function videoView(){return `<h1 style="font-size:32px;margin:4px 0">🎬 Video · Day 1–100</h1>
- <p class="dim" style="font-weight:700">Day 1–27, 29–30 unlocked · Day 28 &amp; 31–100 coming soon. ⭐ ${S.xp} XP · ✅ ${S.done.length} done</p>
+function videoView(){return `<h1 style="font-size:24px;margin:4px 0">🎬 Video · Day 1–100</h1>
+ <p class="dim" style="font-weight:700">Day 1–27, 29–30 unlocked · Day 28 &amp; 31–100 coming soon.</p>
  ${videoDay?`<section class="card"><h2 style="margin-top:0">Day ${videoDay} · ${esc(TOPICS[videoDay-1]||"French lesson")}</h2>
   <div style="aspect-ratio:9/16;max-height:70dvh;margin:auto;background:#000;border-radius:20px;overflow:hidden">
   <iframe title="Day ${videoDay} Facebook Reel" src="https://www.facebook.com/plugins/video.php?href=${encodeURIComponent("https://facebook.com/reel/"+VIDEOS[videoDay]+"/")}&show_text=false" style="width:100%;height:100%;border:0" allowfullscreen loading="lazy"></iframe></div>
@@ -537,20 +537,25 @@ function puzzleView(){const tabs=`<div class="tabs tabs3" role="tablist" aria-la
  ${[["puzzle","🧩 Puzzle"],["speaking","🎤 Speaking"],["writing","✍️ Writing"]].map(t=>`<button role="tab" aria-selected="${puzzleTab===t[0]}" class="${puzzleTab===t[0]?"on":""}" onclick="puzzleTab='${t[0]}';game=null;render()">${t[1]}</button>`).join("")}</div>`;
  if(puzzleTab==="speaking")return tabs+practiceView("speaking");
  if(puzzleTab==="writing")return tabs+practiceView("writing");
- return tabs+`<h1 style="font-size:32px;margin:4px 0">🧩 Puzzle</h1>
- <p class="dim" style="font-weight:700">${S.premium?"👑 Premium — unlimited plays":`Free plays today: ${Math.max(0,3-playsToday())}/3 · then watch an ad or go Premium`} · ⭐ ${S.xp} XP</p>
+ return tabs+`<h1 style="font-size:24px;margin:4px 0">🧩 Puzzle</h1>
+ <p class="dim" style="font-weight:700">${S.premium?"👑 Premium — unlimited plays, instant hints":`Free plays today: ${Math.max(0,3-playsToday())}/3 · then watch an ad for 3 more, or go Premium`} · Score is in Profile</p>
  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${LEVELS.map((l,i)=>`<button class="chip" style="${i===levelIdx?"background:var(--rouge);color:#fff":""}" onclick="levelIdx=${i};game=null;render()">${esc(l[0])}</button>`).join("")}</div>
  ${game?gameHtml():`<section class="card"><h2 style="margin-top:0">Choose a game · ${esc(LEVELS[levelIdx][0])}</h2>
-  ${[["quiz","❓ Quiz — choose the meaning"],["listen","👂 Listen & choose"],["scramble","🔤 Scramble — build the phrase"],["match","🃏 Match the pairs"]].map(g=>
+  <p class="small" style="font-weight:900">⭐ 3 most popular — free</p>
+  ${[["quiz","❓ Quiz — choose the meaning"],["listen","👂 Listen & choose"],["match","🃏 Match the pairs"]].map(g=>
   `<button class="opt" onclick="startGame('${g[0]}')">${g[1]}</button>`).join("")}
-  <p class="dim small">3 free plays every day. A hint costs one short ad — or Premium removes ads.</p></section>`}`}
+  <p class="small" style="font-weight:900">🔓 More puzzles — unlock after level up (win 3 rounds · ${Math.min(3,S.puzzleWins||0)}/3)</p>
+  ${[["scramble","🔤 Scramble — build the phrase"],["gender","⚖️ Le or La? — gender"],["missing","🧩 Missing word"],["truefalse","✅ True or False?"]].map(g=>(S.puzzleWins||0)>=3?
+  `<button class="opt" onclick="startGame('${g[0]}')">${g[1]}</button>`:
+  `<button class="opt" style="opacity:.6" onclick="toast('🔒 Win ${3-(S.puzzleWins||0)} more round(s) to level up and unlock this puzzle')">🔒 ${g[1]}</button>`).join("")}
+  <p class="dim small">Speaking and Writing are inside this Puzzle tab above. Stuck? Hint = one short ad, Premium = instant hint, no ad.</p></section>`}`}
 function startGame(type){gatePlay(()=>{const ph=LEVELS[levelIdx][1];const i=Math.floor(Math.random()*ph.length);
  game={type,i,answered:false,score:0,round:1,hint:false,picked:[]};render()})}
 function gameHtml(){const ph=LEVELS[levelIdx][1],p=ph[game.i];
  const others=ph.filter((_,j)=>j!==game.i).slice(0,3);
- const head=`<section class="card"><p class="small dim" style="font-weight:900">${game.type.toUpperCase()} · ROUND ${game.round} · SCORE ${game.score}</p>`;
+ const head=`<section class="card"><p class="small dim" style="font-weight:900">${game.type.toUpperCase()} · ROUND ${game.round}</p>`;
  const foot=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-  ${game.hint?`<span class="chip">💡 Hint: ${esc(p[1])}</span>`:`<button class="chip" onclick="hintAd()">💡 Hint (watch ad)</button>`}
+  ${game.hint?`<span class="chip">💡 Hint: ${esc(p[1])}</span>`:`<button class="chip" onclick="hintAd()">💡 Hint ${S.premium?"(Premium, instant)":"(watch ad)"}</button>`}
   ${game.answered?`<button class="btn" onclick="nextRound()">Next →</button>`:""}
   <button class="btn-soft" onclick="game=null;render()">← Games</button></div></section>`;
  if(game.type==="quiz")return head+`<h2>What does « ${esc(p[0])} » mean?</h2>${listenBtn(p[0])}
@@ -563,25 +568,36 @@ function gameHtml(){const ph=LEVELS[levelIdx][1],p=ph[game.i];
   <div style="display:flex;gap:8px;margin-top:12px"><button class="btn" onclick="checkScramble()">Check</button>
   <button class="btn-soft" onclick="game.picked=[];render()">Clear</button></div>
   ${game.answered?`<p style="font-weight:900">${game.score?"✅":"💪"} ${esc(p[0])}</p>`:""}`+foot}
+ if(game.type==="gender"){const pool=OBJECTS.filter(o=>/^(le|la) /.test(o[0]));const o=pool[game.i%pool.length];const art=o[0].split(" ")[0],noun=o[0].slice(art.length+1);
+  return head+`<h2>⚖️ Le or La?</h2><p style="font-size:22px;font-weight:900">___ ${esc(noun)} <span class="dim small">(${esc(o[1])})</span></p>${listenBtn(o[0])}
+  ${["le","la"].map(a=>`<button class="opt ${game.answered?(a===art?"right":"wrong"):""}" ${game.answered?"disabled":""} onclick="answerGame('${a}','${art}')">${a} ${esc(noun)}</button>`).join("")}`+foot}
+ if(game.type==="missing"){const words=p[0].replace(/[.!?]/g,"").split(" ");const wi=words.length>2?1:0;const want=words[wi];
+  const shown=words.map((w,j)=>j===wi?"_____":w).join(" ");
+  const opts=[want,...ph.filter((_,j)=>j!==game.i).map(x=>x[0].replace(/[.!?]/g,"").split(" ")[0])].slice(0,4);
+  return head+`<h2>🧩 Missing word</h2><p class="dim" style="font-weight:800">“${esc(p[1])}”</p><p style="font-size:20px;font-weight:900">${esc(shown)}</p>${listenBtn(p[0])}
+  ${opts.sort(()=>Math.random()-.5).map(o=>`<button class="opt ${game.answered?(o===want?"right":"wrong"):""}" ${game.answered?"disabled":""} onclick="answerGame(${jsq(o)},${jsq(want)})">${esc(o)}</button>`).join("")}`+foot}
+ if(game.type==="truefalse"){const fake=game.i%2===1;const shown=fake?others[0][1]:p[1];
+  return head+`<h2>✅ True or False?</h2><p style="font-size:20px;font-weight:900">« ${esc(p[0])} » = “${esc(shown)}”</p>${listenBtn(p[0])}
+  ${[["true","✅ True"],["false","❌ False"]].map(o=>`<button class="opt ${game.answered?(o[0]===String(!fake)?"right":"wrong"):""}" ${game.answered?"disabled":""} onclick="answerGame('${o[0]}','${!fake}')">${o[1]}</button>`).join("")}`+foot}
  return head+`<h2>🃏 Tap the French for “${esc(p[1])}”</h2>
   ${[p,...others].sort(()=>Math.random()-.5).map(o=>`<button class="opt ${game.answered?(o[0]===p[0]?"right":"wrong"):""}" ${game.answered?"disabled":""} onclick="answerGame(${jsq(o[0])},${jsq(p[0])})">${esc(o[0])} <span class="dim small">· ${esc(o[1])}</span></button>`).join("")}`+foot}
 function answerGame(got,want){if(game.answered)return;game.answered=true;
- if(got===want){game.score+=10;S.xp+=10;confetti();toast("✅ Correct! +10 XP")}else{S.weak.push(want);toast("💪 Correct answer: "+want)}save();render()}
+ if(got===want){game.score+=10;S.xp+=10;S.puzzleWins=(S.puzzleWins||0)+1;confetti();toast("✅ Correct! +10 XP")}else{S.weak.push(want);toast("💪 Correct answer: "+want)}save();render()}
 function pickWord(w){game.picked.push(w);render()}
 function checkScramble(){const p=LEVELS[levelIdx][1][game.i];
  const got=game.picked.map(x=>x.split("#")[0]).join(" ").toLowerCase();
  const want=p[0].replace(/[.!?]/g,"").toLowerCase();game.answered=true;
- if(got===want){game.score+=10;S.xp+=10;confetti();toast("✅ Perfect sentence! +10 XP")}else{S.weak.push(p[0]);toast("💪 Correct: "+p[0])}save();render()}
+ if(got===want){game.score+=10;S.xp+=10;S.puzzleWins=(S.puzzleWins||0)+1;confetti();toast("✅ Perfect sentence! +10 XP")}else{S.weak.push(p[0]);toast("💪 Correct: "+p[0])}save();render()}
 function nextRound(){const ph=LEVELS[levelIdx][1];let i;do{i=Math.floor(Math.random()*ph.length)}while(i===game.i&&ph.length>1);
  game={...game,i,answered:false,round:game.round+1,hint:false,picked:[]};render()}
-function hintAd(){adCb=()=>{if(game)game.hint=true;render()};adSec=5;render();
+function hintAd(){if(S.premium){if(game)game.hint=true;render();return}adCb=()=>{if(game)game.hint=true;render()};adSec=5;render();
  const t=setInterval(()=>{adSec--;if(adSec<=0)clearInterval(t);render()},1000)}
 function practiceView(kind){const lv=LEVELS[levelIdx],idx=kind==="speaking"?speakIdx:writeIdx;
  const p=lv[1][idx%lv[1].length];
- return `<h1 style="font-size:32px;margin:4px 0">${kind==="speaking"?"🎤 Speaking":"✍️ Writing"} · ${esc(lv[0])}</h1>
+ return `<h1 style="font-size:24px;margin:4px 0">${kind==="speaking"?"🎤 Speaking":"✍️ Writing"} · ${esc(lv[0])}</h1>
  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${LEVELS.map((l,i)=>`<button class="chip" style="${i===levelIdx?"background:var(--rouge);color:#fff":""}" onclick="levelIdx=${i};render()">${esc(l[0])}</button>`).join("")}</div>
  <section class="card"><p class="dim" style="font-weight:800">${kind==="speaking"?"Say this in French:":"Write this in French:"} “${esc(p[1])}”</p>
- <h2 style="font-size:28px">${esc(p[0])}</h2>
+ <h2 style="font-size:22px">${esc(p[0])}</h2>
  <div style="display:flex;gap:8px;flex-wrap:wrap">${listenBtn(p[0])}
  <button class="chip" onclick="speak(${jsq(p[0])},0.65)">🐢 Slow</button></div>
  ${kind==="speaking"?`<div style="margin-top:14px"><button class="btn" onclick="startMic()">🎤 Tap & speak</button>
@@ -613,19 +629,41 @@ function startMic(){if(window.Android&&Android.startSpeech){try{Android.startSpe
 window.onSpeechResult=t=>{const el=$("#speakIn");if(el)el.value=t;checkSpeak()};
 window.onSpeechError=()=>toast("🎤 Could not hear you — try again or type it.");
 /* ---------- notifications + word basket ---------- */
-function notifs(){const items=[
- {id:"welcome",icon:"🇫🇷",title:"Welcome to French in 100 Days",body:"Day 1–27, 29–30 unlocked. Start at A1!",go:"video"},
- {id:"reminder",icon:"⏰",title:"Daily reminder 19:00",body:S.reminder?"Your evening French reminder is ON.":"Turn your 19:00 reminder ON in Settings.",go:"home"},
- {id:"basket",icon:"🧺",title:"Word Basket",body:S.basket.length?S.basket.length+" word(s) saved — listen and review them below.":"Save words with 🧺 and they collect here.",go:"notifications"},
- {id:"quiz",icon:"🧩",title:"Quick quiz waiting",body:"Answer today's feed quiz for +10 XP. Answered quizzes never repeat.",go:"home"},
- {id:"premium",icon:"👑",title:"Premium plans",body:"€3 / €6 / €10 / €18 — unlimited practice, videos always free.",go:"premium"}];
- if(!S.account)items.unshift({id:"guest",icon:"👤",title:"Guest mode day "+Math.max(1,guestDay)+"/7",body:"Create a free account to keep progress, score and certificates.",go:"auth"});
+function dailyWords(){const pool=DICT.filter(d=>(d[3]==="A1"||d[3]==="A2")&&d[2]==="n"&&!/\/|\(/.test(d[0]+d[1]));
+ const epoch=Math.floor(Date.now()/864e5);const out=[];
+ for(let i=0;i<4;i++)out.push(pool[(epoch*4+i*997)%pool.length]);
+ return out}
+function toggleKnown(en,fr){const i=S.knownWords.indexOf(en);
+ if(i>=0)S.knownWords.splice(i,1);else{S.knownWords.push(en);
+  if(!S.basket.some(b=>b.en===en))S.basket.push({en,fr,learned:true,known:true});
+  else S.basket.forEach(b=>{if(b.en===en){b.learned=true;b.known=true}})}
+ save();render()}
+function nextSunday(){const d=new Date();d.setDate(d.getDate()+((7-d.getDay())%7||7));
+ return d.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})}
+function notifs(){const items=[];
+ if(!S.account)items.push({id:"guest",icon:"👤",title:"Guest mode day "+Math.max(1,guestDay)+"/7",body:"Create a free ID to keep progress, score and certificates. Guest ends after 7 days.",go:"auth"});
+ if(S.prefs.notifDailyWords)items.push({id:"words-"+today(),icon:"🔔",title:"Today's 4 French words",body:dailyWords().map(w=>w[1]).join(" · ")+" — at "+(S.prefs.wordTimes||[]).join(", ")+". Never repeat.",go:"notifications"});
+ if(S.reminder)items.push({id:"reminder",icon:"⏰",title:"Daily lesson reminder "+(S.prefs.reminderTime||"19:00"),body:"Your evening French reminder is ON.",go:"video"});
+ items.push({id:"newvideo",icon:"🎬",title:"New video: Day 30",body:"Day 1–27, 29–30 unlocked. Day 28 & 31–100 coming soon.",go:"video"});
+ if(S.prefs.notifSundayExam)items.push({id:"exam",icon:"📝",title:"Sunday exam 10:00 Paris",body:"Next: "+nextSunday()+". 40 questions, Word Basket words included. Free, never Premium-locked.",go:"profile"});
+ const likes=Object.values(S.likes||{}).filter(Boolean).length,cm=Object.values(S.comments||{}).reduce((a,c)=>a+(c?c.length:0),0);
+ if(S.prefs.notifSocial&&(likes||cm))items.push({id:"social",icon:"👥",title:"Likes & comments",body:likes+" like(s), "+cm+" comment(s) on your French moments.",go:"profile"});
+ items.push({id:"basket",icon:"🧺",title:"Word Basket",body:S.basket.length?S.basket.length+" word(s) saved — listen, review, mark I know this word.":"Save words with 🧺 and they collect here.",go:"notifications"});
+ items.push({id:"quiz",icon:"🧩",title:"Quick quiz waiting",body:"Answer today's feed quiz. Answered quizzes never repeat.",go:"home"});
+ items.push({id:"premium",icon:"👑",title:"Premium plans",body:"€3 / €6 / €10 / €18 — unlimited practice, videos always free.",go:"premium"});
  return items}
-const unread=()=>S.notifRead.includes("welcome")?0:1;
-function notifView(){return `<h1 style="font-size:32px;margin:4px 0">🔔 Notifications</h1>
+const unread=()=>notifs().filter(n=>!S.notifRead.includes(n.id)).length;
+function notifView(){const dw=dailyWords();return `<h1 style="font-size:24px;margin:4px 0">🔔 Notifications</h1>
+ <section class="card" aria-label="Today's four words"><h2 style="margin-top:0">🔔 Today's 4 words · never repeat</h2>
+ <p class="dim small" style="font-weight:700">Sent ${(S.prefs.wordTimes||["08:00","12:00","16:00","19:00"]).join(" · ")} · saved in your Word Basket · Sunday exam asks these words</p>
+ ${dw.map((w,i)=>`<div style="display:flex;gap:8px;align-items:center;border-top:1px solid var(--border);padding:10px 0">
+  <span class="chip">${(S.prefs.wordTimes||[])[i]||""}</span>
+  <div style="flex:1"><b>${esc(w[1])}</b><div class="dim small">${esc(w[0])} · ${esc(w[3])}</div></div>${listenBtn(w[1])}
+  <button class="chip" onclick="saveWord(${jsq(w[1])},${jsq(w[0])})">🧺</button>
+  <button class="chip" style="${S.knownWords.includes(w[0])?"background:var(--bleu);color:#fff":""}" onclick="toggleKnown(${jsq(w[0])},${jsq(w[1])})">${S.knownWords.includes(w[0])?"✅ I know this":"I know this word"}</button></div>`).join("")}</section>
  <section class="card" aria-label="Word Basket"><h2 style="margin-top:0">🧺 Word Basket (${S.basket.length})</h2>
  ${S.basket.length?S.basket.map(w=>`<div style="display:flex;gap:8px;align-items:center;border-top:1px solid var(--border);padding:10px 0">
-  <div style="flex:1"><b>${esc(w.fr)}</b><div class="dim small">${esc(w.en)}</div></div>${listenBtn(w.fr)}
+  <div style="flex:1"><b>${esc(w.fr)}</b><div class="dim small">${esc(w.en)}${w.learned||w.known?" · ✅ known":""}</div></div>${listenBtn(w.fr)}
   <button class="chip" aria-label="Remove ${esc(w.fr)} from basket" onclick="saveWord(${jsq(w.fr)},${jsq(w.en)})">✕</button></div>`).join("")
  :`<p class="dim" style="font-weight:700">Your basket is empty. Tap 🧺 on any word or phrase to save it here.</p>
    <button class="btn" onclick="openDict('')">📖 Find words in the dictionary</button>`}
@@ -633,7 +671,7 @@ function notifView(){return `<h1 style="font-size:32px;margin:4px 0">🔔 Notifi
  <div style="display:flex;justify-content:space-between;align-items:center"><h2>All notifications</h2>
  <button class="chip" onclick="S.notifRead=notifs().map(n=>n.id);save();render()">Mark all read</button></div>
  ${notifs().map(n=>`<button class="card" style="width:100%;text-align:left;display:flex;gap:12px;align-items:center;${S.notifRead.includes(n.id)?"opacity:.65":""}" onclick="openNotif('${n.id}','${n.go}')">
-  <span style="font-size:28px">${n.icon}</span><span style="flex:1"><b>${esc(n.title)}</b>
+  <span style="font-size:22px">${n.icon}</span><span style="flex:1"><b>${esc(n.title)}</b>
   <span class="dim small" style="display:block;font-weight:700">${esc(n.body)}</span></span>
   ${S.notifRead.includes(n.id)?"":'<span style="width:12px;height:12px;border-radius:999px;background:var(--rouge)"></span>'}</button>`).join("")}`}
 function openNotif(id,goTo){if(!S.notifRead.includes(id))S.notifRead.push(id);save();
@@ -694,7 +732,7 @@ function messagesView(){if(chatPerson){const msgs=S.chat[chatPerson]||[{by:chatP
   <form style="display:flex;gap:8px" onsubmit="event.preventDefault();sendChat()">
   <input class="field" id="chatIn" aria-label="Message ${esc(chatPerson)}" placeholder="Écris en français…" style="margin:0">
   <button class="btn" type="submit">Send</button></form></section>`}
- return `<h1 style="font-size:32px;margin:4px 0">💬 Messenger</h1>
+ return `<h1 style="font-size:24px;margin:4px 0">💬 Messenger</h1>
  <p class="dim" style="font-weight:700">🔒 Friend chats are end-to-end encrypted by design.</p>
  <section class="card" style="padding:8px">${S.friends.map(f=>`<button class="vrow" onclick="openChat(${jsq(f)})">
  <img class="avatar" src="assets/avatar-mascot.webp" alt=""><span style="flex:1"><b>${esc(f)}</b>
@@ -770,7 +808,7 @@ function sentenceHtml(s){const fr=translateSentence(s);
  <div class="dim small">Full French translation</div><div style="display:flex;gap:8px;margin-top:8px">${listenBtn(fr)}
  <button class="chip" onclick="saveWord(${jsq(fr)},${jsq(s)})">🧺 Save</button></div></div>`}
 /* ---------- dashboard / premium / terms ---------- */
-function dashboardView(){return `<h1 style="font-size:32px;margin:4px 0">📊 Dashboard · Exams</h1>
+function dashboardView(){return `<h1 style="font-size:24px;margin:4px 0">📊 Dashboard · Exams</h1>
  <section class="card"><div class="grid2">
  <div><b style="font-size:28px">⭐ ${S.xp}</b><div class="dim small">XP</div></div>
  <div><b style="font-size:28px">✅ ${S.done.length}/29</b><div class="dim small">Lessons done</div></div>
@@ -795,7 +833,7 @@ function examHtml(){if(exam.i>=exam.qs.length){const pass=exam.score>=28;
  ${q.opts.map(o=>`<button class="opt ${exam.answered?(o===q.a?"right":"wrong"):""}" ${exam.answered?"disabled":""} onclick="answerExam(${jsq(o)})">${esc(o)}</button>`).join("")}
  ${exam.answered?`<button class="btn" onclick="exam.i++;exam.answered=false;if(exam.i>=40&&exam.score>=28){S.cefr=exam.lv;save()}render()">Next →</button>`:""}</section>`}
 function answerExam(o){if(exam.answered)return;exam.answered=true;if(o===exam.qs[exam.i].a){exam.score++;confetti()}render()}
-function premiumView(){return `<h1 style="font-size:32px;margin:4px 0">👑 Premium</h1>
+function premiumView(){return `<h1 style="font-size:24px;margin:4px 0">👑 Premium</h1>
  <p class="dim" style="font-weight:800">Videos always stay free. Premium removes ads and the 3-free limit.</p>
  ${S.premium?`<section class="card" style="background:var(--surface2)"><b>👑 Premium is active on this device.</b></section>`:""}
  ${[["€3","1 month"],["€6","3 months"],["€10","6 months"],["€18","12 months"]].map(p=>`
@@ -872,7 +910,7 @@ function consentHtml(){if(S.consent)return "";
  return `<div class="full" role="dialog" aria-label="Consent"><div class="consentcard">
  <div class="tricolor"></div><div class="in" style="text-align:center">
  <img src="assets/icon.webp" alt="French in 100 Days logo" style="width:92px;height:92px;border-radius:999px;object-fit:cover">
- <h1 style="font-size:34px;margin:10px 0">Before you enter 🇫🇷</h1>
+ <h1 style="font-size:26px;margin:10px 0">Before you enter 🇫🇷</h1>
  <p class="dim" style="font-weight:700">French in 100 Days is a learning community. You can post photos, videos and text, like and comment. Please agree to our rules first.</p>
  <div style="text-align:left">
  <div class="rule">📜 You are responsible for what you post.</div>
