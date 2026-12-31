@@ -411,7 +411,7 @@ const PUBLISHED=Object.keys(VIDEOS).map(Number).sort((a,b)=>a-b);
 const jsq=s=>"'"+String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;')+"'";
 const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today=()=>new Date().toISOString().slice(0,10);
-let S={consent:"",guestStart:"",guestDismiss:"",account:null,theme:"light",lang:"en",xp:0,done:[],saved:[],posts:[],likes:{},comments:{},friends:["Marie 🇫🇷","Lucas","Sofia"],chat:{},basket:[],notifRead:[],quizAnswered:[],feedSeen:{},plays:{},puzzleWins:0,knownWords:[],premium:false,premiumUntil:"",premiumPlan:"",trialUsed:false,examHistory:[],avatar:"",cover:"",bio:"",details:{livesIn:"",residence:"",job:""},privacy:{userId:"Public",dob:"Friends"},dob:"",reminder:true,prefs:{notifDailyLesson:true,reminderTime:"19:00",notifDailyWords:true,wordTimes:["08:00","12:00","16:00","19:00"],notifSundayExam:true,notifSocial:true,goal:"",dailyMinutes:15,whyFrench:"",speakingConfidence:"",preferredPractice:"",fontSize:"small",timezone:"Europe/Paris"},apiBase:"",apiToken:"",weak:[],cefr:"",streak:1,lastActive:"",dictRequests:[],scoredPhrases:[]};
+function defaultState(){return {consent:"",guestStart:"",guestDismiss:"",account:null,theme:"light",lang:"en",xp:0,done:[],saved:[],posts:[],likes:{},comments:{},friends:["Marie 🇫🇷","Lucas","Sofia"],chat:{},basket:[],notifRead:[],quizAnswered:[],feedSeen:{},plays:{},puzzleWins:0,knownWords:[],premium:false,premiumUntil:"",premiumPlan:"",trialUsed:false,examHistory:[],avatar:"",cover:"",bio:"",details:{livesIn:"",residence:"",job:""},privacy:{userId:"Public",dob:"Friends"},dob:"",reminder:true,prefs:{notifDailyLesson:true,reminderTime:"19:00",notifDailyWords:true,wordTimes:["08:00","12:00","16:00","19:00"],notifSundayExam:true,notifSocial:true,goal:"",dailyMinutes:15,whyFrench:"",speakingConfidence:"",preferredPractice:"",fontSize:"small",timezone:"Europe/Paris"},apiBase:"",apiToken:"",weak:[],cefr:"",streak:1,lastActive:"",dictRequests:[],scoredPhrases:[],passHash:""}}let S=defaultState();
 try{const raw=(window.Android&&Android.getData&&Android.getData("f100v7"))||localStorage.getItem("f100v7");if(raw)S=Object.assign(S,JSON.parse(raw));}catch(e){}
 S.privacy=Object.assign({userId:"Public",dob:"Friends",postDefault:"Public",messages:"Friends"},S.privacy||{});if(!["Public","Friends","Only me"].includes(S.privacy.postDefault))S.privacy.postDefault="Public";if(!["Everyone","Friends","No one"].includes(S.privacy.messages))S.privacy.messages="Friends";S.prefs=Object.assign({notifDailyLesson:true,reminderTime:"19:00",notifDailyWords:true,wordTimes:["08:00","12:00","16:00","19:00"],notifSundayExam:true,notifSocial:true,goal:"",dailyMinutes:15,whyFrench:"",speakingConfidence:"",preferredPractice:"",fontSize:"small",timezone:"Europe/Paris"},S.prefs||{});if(typeof S.bio!=="string")S.bio="";S.details=Object.assign({livesIn:"",residence:"",job:""},S.details||{});if(!["small","normal","large"].includes(S.prefs.fontSize))S.prefs.fontSize="small";if(!S.prefs.fontSizeChosen&&S.prefs.fontSize==="normal")S.prefs.fontSize="small";
 ["done","saved","posts","friends","basket","notifRead","quizAnswered","weak","dictRequests","scoredPhrases","knownWords","blocked","reports","examHistory"].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});
@@ -424,6 +424,7 @@ S.privacy=Object.assign({userId:"Public",dob:"Friends",postDefault:"Public",mess
 function profileId(){return S.account&&S.account.userId?String(S.account.userId).toLowerCase():"guest"}
 function storeSet(k,v){try{localStorage.setItem(k,v)}catch(e){} try{if(window.Android&&Android.saveData)Android.saveData(k,v)}catch(e){}}
 function storeGet(k){try{return (window.Android&&Android.getData&&Android.getData(k))||localStorage.getItem(k)}catch(e){return null}}
+function storeRemove(k){try{localStorage.removeItem(k)}catch(e){}try{if(window.Android&&Android.removeData)Android.removeData(k);else if(window.Android&&Android.saveData)Android.saveData(k,"")}catch(e){}}
 function save(){try{const v=JSON.stringify(S);storeSet("f100v7",v);storeSet("f100v7:"+profileId(),v);}catch(e){} queueSync()}
 let syncT=null;function queueSync(){if(!S.account||!S.apiBase||!S.apiToken)return;clearTimeout(syncT);syncT=setTimeout(syncProfile,1500)}
 function vis(v){return v==="Public"?"public":v==="Friends"?"friends":"private"}
@@ -483,11 +484,21 @@ function normalizeState(){S.privacy=Object.assign({userId:"Public",dob:"Friends"
   S.examHistory=S.examHistory.filter(x=>x&&typeof x==="object"&&["A1","A2","B1","B2","C1","C2"].includes(x.lv)&&isFinite(x.score)&&isFinite(x.total)).map(x=>({lv:x.lv,score:Math.max(0,Math.floor(x.score)),total:Math.max(1,Math.floor(x.total)),pass:!!x.pass,date:String(x.date||"").slice(0,10)})).slice(-20);
   Object.keys(S.plays).forEach(k=>{if(typeof S.plays[k]!=="number"||!isFinite(S.plays[k])||S.plays[k]<0)delete S.plays[k]});
   if(typeof S.premiumUntil!=="string"||(S.premiumUntil&&isNaN(Date.parse(S.premiumUntil))))S.premiumUntil="";
-  if(typeof S.premiumPlan!=="string")S.premiumPlan="";S.premiumPlan=S.premiumPlan.slice(0,40);S.trialUsed=!!S.trialUsed;
+  if(typeof S.passHash!=="string")S.passHash="";S.passHash=S.passHash.slice(0,80);if(typeof S.premiumPlan!=="string")S.premiumPlan="";S.premiumPlan=S.premiumPlan.slice(0,40);S.trialUsed=!!S.trialUsed;
   if(S.premiumUntil&&Date.now()>Date.parse(S.premiumUntil)){S.premium=false;S.premiumPlan=""}
   normalizePrefs()}
 function switchProfile(id){save();const raw=storeGet("f100v7:"+String(id||"guest").toLowerCase());
- if(raw){try{const keep={apiBase:S.apiBase,apiToken:S.apiToken};S=Object.assign(S,JSON.parse(raw));S.apiBase=keep.apiBase;S.apiToken=keep.apiToken;normalizeState()}catch(e){}}}
+ const keep={apiBase:S.apiBase,apiToken:S.apiToken,consent:S.consent};S=defaultState();
+ if(raw){try{S=Object.assign(S,JSON.parse(raw))}catch(e){}}
+ S.apiBase=keep.apiBase;S.apiToken=keep.apiToken;if(!S.consent)S.consent=keep.consent;normalizeState()}
+function signOut(){if(!S.account)return;switchProfile("guest");S.account=null;menuOpen=false;chatPerson=null;composerOpen=false;save();toast("Signed out — your profile and preferences stay saved on this device");render()}
+function deleteAccount(){if(!S.account)return;const id=profileId();
+ if(prompt("Delete account @"+S.account.userId+" and its progress, posts and chats on this device? Type DELETE to confirm:")!=="DELETE"){toast("Account kept — nothing was deleted.");return}
+ const consent=S.consent;storeRemove("f100v7:"+id);S=defaultState();S.consent=consent;S.guestStart=today();menuOpen=false;chatPerson=null;composerOpen=false;save();
+ toast("🗑️ Account deleted on this device. Hosted-account deletion starts when secure accounts go live.");render()}
+function resetGuestData(){if(S.account)return;
+ if(prompt("Reset guest progress, posts and chats on this device? Type RESET to confirm:")!=="RESET"){toast("Guest data kept — nothing was reset.");return}
+ const consent=S.consent;storeRemove("f100v7:guest");S=defaultState();S.consent=consent;S.guestStart=today();menuOpen=false;chatPerson=null;composerOpen=false;save();toast("Guest data reset — fresh start at A1 🇫🇷");render()}
 document.addEventListener("visibilitychange",()=>{if(document.hidden)save()});
 window.addEventListener("pagehide",save);
 let view="home",menuOpen=false,openGroups=["learning"],toastMsg="",toastT=null,authOpen=false,composerOpen=false,robotOpen=false,dictQ="",profileTab="posts",puzzleTab="puzzle",chatPerson=null,adCb=null,adSec=0,adMode=null,feedSeed=0,feedLimit=36,sessionSeen=new Set(),quizFeedback={},newsTr={},objOpen=false,storyDay=null,videoDay=null,exam=null,game=null,speakIdx=0,writeIdx=0,levelIdx=0,termsReturn="app",consentChecked=false,authTab="create";
@@ -1516,8 +1527,10 @@ function drawerHtml(){if(!menuOpen)return "";
    <select aria-label="App language" style="margin-left:auto;border:0;background:transparent;font-weight:800" onchange="S.lang=this.value;save();toast('🌐 Language saved')">
    ${[["en","English"],["fr","Français"],["ne","नेपाली"],["hi","हिन्दी"],["pt","Português"],["es","Español"]].map(l=>`<option value="${l[0]}" ${S.lang===l[0]?"selected":""}>${l[1]}</option>`).join("")}</select></label>
   ${S.account?`<button class="sidebtn" onclick="toast('🪪 Signed in as @${esc(S.account.userId)}')"><span class="ic">🪪</span>Account · @${esc(S.account.userId)}</button>
-  <button class="sidebtn" onclick="save();S.account=null;switchProfile('guest');S.account=null;save();menuOpen=false;toast('Signed out — your profile preferences stay saved');render()"><span class="ic">🚪</span>Sign out</button>`
-  :`<button class="sidebtn" onclick="menuOpen=false;authOpen=true;render()"><span class="ic">🪪</span>Create ID / Sign in</button>`}
+  <button class="sidebtn" onclick="signOut()"><span class="ic">🚪</span>Sign out</button>
+  <button class="sidebtn" onclick="deleteAccount()"><span class="ic">🗑️</span>Delete account</button>`
+  :`<button class="sidebtn" onclick="menuOpen=false;authOpen=true;render()"><span class="ic">🪪</span>Create ID / Sign in</button>
+  <button class="sidebtn" onclick="resetGuestData()"><span class="ic">🗑️</span>Reset guest data</button>`}
   <button class="sidebtn" onclick="exportBackup()"><span class="ic">💾</span>Export backup code</button>
   <button class="sidebtn" onclick="importBackup()"><span class="ic">📥</span>Import backup code</button>
   <button class="sidebtn" onclick="clearCache()"><span class="ic">🧹</span>Clear cache (keeps progress)</button>
@@ -1531,12 +1544,12 @@ function drawerHtml(){if(!menuOpen)return "";
 function toggleGroup(g){openGroups=openGroups.includes(g)?openGroups.filter(x=>x!==g):[...openGroups,g];render()}
 function setTheme(t){S.theme=t;document.documentElement.dataset.theme=t;save();render()}
 async function clearCache(){let n=0;try{if(window.caches){const ks=await caches.keys();for(const k of ks){if(await caches.delete(k))n++}}}catch(e){}try{sessionStorage.removeItem("f100-splash-seen")}catch(e){}toast("🧹 Cache cleared ("+n+" store"+(n===1?"":"s")+ ") — progress, basket and posts kept");render()}
-function exportBackup(){const safe=Object.assign({},S);delete safe.apiToken;delete safe.apiBase;const code=btoa(unescape(encodeURIComponent(JSON.stringify(safe))));
- prompt("Copy your backup code (keep it private — it holds your progress, posts and chats; your sign-in token is NOT included):",code)}
+function exportBackup(){const safe=Object.assign({},S);delete safe.apiToken;delete safe.apiBase;delete safe.passHash;const code=btoa(unescape(encodeURIComponent(JSON.stringify(safe))));
+ prompt("Copy your backup code (keep it private — it holds your progress, posts and chats; your sign-in token and password are NOT included):",code)}
 function importBackup(){const code=prompt("Paste your backup code:");if(!code)return;
  try{const data=JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
    if(!data||typeof data!=="object"||Array.isArray(data)||!("xp" in data))throw 0;
-   delete data.apiToken;delete data.apiBase;const keep={apiBase:S.apiBase,apiToken:S.apiToken};S=Object.assign(S,data);S.apiBase=keep.apiBase;S.apiToken=keep.apiToken;normalizeState();save();
+   delete data.apiToken;delete data.apiBase;delete data.passHash;const keep={apiBase:S.apiBase,apiToken:S.apiToken,passHash:S.passHash};S=Object.assign(S,data);S.apiBase=keep.apiBase;S.apiToken=keep.apiToken;S.passHash=keep.passHash;normalizeState();save();
   document.documentElement.dataset.theme=S.theme;normalizePrefs();toast("✅ Backup imported — progress restored");render()}
  catch(e){toast("⚠️ That backup code is not valid — your progress was kept.")}}
 /* ---------- overlays: consent / auth / composer / ad / story ---------- */
@@ -1578,22 +1591,59 @@ function authHtml(){if(!authOpen&&!guestExpired)return "";
  <form onsubmit="event.preventDefault();submitAuth()" style="text-align:left">
  ${authTab==="create"?`<input class="field" id="authName" aria-label="Your name" placeholder="Your name" required maxlength="60" autocomplete="name">
  <input class="field" id="authUser" aria-label="Choose a user ID" placeholder="Choose a user ID (e.g. deepak.fr)" required maxlength="30" autocomplete="username">`:""}
- <input class="field" id="authEmail" type="email" aria-label="Email" placeholder="Email" required maxlength="120" autocomplete="email">
+ <input class="field" id="authEmail" type="${authTab==="create"?"email":"text"}" aria-label="${authTab==="create"?"Email":"Email or user ID"}" placeholder="${authTab==="create"?"Email":"Email or user ID"}" required maxlength="120" autocomplete="${authTab==="create"?"email":"username"}">
  <input class="field" id="authPass" type="password" aria-label="Password" placeholder="Password (6+ characters)" required minlength="6" autocomplete="${authTab==="create"?"new-password":"current-password"}">
  <button class="btn" style="width:100%;padding:15px" type="submit">${authTab==="create"?"Create free account":"Sign in"}</button></form>
+ ${authTab==="login"?`<button type="button" style="font-weight:800;color:var(--dim);padding:8px" onclick="forgotPassword()">Forgot password?</button>`:""}
  <p class="dim small">Guest progress merges into your ID — score, exams, Word Basket and posts saved anywhere.</p>
  ${!guestExpired&&S.guestStart?`<button style="font-weight:800;color:var(--dim);padding:10px" onclick="authOpen=false;render()">Continue as guest (day ${Math.max(1,guestDay)}/7)</button>`:""}
  </div></div></div>`}
 function startGuest(){if(!S.guestStart)S.guestStart=today();authOpen=false;save();
  toast("Welcome! You start at A1 — Day 1–30 unlocked 🇫🇷");render()}
-function submitAuth(){const email=$("#authEmail").value.trim();
- const name=authTab==="create"?$("#authName").value.trim():email.split("@")[0];
- const userId=authTab==="create"?$("#authUser").value.trim().replace(/^@/,""):email.split("@")[0];
- const authFail=m=>{toast(m);const put=(sel,v)=>{const el=$(sel);if(el)el.value=v};put("#authName",name);put("#authUser",userId);put("#authEmail",email)};
+function passHashOf(userId,pass){let x=5381;const s=String(userId).toLowerCase()+"|f100|"+String(pass);
+ for(let r=0;r<40;r++)for(let i=0;i<s.length;i++)x=((x*33)^s.charCodeAt(i))>>>0;
+ return "h"+x.toString(36)+"."+s.length}
+function findProfile(ident){ident=String(ident||"").trim().replace(/^@/,"");if(!ident)return null;
+ const direct=storeGet("f100v7:"+ident.toLowerCase());
+ if(direct){try{const d=JSON.parse(direct);if(d&&d.account)return{id:String(d.account.userId).toLowerCase(),data:d}}catch(e){}}
+ try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||!k.startsWith("f100v7:"))continue;
+  try{const d=JSON.parse(localStorage.getItem(k));if(d&&d.account&&String(d.account.email).toLowerCase()===ident.toLowerCase())return{id:String(d.account.userId).toLowerCase(),data:d}}catch(e){}}}catch(e){}
+ if(S.account&&String(S.account.email).toLowerCase()===ident.toLowerCase())return{id:profileId(),data:S};
+ return null}
+function forgotPassword(){const ident=prompt("Forgot password — write your email or user ID:");if(!ident)return;
+ const found=findProfile(ident);if(!found){toast("🪪 No account with that email or ID on this device. Email reset starts with hosted accounts.");return}
+ const pass=prompt("New password (6+ characters) for @"+found.data.account.userId+":");
+ if(!pass||pass.length<6){toast("🪪 Password needs 6+ characters — nothing changed.");return}
+ found.data.passHash=passHashOf(found.data.account.userId,pass);
+ storeSet("f100v7:"+found.id,JSON.stringify(found.data));
+ if(S.account&&profileId()===found.id)S.passHash=found.data.passHash;
+ toast("🔐 Password reset on this device — sign in with the new password.");render()}
+function submitAuth(){const ident=$("#authEmail").value.trim();const pass=$("#authPass").value;
+ const name=authTab==="create"?$("#authName").value.trim():"";
+ const userId=authTab==="create"?$("#authUser").value.trim().replace(/^@/,""):"";
+ const authFail=m=>{toast(m);const put=(sel,v)=>{const el=$(sel);if(el)el.value=v};put("#authName",name);put("#authUser",userId);put("#authEmail",ident)};
+ if(pass.length<6){authFail("🪪 Password needs 6+ characters.");return}
+ if(authTab==="login"){const found=findProfile(ident);
+  if(!found){authFail("🪪 No account with that email or ID on this device — create a free account first.");return}
+  if(found.data.passHash&&found.data.passHash!==passHashOf(found.data.account.userId,pass)){authFail("🪪 Wrong password for @"+found.data.account.userId+". Use Forgot password if needed.");return}
+  const _guest=S;switchProfile(found.data.account.userId);
+  if(!S.passHash)S.passHash=passHashOf(S.account.userId,pass);
+  authOpen=false;save();pullProfile();
+  toast("Bienvenue back, "+S.account.name+"! 🇫🇷");render();return}
+ const email=ident;
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){authFail("🪪 Please write a correct email address.");return}
- if(authTab==="create"&&!/^[a-zA-Z0-9._-]{3,30}$/.test(userId)){authFail("🪪 User ID: 3–30 letters, numbers, dot, dash or underscore — no spaces.");return}
- if(!name||!userId||!email){authFail("🪪 Please fill every box.");return}
- const _guest=S;switchProfile(userId);if(!S.account||String(S.account.userId).toLowerCase()!==String(userId).toLowerCase()){/* new profile: guest progress merges in */["done","saved","basket","weak","quizAnswered"].forEach(k=>{S[k]=[...new Set([...(S[k]||[]),...(_guest[k]||[])])]});S.xp=Math.max(S.xp||0,_guest.xp||0)}S.account={name,userId,email};authOpen=false;save();pullProfile();
+ if(!/^[a-zA-Z0-9._-]{3,30}$/.test(userId)){authFail("🪪 User ID: 3–30 letters, numbers, dot, dash or underscore — no spaces.");return}
+ if(!name){authFail("🪪 Please fill every box.");return}
+ if(["guest","admin","support","moderator","system"].includes(userId.toLowerCase())){authFail("🪪 That user ID is reserved — choose another.");return}
+ const existing=findProfile(userId);
+ if(existing){authFail("🪪 @"+userId+" already exists on this device — use Sign in, or choose another user ID.");return}
+ const _guest=S;switchProfile(userId);
+ ["done","saved","basket","weak","quizAnswered","knownWords","examHistory","posts","friends"].forEach(k=>{S[k]=[...new Set([...(S[k]||[]),...(_guest[k]||[])])]});
+ ["likes","comments","chat","muted","blocked","reports"].forEach(k=>{if(_guest[k])S[k]=Object.assign({},_guest[k],S[k])});
+ S.xp=Math.max(S.xp||0,_guest.xp||0);S.streak=Math.max(S.streak||0,_guest.streak||0);
+ S.theme=_guest.theme||S.theme;S.lang=_guest.lang||S.lang;S.prefs=Object.assign({},S.prefs,_guest.prefs);
+ S.avatar=S.avatar||_guest.avatar||"";S.cover=S.cover||_guest.cover||"";S.bio=S.bio||_guest.bio||"";
+ S.account={name,userId,email};S.passHash=passHashOf(userId,pass);authOpen=false;save();pullProfile();
  toast(`Bienvenue, ${name}! 🇫🇷 Guest progress merged into @${userId}.`);render()}
 let composerPhoto="",composerText="",composerPrivacy="Public",composerReturn="home";
 function composerHtml(){if(!composerOpen)return "";
