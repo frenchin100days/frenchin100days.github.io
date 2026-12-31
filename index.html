@@ -557,22 +557,23 @@ function applySync(b){if(!b)return;const pr=b.profile||{},pf=b.preferences||{},p
   b.word_basket.forEach(w=>{if(!have.has((w.english||"").toLowerCase()))S.basket.push({en:w.english,fr:w.french,learned:!!w.learned,known:!!w.learned})})}
  if(Array.isArray(b.friends))S.friends=[...new Set([...(S.friends||[]),...b.friends])];
  normalizeState();document.documentElement.dataset.theme=S.theme}
-function setPref(k,v,label){S.prefs[k]=v;save();toast(label);render()}
+function setPref(k,v,label){if(!["notifDailyWords","notifSundayExam","notifSocial"].includes(k))return;S.prefs[k]=!!v;save();toast(label);render()}
 function fontSize(){return ["small","normal","large"].includes(S.prefs&&S.prefs.fontSize)?S.prefs.fontSize:"small"}
 function applyFontSize(){const v=fontSize();document.documentElement.dataset.fontSize=v;document.documentElement.style.setProperty("--font-scale",v==="large"?"1.18":v==="normal"?"1":".92")}
 function setFontSize(v){if(!["small","normal","large"].includes(v))v="small";S.prefs.fontSize=v;S.prefs.fontSizeChosen=true;applyFontSize();save();toastMsg="🔠 Font size: "+(v==="large"?"Bigger":v)+" — whole layout adjusted, saved to your profile";clearTimeout(toastT);toastT=setTimeout(()=>{toastMsg="";render()},4200);render()}
 function normalizePrefs(){S.prefs=Object.assign({fontSize:"small"},S.prefs||{});if(!["small","normal","large"].includes(S.prefs.fontSize))S.prefs.fontSize="small";if(!S.prefs.fontSizeChosen&&S.prefs.fontSize==="normal")S.prefs.fontSize="small";applyFontSize()}
 function normalizeState(){S.privacy=Object.assign({userId:"Public",dob:"Friends",postDefault:"Public",messages:"Friends"},(S.privacy&&typeof S.privacy==="object")?S.privacy:{});["userId","dob","postDefault"].forEach(k=>{if(!["Public","Friends","Only me"].includes(S.privacy[k]))S.privacy[k]=k==="dob"?"Friends":"Public"});if(!["Everyone","Friends","No one"].includes(S.privacy.messages))S.privacy.messages="Friends";
  S.prefs=Object.assign({notifDailyLesson:true,reminderTime:"19:00",notifDailyWords:true,wordTimes:["08:00","12:00","16:00","19:00"],notifSundayExam:true,notifSocial:true,goal:"",dailyMinutes:15,whyFrench:"",speakingConfidence:"",preferredPractice:"",fontSize:"small",timezone:"Europe/Paris"},(S.prefs&&typeof S.prefs==="object")?S.prefs:{});
+ Object.keys(S.prefs).forEach(k=>{if(!["notifDailyLesson","reminderTime","notifDailyWords","wordTimes","notifSundayExam","notifSocial","goal","dailyMinutes","whyFrench","speakingConfidence","preferredPractice","fontSize","fontSizeChosen","timezone"].includes(k))delete S.prefs[k]});S.prefs.fontSizeChosen=!!S.prefs.fontSizeChosen;
  if(typeof S.bio!=="string")S.bio="";S.bio=S.bio.slice(0,300);S.details=Object.assign({livesIn:"",residence:"",job:""},(S.details&&typeof S.details==="object")?S.details:{});
  ["livesIn","residence","job"].forEach(k=>{S.details[k]=String(S.details[k]||"").slice(0,80)});
  ["done","saved","posts","friends","basket","notifRead","quizAnswered","weak","dictRequests","scoredPhrases","knownWords","basketXp","blocked","reports","examHistory"].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});
  ["likes","comments","chat","feedSeen","plays","muted"].forEach(k=>{if(!S[k]||typeof S[k]!=="object"||Array.isArray(S[k]))S[k]={}});
  S.friends=[...new Set(S.friends.filter(f=>typeof f==="string"&&f.trim()).map(f=>f.trim().slice(0,40)))];
  S.blocked=[...new Set(S.blocked.filter(f=>typeof f==="string"&&f.trim()))];
- S.posts=S.posts.filter(x=>x&&typeof x==="object"&&x.id).map((x,xi)=>({id:String(x.id).replace(/[^A-Za-z0-9_-]/g,"").slice(0,40)||("p"+xi),ts:x.ts,author:String(x.author||"Guest learner").slice(0,60),avatar:safeImg(x.avatar),text:String(x.text||"").slice(0,2000),photo:safeImg(x.photo),privacy:["Public","Friends","Only me"].includes(x.privacy)?x.privacy:"Public",edited:x.edited||0}));
- Object.keys(S.chat).forEach(k=>{S.chat[k]=Array.isArray(S.chat[k])?S.chat[k].filter(m=>m&&typeof m==="object"&&typeof m.text==="string").map(m=>({by:String(m.by||k),text:m.text.slice(0,1000),ts:m.ts||0})):[]});
- Object.keys(S.comments).forEach(k=>{S.comments[k]=Array.isArray(S.comments[k])?S.comments[k].filter(c=>c&&typeof c==="object"&&typeof c.text==="string").map(c=>({by:String(c.by||"Guest learner").slice(0,60),text:c.text.slice(0,500),ts:c.ts||0})):[]});
+ S.posts=S.posts.filter(x=>x&&typeof x==="object"&&x.id).map((x,xi)=>({id:String(x.id).replace(/[^A-Za-z0-9_-]/g,"").slice(0,40)||("p"+xi),ts:(typeof x.ts==="number"&&isFinite(x.ts)&&x.ts>0)?Math.min(x.ts,Date.now()):0,author:String(x.author||"Guest learner").slice(0,60),avatar:safeImg(x.avatar),text:String(x.text||"").slice(0,2000),photo:safeImg(x.photo),privacy:["Public","Friends","Only me"].includes(x.privacy)?x.privacy:"Public",edited:(typeof x.edited==="number"&&isFinite(x.edited)&&x.edited>0)?Math.min(x.edited,Date.now()):0}));
+ Object.keys(S.chat).forEach(k=>{S.chat[k]=Array.isArray(S.chat[k])?S.chat[k].filter(m=>m&&typeof m==="object"&&typeof m.text==="string").map(m=>({by:String(m.by||k),text:m.text.slice(0,1000),ts:(typeof m.ts==="number"&&isFinite(m.ts)&&m.ts>0)?Math.min(m.ts,Date.now()):0})):[]});
+ Object.keys(S.comments).forEach(k=>{S.comments[k]=Array.isArray(S.comments[k])?S.comments[k].filter(c=>c&&typeof c==="object"&&typeof c.text==="string").map(c=>({by:String(c.by||"Guest learner").slice(0,60),text:c.text.slice(0,500),ts:(typeof c.ts==="number"&&isFinite(c.ts)&&c.ts>0)?Math.min(c.ts,Date.now()):0})):[]});
  if(typeof S.xp!=="number"||!isFinite(S.xp)||S.xp<0)S.xp=0;if(typeof S.streak!=="number"||!isFinite(S.streak)||S.streak<0)S.streak=0;
  if(S.account&&typeof S.account==="object"){S.account={name:String(S.account.name||"").slice(0,60),userId:String(S.account.userId||"").slice(0,30),email:String(S.account.email||"").slice(0,120)};if(!S.account.userId)S.account=null}else S.account=null;
  if(typeof S.dob!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(S.dob)||S.dob>today())S.dob="";
@@ -936,8 +937,8 @@ function feedStream(){
 }
 function loadMoreFeed(){feedLimit+=12;render()}
 
-function postTs(p){if(p&&p.ts)return p.ts;const m=/^p(\d{10,})$/.exec((p&&p.id)||"");return m?Number(m[1]):0}
-function relativeTime(ts){if(!ts)return "Today";const d=Date.now()-ts;
+function postTs(p){if(p&&typeof p.ts==="number"&&isFinite(p.ts)&&p.ts>0)return Math.min(p.ts,Date.now());const m=/^p(\d{10,})$/.exec((p&&p.id)||"");return m?Number(m[1]):0}
+function relativeTime(ts){if(typeof ts!=="number"||!isFinite(ts)||ts<=0)return "Today";const d=Math.max(0,Date.now()-ts);
  if(d<60000)return "Just now";const min=Math.floor(d/60000);if(min<60)return min+"m";
  const hr=Math.floor(min/60);const time=new Date(ts).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
  if(hr<24)return hr+"h";
@@ -964,10 +965,10 @@ function editPost(id){const p=S.posts.find(x=>x.id===id);if(!p)return;
  const t=prompt("Edit your post:",p.text||"");if(t===null)return;const v=t.trim().slice(0,2000);
  if(!v&&!p.photo){toast("✏️ Post kept — write something or delete the post.");return}
  p.text=v;p.edited=Date.now();save();render();toast("✏️ Post updated")}
-function deletePost(id){if(!confirm("Delete this post?"))return;
+function deletePost(id){if(!S.posts.some(p=>p.id===id))return;if(!confirm("Delete this post?"))return;
  S.posts=S.posts.filter(x=>x.id!==id);delete S.likes[id];delete S.comments[id];save();render();toast("🗑️ Post deleted")}
-function likePost(id){if(needId("like posts"))return;S.likes[id]=!S.likes[id];save();render()}
-function commentPost(id){if(needId("comment"))return;const t=prompt("Write a comment in French or English:");if(t===null)return;
+function likePost(id){if(needId("like posts"))return;if(!S.posts.some(p=>p.id===id))return;S.likes[id]=!S.likes[id];if(!S.likes[id])delete S.likes[id];save();render()}
+function commentPost(id){if(needId("comment"))return;if(!S.posts.some(p=>p.id===id))return;const t=prompt("Write a comment in French or English:");if(t===null)return;
  const v=t.trim().slice(0,500);if(!v){toast("💬 Write a comment first.");return}
  (S.comments[id]=S.comments[id]||[]).push({by:author(),text:v,ts:Date.now()});save();render()}
 function deleteComment(id,ci){const cs=S.comments[id];if(!cs||!cs[ci]||cs[ci].by!==author())return;
@@ -1010,7 +1011,7 @@ const stories=`<div class="stories" aria-label="Stories">
   <a class="chip" href="https://www.facebook.com/frenchin100days" target="_blank" rel="noopener">📘 Facebook</a>
   <a class="chip" href="https://www.instagram.com/frenchin100days" target="_blank" rel="noopener">📸 Instagram</a>
   <a class="chip" href="https://www.tiktok.com/@frenchin100days" target="_blank" rel="noopener">🎵 TikTok</a></div></section>`}
-function openStory(d){storyDay=d;render()}
+function openStory(d){d=Number(d);if(!PUBLISHED.includes(d))return;storyDay=d;render()}
 function openComposer(){if(needId("post"))return;composerReturn=view;if(!composerText&&!composerPhoto)composerPrivacy=(S.privacy&&S.privacy.postDefault)||"Public";composerOpen=true;render()}
 /* ---------- video ---------- */
 function videoView(){return `<h1 style="font-size:24px;margin:4px 0">🎬 Video · Day 1–100</h1>
@@ -1241,7 +1242,7 @@ function dailyWords(){const pool=DICT.filter(d=>(d[3]==="A1"||d[3]==="A2")&&d[2]
  const epoch=Math.floor(Date.parse(today()+"T12:00:00")/864e5);const out=[];let step=997;
  while(out.length<4&&step<997+pool.length){const w=pool[(epoch*4+out.length*997+ (step-997))%pool.length];if(!out.some(x=>x[0]===w[0]||x[1]===w[1]))out.push(w);else step++}
  return out}
-function toggleKnown(en,fr){const i=S.knownWords.indexOf(en);
+function toggleKnown(en,fr){en=String(en||"").trim().slice(0,200);fr=String(fr||"").trim().slice(0,200);if(!en||!fr)return;const i=S.knownWords.indexOf(en);
  if(i>=0){S.knownWords.splice(i,1);S.basket.forEach(b=>{if(b.en===en){b.known=false;b.learned=false}})}else{S.knownWords.push(en);
   if(!S.basket.some(b=>b.en===en))S.basket.push({en,fr,learned:true,known:true});
   else S.basket.forEach(b=>{if(b.en===en){b.learned=true;b.known=true}})}
@@ -1489,7 +1490,9 @@ function translateSentence(s){const key=s.trim().toLowerCase().replace(/[.!?]+$/
  let m=key.match(/^i (want|would like|need) (to )?(a |an |the )?(.+)$/);
  if(m){const e=lookup(m[4]);
   if(e){if(m[2])return (m[1]==="need"?"J'ai besoin de ":m[1]==="want"?"Je veux ":"Je voudrais ")+bare(e[1]);
-   if(m[1]==="need")return "J'ai besoin "+(/^[aeiouyàâéèêëîïôöùûüh]/i.test(bare(e[1]))?"d'":"de ")+bare(e[1]);
+   if(m[1]==="need"){if(m[3]==="a "||m[3]==="an ")return "J'ai besoin "+(/^la\s/.test(e[1])?"d'une ":"d'un ")+bare(e[1]);
+    if(m[3]==="the ")return "J'ai besoin "+(/^la\s/.test(e[1])?"de la ":/^les\s/.test(e[1])?"des ":/^l'/.test(e[1])?"de l'":"du ")+bare(e[1]);
+    return "J'ai besoin "+(/^[aeiouyàâéèêëîïôöùûüh]/i.test(bare(e[1]))?"d'":"de ")+bare(e[1])}
    const head=m[1]==="want"?"Je veux ":"Je voudrais ";
    if(m[3]==="the ")return head+artOf(e[1])+(artOf(e[1])==="l'"?"":" ")+bare(e[1]);
    const art=/^la\s/.test(e[1])?"une ":/^les\s/.test(e[1])?"des ":/^l'/.test(e[1])?"de l'":"un ";
@@ -1498,6 +1501,62 @@ function translateSentence(s){const key=s.trim().toLowerCase().replace(/[.!?]+$/
  if(m){const e=lookup(m[2]);if(e)return "Où est "+artOf(e[1])+(artOf(e[1])==="l'"?"":" ")+bare(e[1])+" ?"}
  m=key.match(/^how much is (the |a |an )?(.+)$/);
  if(m){const e=lookup(m[2]);if(e)return "Combien coûte "+artOf(e[1])+(artOf(e[1])==="l'"?"":" ")+bare(e[1])+" ?"}
+ const PRON={"i":["Je","je"],"you":["Tu","tu"],"he":["Il","il"],"she":["Elle","elle"],"we":["Nous","nous"],"they":["Ils","ils"]};
+ const objFr=(det,word)=>{const e=lookup(word);if(!e)return null;
+  if(det==="the ")return artOf(e[1])+(artOf(e[1])==="l'"?"":" ")+bare(e[1]);
+  return (/^la\s/.test(e[1])?"une ":/^les\s/.test(e[1])?"des ":/^l'/.test(e[1])?"de l'":"un ")+bare(e[1])};
+ /* we/you/they/he/she want, would like, need + noun */
+ m=key.match(/^(you|he|she|we|they) (wants?|would like|needs?) (to )?(a |an |the )?(.+)$/);
+ if(m){const W={you:"Tu veux ",he:"Il veut ",she:"Elle veut ",we:"Nous voulons ",they:"Ils veulent "};
+  const WL={you:"Tu voudrais ",he:"Il voudrait ",she:"Elle voudrait ",we:"Nous voudrions ",they:"Ils voudraient "};
+  const ND={you:"Tu as besoin ",he:"Il a besoin ",she:"Elle a besoin ",we:"Nous avons besoin ",they:"Ils ont besoin "};
+  const e=lookup(m[5]);
+  if(e){if(m[3])return (m[2].startsWith("need")?ND[m[1]]+"de ":m[2]==="would like"?WL[m[1]]:W[m[1]])+bare(e[1]);
+   if(m[2].startsWith("need")){if(m[4]==="a "||m[4]==="an ")return ND[m[1]]+(/^la\s/.test(e[1])?"d'une ":"d'un ")+bare(e[1]);
+    if(m[4]==="the ")return ND[m[1]]+(/^la\s/.test(e[1])?"de la ":/^les\s/.test(e[1])?"des ":/^l'/.test(e[1])?"de l'":"du ")+bare(e[1]);
+    return ND[m[1]]+(/^[aeiouyàâéèêëîïôöùûüh]/i.test(bare(e[1]))?"d'":"de ")+bare(e[1])}
+   const o=objFr(m[4],m[5]);if(o)return (m[2]==="would like"?WL[m[1]]:W[m[1]])+o}}
+ /* be + adjective / profession */
+ const ADJ={happy:["heureux","heureuse"],sad:["triste","triste"],tired:["fatigué","fatiguée"],ready:["prêt","prête"],busy:["occupé","occupée"],sick:["malade","malade"],angry:["fâché","fâchée"],late:["en retard","en retard"],young:["jeune","jeune"],old:["vieux","vieille"]};
+ const PROF={teacher:["professeur","professeur"],student:["étudiant","étudiante"],doctor:["médecin","médecin"],nurse:["infirmier","infirmière"],engineer:["ingénieur","ingénieure"],worker:["ouvrier","ouvrière"],driver:["chauffeur","chauffeuse"],cook:["cuisinier","cuisinière"]};
+ m=key.match(/^(i am|you are|he is|she is|we are|they are) (?:very )?(a |an )?([a-z]+)$/);
+ if(m){const BE={"i am":"Je suis ","you are":"Tu es ","he is":"Il est ","she is":"Elle est ","we are":"Nous sommes ","they are":"Ils sont "};
+  const fem=m[1]==="she is";
+  if(!m[2]&&ADJ[m[3]])return BE[m[1]]+ADJ[m[3]][fem?1:0];
+  if(m[2]&&PROF[m[3]])return BE[m[1]]+PROF[m[3]][fem?1:0]}
+ /* have + a/number + noun */
+ const NUM={one:"un",two:"deux",three:"trois",four:"quatre",five:"cinq",six:"six",seven:"sept",eight:"huit",nine:"neuf",ten:"dix"};
+ m=key.match(/^(i|you|he|she|we|they) (?:have|has) (a|an|one|two|three|four|five|six|seven|eight|nine|ten) ([a-z]+)$/);
+ if(m){const HV={i:"J'ai ",you:"Tu as ",he:"Il a ",she:"Elle a ",we:"Nous avons ",they:"Ils ont "};
+  const sing=m[3].replace(/ies$/,"y").replace(/(s|x|z|ch|sh)es$/,"$1").replace(/s$/,"");
+  const e=lookup(sing)||lookup(m[3]);
+  if(e){const noun=bare(e[1]);
+   if(m[2]==="a"||m[2]==="an"||m[2]==="one")return HV[m[1]]+(/^la\s/.test(e[1])?"une ":"un ")+noun;
+   const pl=/[sxz]$/.test(noun)?noun:noun+"s";return HV[m[1]]+NUM[m[2]]+" "+pl}}
+ /* do/does not + common verb (+ object) */
+ const VERB={speak:{i:"parle",you:"parles",he:"parle",she:"parle",we:"parlons",they:"parlent"},
+  understand:{i:"comprends",you:"comprends",he:"comprend",she:"comprend",we:"comprenons",they:"comprennent"},
+  know:{i:"sais",you:"sais",he:"sait",she:"sait",we:"savons",they:"savent"},
+  like:{i:"aime",you:"aimes",he:"aime",she:"aime",we:"aimons",they:"aiment"},
+  work:{i:"travaille",you:"travailles",he:"travaille",she:"travaille",we:"travaillons",they:"travaillent"},
+  live:{i:"habite",you:"habites",he:"habite",she:"habite",we:"habitons",they:"habitent"},
+  eat:{i:"mange",you:"manges",he:"mange",she:"mange",we:"mangeons",they:"mangent"},
+  drink:{i:"bois",you:"bois",he:"boit",she:"boit",we:"buvons",they:"boivent"},
+  study:{i:"étudie",you:"étudies",he:"étudie",she:"étudie",we:"étudions",they:"étudient"},
+  learn:{i:"apprends",you:"apprends",he:"apprend",she:"apprend",we:"apprenons",they:"apprennent"}};
+ m=key.match(/^(i|you|he|she|we|they) (?:do not|does not|don't|doesn't) ([a-z]+)(?: (the )?([a-z ]+))?$/);
+ if(m&&VERB[m[2]]){const conj=VERB[m[2]][m[1]];
+  const head=(m[1]==="i"&&/^[aeiouyàâéèêëîïôöùûüh]/i.test(conj)?"Je n'":PRON[m[1]][0]+" ne ")+conj+" pas";
+  if(!m[4])return head;
+  const e=lookup(m[4]);if(!e)return null;
+  if(m[4]==="french"||m[4]==="english")return head+" "+bare(e[1]);
+  return head+" "+artOf(e[1])+(artOf(e[1])==="l'"?"":" ")+bare(e[1])}
+ /* live in + place */
+ m=key.match(/^(i|you|he|she|we|they) lives? in ([a-z ]+)$/);
+ if(m){const LV={i:"J'habite ",you:"Tu habites ",he:"Il habite ",she:"Elle habite ",we:"Nous habitons ",they:"Ils habitent "};
+  const PLACE={france:"en France",nepal:"au Népal",india:"en Inde",england:"en Angleterre",america:"aux États-Unis",canada:"au Canada",japan:"au Japon"};
+  if(PLACE[m[2]])return LV[m[1]]+PLACE[m[2]];
+  return LV[m[1]]+"à "+m[2].split(" ").map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(" ")}
  return null}
 function robotSheet(){if(!robotOpen)return "";
  return `<div class="overlay" role="dialog" aria-modal="true" aria-label="Ask Robot dictionary">
