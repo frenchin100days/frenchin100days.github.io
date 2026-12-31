@@ -423,12 +423,85 @@ S.privacy=Object.assign({userId:"Public",dob:"Friends",postDefault:"Public",mess
 /* Personalized profile: each account keeps its OWN avatar/cover/bio/language/
    theme/notifications/privacy/progress/Word Basket — stored per profile on
    device and synced to the database (PUT /me/sync) when signed in. */
+
+/* ===== Live shared database (Supabase free Auth + Postgres) =====
+   Fill these two PUBLIC values after creating the free Supabase project
+   (see files/live-database-setup.md + backend/supabase-schema.sql).
+   The anon/publishable key is safe in public code: Row Level Security
+   lets each signed-in user touch only their own profile row.
+   NEVER put the service_role secret key here. Empty = on-device accounts. */
+const LIVE_DB={supabaseUrl:"",supabaseAnonKey:""};
+function liveDbReady(){return !!(LIVE_DB.supabaseUrl&&LIVE_DB.supabaseAnonKey)}
+let liveUserCount=null;
+async function liveFetch(path,opts){opts=opts||{};const h=Object.assign({apikey:LIVE_DB.supabaseAnonKey,"Content-Type":"application/json"},opts.headers||{});
+ if(S.liveToken)h.Authorization="Bearer "+S.liveToken;
+ const r=await fetch(LIVE_DB.supabaseUrl.replace(/\/$/,"")+path,Object.assign({},opts,{headers:h}));
+ let body=null;try{body=await r.json()}catch(e){}
+ if(!r.ok)throw new Error((body&&(body.msg||body.message||body.error_description||body.error))||("Live database error "+r.status));
+ return body}
+async function refreshUserCount(){if(!liveDbReady())return null;
+ try{const n=await liveFetch("/rest/v1/rpc/registered_user_count",{method:"POST",body:"{}"});
+  if(typeof n==="number"){liveUserCount=n;const el=document.getElementById("liveUserCount");
+   if(el)el.textContent="🌍 "+n.toLocaleString()+" learner"+(n===1?"":"s")+" registered live"}return n}catch(e){return null}}
+function liveStateSnapshot(){const safe=Object.assign({},S);
+ delete safe.passHash;delete safe.apiToken;delete safe.liveToken;delete safe.apiBase;return safe}
+let liveSyncT=null;
+function queueLiveSync(){if(!liveDbReady()||!S.account||!S.liveToken||!S.liveUserId)return;
+ clearTimeout(liveSyncT);liveSyncT=setTimeout(pushLiveProfile,1500)}
+async function pushLiveProfile(){if(!liveDbReady()||!S.account||!S.liveToken||!S.liveUserId)return false;
+ try{await liveFetch("/rest/v1/profiles?id=eq."+encodeURIComponent(S.liveUserId),{method:"PATCH",
+  headers:{Prefer:"return=minimal"},
+  body:JSON.stringify({user_id:S.account.userId,name:S.account.name,email:S.account.email||"",
+   state:liveStateSnapshot(),xp:S.xp||0,cefr_level:S.cefr||"A1",updated_at:new Date().toISOString()})});
+  return true}catch(e){return false}}
+async function pullLiveProfile(){if(!liveDbReady()||!S.liveToken||!S.liveUserId)return null;
+ try{const rows=await liveFetch("/rest/v1/profiles?id=eq."+encodeURIComponent(S.liveUserId)+"&select=*");
+  return Array.isArray(rows)&&rows[0]?rows[0]:null}catch(e){return null}}
+async function submitAuthLive(ident,pass,name,userId,authFail){
+ const guest=S.account?null:S;
+ try{
+  if(authTab==="create"){
+   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(ident)){authFail("🪪 Please write a correct email address.");return}
+   if(!/^[a-zA-Z0-9._-]{3,30}$/.test(userId)){authFail("🪪 User ID: 3–30 letters, numbers, dot, dash or underscore — no spaces.");return}
+   if(!name){authFail("🪪 Please fill every box.");return}
+   if(["guest","admin","support","moderator","system"].includes(userId.toLowerCase())){authFail("🪪 That user ID is reserved — choose another.");return}
+   const res=await liveFetch("/auth/v1/signup",{method:"POST",
+    body:JSON.stringify({email:ident,password:pass,data:{name:name,user_id:userId}})});
+   switchProfile(userId);mergeGuest(guest);
+   S.account={name:name,userId:userId,email:ident};S.passHash=passHashOf(userId,pass);
+   if(res&&res.access_token){S.liveToken=res.access_token;S.liveUserId=res.user&&res.user.id}
+   authOpen=false;save();pushLiveProfile();refreshUserCount();
+   toast(S.liveToken?("Bienvenue, "+name+"! 🇫🇷 Saved live — same ID on every phone.")
+    :("Bienvenue, "+name+"! 🇫🇷 Check your email to verify, then sign in."));
+   render();return}
+  /* sign in: live accounts use email + password */
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(ident)){
+   const found=findProfile(ident);
+   if(found){submitAuthLocal();return}
+   authFail("🪪 Sign in with your email address for your live account.");return}
+  const res=await liveFetch("/auth/v1/token?grant_type=password",{method:"POST",
+   body:JSON.stringify({email:ident,password:pass})});
+  const meta=(res.user&&res.user.user_metadata)||{};
+  const uid=meta.user_id||ident.split("@")[0];
+  switchProfile(uid);mergeGuest(guest);
+  S.liveToken=res.access_token;S.liveUserId=res.user&&res.user.id;
+  const row=await pullLiveProfile();
+  if(row&&row.state&&typeof row.state==="object"){
+   const keep={liveToken:S.liveToken,liveUserId:S.liveUserId};
+   const remote=row.state;delete remote.passHash;delete remote.liveToken;delete remote.apiToken;
+   S=Object.assign(S,remote,keep);mergeGuest(guest)}
+  S.account={name:(row&&row.name)||meta.name||uid,userId:(row&&row.user_id)||uid,email:ident};
+  S.passHash=passHashOf(S.account.userId,pass);
+  normalizeState();authOpen=false;save();pushLiveProfile();refreshUserCount();
+  toast("Bienvenue back, "+S.account.name+"! 🇫🇷 Live account loaded.");render();
+ }catch(e){authFail("🪪 "+(e&&e.message?e.message:"Live sign-in failed — check connection and try again."))}}
+
 function profileId(){return S.account&&S.account.userId?String(S.account.userId).toLowerCase():"guest"}
 function storeSet(k,v){try{localStorage.setItem(k,v)}catch(e){} try{if(window.Android&&Android.saveData)Android.saveData(k,v)}catch(e){}}
 function storeGet(k){try{return (window.Android&&Android.getData&&Android.getData(k))||localStorage.getItem(k)}catch(e){return null}}
 function storeRemove(k){try{localStorage.removeItem(k)}catch(e){}try{if(window.Android&&Android.removeData)Android.removeData(k);else if(window.Android&&Android.saveData)Android.saveData(k,"")}catch(e){}}
 function save(){try{const v=JSON.stringify(S);storeSet("f100v7",v);storeSet("f100v7:"+profileId(),v);}catch(e){} queueSync()}
-let syncT=null;function queueSync(){if(!S.account||!S.apiBase||!S.apiToken)return;clearTimeout(syncT);syncT=setTimeout(syncProfile,1500)}
+let syncT=null;function queueSync(){queueLiveSync();if(!S.account||!S.apiBase||!S.apiToken)return;clearTimeout(syncT);syncT=setTimeout(syncProfile,1500)}
 function vis(v){return v==="Public"?"public":v==="Friends"?"friends":"private"}
 function syncPayload(){return {profile:{name:S.account?S.account.name:undefined,bio:S.bio||null,lives_in:(S.details||{}).livesIn||null,residence:(S.details||{}).residence||null,job:(S.details||{}).job||null,avatar_url:(S.avatar&&S.avatar.length<480)?S.avatar:null,cover_url:(S.cover&&S.cover.length<480)?S.cover:null,dob:S.dob||null,language:S.lang,dob_visibility:vis(S.privacy.dob),id_visibility:vis(S.privacy.userId)},
  preferences:{theme:S.theme,font_size:["small","normal","large"].includes(S.prefs.fontSize)?S.prefs.fontSize:"small",language:S.lang,timezone:S.prefs.timezone,notif_daily_lesson:!!S.reminder,daily_reminder_time:S.prefs.reminderTime,notif_daily_words:!!S.prefs.notifDailyWords,daily_word_times:S.prefs.wordTimes,notif_sunday_exam:!!S.prefs.notifSundayExam,notif_social:!!S.prefs.notifSocial,goal:S.prefs.goal||"",daily_minutes:S.prefs.dailyMinutes||15,why_french:S.prefs.whyFrench||"",speaking_confidence:S.prefs.speakingConfidence||"",preferred_practice:S.prefs.preferredPractice||"",streak:S.streak||0,last_active_date:S.lastActive||null,
@@ -1611,6 +1684,7 @@ function authHtml(){if(!authOpen&&!guestExpired)return "";
  <p class="dim" style="font-weight:700">${guestExpired?"⏰ Your guest week is finished. Create your ID to continue — all your progress merges into your ID, nothing is lost."
   :guestDay>=5?`⚠️ Guest day ${guestDay} of 7 — only ${8-guestDay} day(s) left! Create your ID to keep progress, score, exams and Word Basket.`
   :"Start free as a guest for 1 week (with ads) — everyone starts at A1. After 7 days, an ID is required to continue."}</p>
+  ${liveDbReady()?`<p class="dim" id="liveUserCount" style="font-weight:800">${liveUserCount==null?"🌍 Live accounts on — saved on every phone":"🌍 "+liveUserCount.toLocaleString()+" learners registered live"}</p>`:""}
  ${!guestExpired?`<button class="btn-blue" style="width:100%;padding:15px" onclick="startGuest()">${guestDay>=5?`Later — guest day ${guestDay}/7`:"Start free as guest (1 week)"}</button>`:""}
  <div class="tabs" style="grid-template-columns:1fr 1fr">
  <button class="${authTab==="create"?"on":""}" onclick="authTab='create';render()">Create account</button>
@@ -1654,6 +1728,14 @@ function mergeGuest(_guest){if(!_guest||_guest===S)return;
  S.reports=[...(S.reports||[]),...(_guest.reports||[])].slice(-100);
  S.xp=Math.max(S.xp||0,_guest.xp||0);S.streak=Math.max(S.streak||0,_guest.streak||0)}
 function submitAuth(){const ident=$("#authEmail").value.trim();const pass=$("#authPass").value;
+ const name=authTab==="create"?$("#authName").value.trim():"";
+ const userId=authTab==="create"?$("#authUser").value.trim().replace(/^@/,""):"";
+ if(pass.length<6){toast("🪪 Password needs 6+ characters.");return}
+ if(liveDbReady()){const authFail=m=>{toast(m);const put=(sel,v)=>{const el=$(sel);if(el)el.value=v};
+  put("#authName",name);put("#authUser",userId);put("#authEmail",ident)};
+  submitAuthLive(ident,pass,name,userId,authFail);return}
+ submitAuthLocal()}
+function submitAuthLocal(){const ident=$("#authEmail").value.trim();const pass=$("#authPass").value;
  const name=authTab==="create"?$("#authName").value.trim():"";
  const userId=authTab==="create"?$("#authUser").value.trim().replace(/^@/,""):"";
  const authFail=m=>{toast(m);const put=(sel,v)=>{const el=$(sel);if(el)el.value=v};put("#authName",name);put("#authUser",userId);put("#authEmail",ident)};
@@ -1777,7 +1859,7 @@ function render(){refreshGuest();premiumActive();document.title=routeTitle();con
  const _ms2=document.getElementById("mainScroll");if(_ms2&&_st)_ms2.scrollTop=_st;
  const _dr2=document.querySelector(".drawer");if(_dr2&&_dst)_dr2.scrollTop=_dst;
  const _sh2=document.querySelector(".sheet");if(_sh2&&_sst)_sh2.scrollTop=_sst;
- bindPull();pageAnim=false;}
+ bindPull();pageAnim=false;if(liveDbReady()&&liveUserCount==null)refreshUserCount();}
 let pullY=null;
 function bindPull(){const m=$("#mainScroll");if(!m)return;
  m.ontouchstart=e=>{if(m.scrollTop<=0)pullY=e.touches[0].clientY};
