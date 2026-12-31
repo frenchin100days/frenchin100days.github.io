@@ -3,6 +3,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>French in 100 Days — Zero to Master level French</title>
 <meta name="description" content="French in 100 Days: learn French free — daily video lessons Day 1-100, puzzles, speaking, writing, dictionary robot and a learning community. Zero to Master level French.">
+<meta name="theme-color" content="#0a3d91">
+<link rel="canonical" href="https://frenchin100days.github.io/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="French in 100 Days"><meta property="og:title" content="French in 100 Days — Zero to Master level French"><meta property="og:description" content="Learn French free: daily video lessons, puzzles, speaking, writing and a dictionary robot."><meta property="og:url" content="https://frenchin100days.github.io/"><meta property="og:image" content="https://frenchin100days.github.io/assets/cover.webp">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="French in 100 Days — Zero to Master level French"><meta name="twitter:description" content="Learn French free: daily video lessons, puzzles, speaking, writing and a dictionary robot."><meta name="twitter:image" content="https://frenchin100days.github.io/assets/cover.webp">
 <script>if(/^https?:$/.test(location.protocol)){var _b=document.createElement("base");_b.href="/";document.head.appendChild(_b)}</script>
 <script>try{var _fs=JSON.parse(localStorage.getItem("f100v7")||"{}");var _fv=_fs&&_fs.prefs&&_fs.prefs.fontSize;if(["small","normal","large"].includes(_fv)){document.documentElement.dataset.fontSize=_fv;document.documentElement.style.setProperty("--font-scale",_fv==="large"?"1.18":_fv==="normal"?"1":".92")}}catch(e){}</script>
 <link rel="icon" href="assets/icon.webp">
@@ -513,10 +517,10 @@ async function submitAuthLive(ident,pass,name,userId,authFail){
  }catch(e){authFail("🪪 "+(e&&e.message?e.message:"Live sign-in failed — check connection and try again."))}}
 
 function profileId(){return S.account&&S.account.userId?String(S.account.userId).toLowerCase():"guest"}
-function storeSet(k,v){try{localStorage.setItem(k,v)}catch(e){} try{if(window.Android&&Android.saveData)Android.saveData(k,v)}catch(e){}}
+function storeSet(k,v){let ok=false;try{localStorage.setItem(k,v);ok=true}catch(e){} try{if(window.Android&&Android.saveData){Android.saveData(k,v);ok=true}}catch(e){} return ok}
 function storeGet(k){try{return (window.Android&&Android.getData&&Android.getData(k))||localStorage.getItem(k)}catch(e){return null}}
 function storeRemove(k){try{localStorage.removeItem(k)}catch(e){}try{if(window.Android&&Android.removeData)Android.removeData(k);else if(window.Android&&Android.saveData)Android.saveData(k,"")}catch(e){}}
-function save(){try{const v=JSON.stringify(S);storeSet("f100v7",v);storeSet("f100v7:"+profileId(),v);}catch(e){} queueSync()}
+let storageWarned=false;function save(){let ok=true;try{const v=JSON.stringify(S);ok=storeSet("f100v7",v)&&storeSet("f100v7:"+profileId(),v);}catch(e){ok=false} if(!ok&&!storageWarned){storageWarned=true;setTimeout(()=>toast("⚠️ This device storage is full — new progress may not save. Export a backup code in Settings, then delete old post photos."),0)} if(ok)storageWarned=false; queueSync()}
 let syncT=null;function queueSync(){queueLiveSync();if(!S.account||!S.apiBase||!S.apiToken)return;clearTimeout(syncT);syncT=setTimeout(syncProfile,1500)}
 function vis(v){return v==="Public"?"public":v==="Friends"?"friends":"private"}
 function syncPayload(){return {profile:{name:S.account?S.account.name:undefined,bio:S.bio||null,lives_in:(S.details||{}).livesIn||null,residence:(S.details||{}).residence||null,job:(S.details||{}).job||null,avatar_url:(S.avatar&&S.avatar.length<480)?S.avatar:null,cover_url:(S.cover&&S.cover.length<480)?S.cover:null,dob:S.dob||null,language:S.lang,dob_visibility:vis(S.privacy.dob),id_visibility:vis(S.privacy.userId)},
@@ -899,11 +903,11 @@ function feedStream(){
  const mission={id:"mission",html:`<section class="card" data-feed="mission" aria-label="Today mission"><p class="small dim" style="font-weight:900">🎯 TODAY’S MISSION</p><h2 style="margin:6px 0">Watch · Puzzle · Speak · Write</h2><p class="dim" style="font-weight:700">One small step each. Score stays in Profile.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="go('video')">🎬 Video</button><button class="btn-soft" onclick="go('puzzle')">🧩 Puzzle</button></div></section>`};
  cards.push({id:"newshead",html:`<h2 class="feedtitle">🗞️ French news — 5 simple headlines</h2><p class="dim small" style="font-weight:800;margin:-4px 2px 10px">🕗 Updated today 08:00 Paris · ${newsDateLabel()} · new headlines tomorrow 08:00</p>`});
  dailyNews().forEach((n,i)=>cards.push({id:"news"+i,html:`<article class="card" data-feed="news${i}">${postHead("NEWS","French news · simplified · updated 08:00 Paris · "+newsDateLabel())}<h2 style="font-size:21px;margin:14px 0 8px">${n[2]} ${esc(n[0])}</h2><p style="font-size:15px;font-weight:700;line-height:1.45;margin:0 0 16px">${esc(n[3])}</p>${newsTr[i]?`<p style="font-weight:800;color:#0a3d91">🇬🇧 ${esc(n[1])}</p>`:""}<div style="display:flex;gap:8px;flex-wrap:wrap">${listenBtn(n[3])}${slowBtn(n[3])}<button class="btn-blue" aria-label="Translate headline ${i+1}" onclick="newsTr[${i}]=!newsTr[${i}];render()">🌐 Translate</button></div><p class="vocab">VOCABULARY — TAP A WORD</p><div style="display:flex;gap:8px;flex-wrap:wrap">${n[4].map(w=>`<button class="chip" onclick="openDict(${jsq(w)})">📖 ${esc(w)}</button>`).join("")}</div><p class="dim small" style="margin-top:14px">${n[5]?"Source: "+esc(n[5])+" · simplified summary for learners.":"Daily practice headlines, simplified for learners. New 5 every morning at 08:00 Paris time."}</p>${actionRow("news"+i,n[0])}</article>`}));
- const OBJ_IMG={"le livre":"book","le café":"cafe","la maison":"house","le train":"gare","la fleur":"flower"};rot(OBJECTS,4).forEach(o=>cards.push({id:"obj"+o[0],html:`<section class="card" data-feed="obj${esc(o[0])}">${postHead("DAILY OBJECT","Daily object · le / la · prototype sample 29 Dec 2026")}${OBJ_IMG[o[0]]?`<img src="assets/photos/${OBJ_IMG[o[0]]}.webp" alt="${esc(o[1])}" style="width:100%;border-radius:18px;margin-top:12px" onerror="this.remove()">`:""}<p class="vocab">🖼️ DAILY OBJECT · LE / LA</p><h2 style="font-size:26px;margin:6px 0">${esc(o[0])}</h2><p style="font-size:18px;font-weight:800">🇬🇧 ${esc(o[1])} · ${esc(o[2])}</p>${pronHtml(o[0],true)}<div style="display:flex;gap:8px;flex-wrap:wrap">${listenBtn(o[0])}${slowBtn(o[0])}<button class="chip" onclick="saveWord(${jsq(o[0])},${jsq(o[1])})">🧺 Word Basket</button><button class="btn-blue" onclick="objOpen=objOpen===${jsq(o[0])}?'':${jsq(o[0])};render()">Learn More</button>${objOpen===o[0]?`<p style="font-weight:800">Always learn the article with the word: <b>${esc(o[0])}</b>. Example: « Je vois ${esc(o[0])}. »</p>`:""}</div>${actionRow("obj"+o[0],o[0])}</section>`}));
+ const OBJ_IMG={"le livre":"book","le café":"cafe","la maison":"house","le train":"gare","la fleur":"flower"};rot(OBJECTS,4).forEach(o=>cards.push({id:"obj"+o[0],html:`<section class="card" data-feed="obj${esc(o[0])}">${postHead("DAILY OBJECT","Daily object · le / la · prototype sample 29 Dec 2026")}${OBJ_IMG[o[0]]?`<img loading="lazy" decoding="async" src="assets/photos/${OBJ_IMG[o[0]]}.webp" alt="${esc(o[1])}" style="width:100%;border-radius:18px;margin-top:12px" onerror="this.remove()">`:""}<p class="vocab">🖼️ DAILY OBJECT · LE / LA</p><h2 style="font-size:26px;margin:6px 0">${esc(o[0])}</h2><p style="font-size:18px;font-weight:800">🇬🇧 ${esc(o[1])} · ${esc(o[2])}</p>${pronHtml(o[0],true)}<div style="display:flex;gap:8px;flex-wrap:wrap">${listenBtn(o[0])}${slowBtn(o[0])}<button class="chip" onclick="saveWord(${jsq(o[0])},${jsq(o[1])})">🧺 Word Basket</button><button class="btn-blue" onclick="objOpen=objOpen===${jsq(o[0])}?'':${jsq(o[0])};render()">Learn More</button>${objOpen===o[0]?`<p style="font-weight:800">Always learn the article with the word: <b>${esc(o[0])}</b>. Example: « Je vois ${esc(o[0])}. »</p>`:""}</div>${actionRow("obj"+o[0],o[0])}</section>`}));
  rot(ROUTINE,4).forEach(o=>cards.push({id:"routine"+o[0],html:routineCard(o)}));
  QUIZ.forEach((q,i)=>{if(!S.quizAnswered.includes(i)||quizFeedback[i])cards.push({id:"quiz"+i,html:quizCard(i)})});
  SENTENCES.forEach((x,i)=>cards.push({id:"sent"+i,html:`<article class="card" data-feed="sent${i}"><p class="small dim" style="font-weight:900">💬 SENTENCE OF THE MOMENT</p><h2 style="margin:6px 0">${esc(x[0])}</h2><p class="dim" style="font-weight:700">🇬🇧 ${esc(x[1])}</p>${pronHtml(x[0])}<div style="display:flex;gap:8px;flex-wrap:wrap">${listenBtn(x[0])}${slowBtn(x[0])}<button type="button" class="chip" onclick="saveWord(${jsq(x[0])},${jsq(x[1])})">🧺 Save phrase</button></div></article>`}));
- [18,15,12,9,6,3].forEach(d=>cards.push({id:"photo"+d,html:`<article class="card" data-feed="photo${d}"><p class="small dim" style="font-weight:900">📸 LESSON PHOTO · DAY ${d}</p><img src="assets/lessons/day${String(d).padStart(2,"0")}.webp" alt="Day ${d} photo" style="width:100%;border-radius:18px" onerror="this.src='assets/scene-boulangerie.webp'"><h2 style="margin:10px 0 4px">${esc(TOPICS[d-1]||"French lesson")}</h2><button class="btn-soft" onclick="videoDay=${d};go('video')">Open lesson</button></article>`}));
+ [18,15,12,9,6,3].forEach(d=>cards.push({id:"photo"+d,html:`<article class="card" data-feed="photo${d}"><p class="small dim" style="font-weight:900">📸 LESSON PHOTO · DAY ${d}</p><img loading="lazy" decoding="async" src="assets/lessons/day${String(d).padStart(2,"0")}.webp" alt="Day ${d} photo" style="width:100%;border-radius:18px" onerror="this.src='assets/scene-boulangerie.webp'"><h2 style="margin:10px 0 4px">${esc(TOPICS[d-1]||"French lesson")}</h2><button class="btn-soft" onclick="videoDay=${d};go('video')">Open lesson</button></article>`}));
  if(!S.premium)for(let i=0;i<4;i++)cards.splice(6+i*8,0,{id:"ad"+i,html:`<section class="card" data-feed="ad${i}" style="border:2px dashed var(--border)"><p class="small dim" style="font-weight:900">SPONSORED · AD</p><h2 style="margin:6px 0">👑 Premium — no ads</h2><p class="dim" style="font-weight:700">Unlimited practice. Videos always free.</p><button class="btn" onclick="go('premium')">See Premium</button></section>`});
  const fresh=cards;
  const _g={};fresh.forEach(c=>{const k=["mission","news","obj","routine","quiz","sent","photo","ad"].find(x=>c.id.startsWith(x))||"misc";(_g[k]=_g[k]||[]).push(c)});
@@ -948,7 +952,7 @@ function postCard(p){const liked=S.likes[p.id];const cs=S.comments[p.id]||[];con
  <button class="iconbtn" aria-label="Change who can see this post" title="Who can see this post" onclick="changePostPrivacy('${p.id}')">${privacyIcon(p.privacy)}</button>
  <button class="iconbtn" aria-label="Edit post" title="Edit post" onclick="editPost('${p.id}')">✏️</button>
  <button class="iconbtn" aria-label="Delete post" title="Delete post" onclick="deletePost('${p.id}')">🗑️</button></div>
- ${p.text?`<p style="font-weight:700">${esc(p.text)}</p>`:""}${p.photo?`<img src="${esc(safeImg(p.photo))}" alt="Post photo" style="width:100%;max-height:520px;object-fit:cover;border-radius:18px">`:""}
+ ${p.text?`<p style="font-weight:700">${esc(p.text)}</p>`:""}${p.photo?`<img loading="lazy" decoding="async" src="${esc(safeImg(p.photo))}" alt="Post photo" style="width:100%;max-height:520px;object-fit:cover;border-radius:18px">`:""}
  <div style="display:flex;gap:8px;margin-top:10px">
  <button class="chip" aria-label="Like post" onclick="likePost('${p.id}')">${liked?"❤️":"🤍"} Like${liked?" · 1":""}</button>
  <button class="chip" aria-label="Comment on post" onclick="commentPost('${p.id}')">💬 Comment${cs.length?" · "+cs.length:""}</button>
@@ -1335,7 +1339,7 @@ function profileView(){const myPosts=S.posts;
  videos:`<section class="card"><h2 style="margin-top:0">🎬 My videos</h2><p class="dim" style="font-weight:700">✅ ${S.done.length} lesson(s) done · Day 1–30 unlocked</p>
   <button class="btn" onclick="go('video')">Watch lessons</button></section>`,
  photos:`<section class="card"><h2 style="margin-top:0">🖼️ My photos</h2>
-  ${myPosts.filter(p=>p.photo).length?`<div class="basketgrid">${myPosts.filter(p=>p.photo).map(p=>`<figure style="margin:0"><img src="${esc(safeImg(p.photo))}" alt="Post photo" style="width:100%;height:180px;object-fit:cover;border-radius:16px"><figcaption class="dim small" style="font-weight:700">${esc(relativeTime(postTs(p)))}${p.text?" · "+esc(p.text.slice(0,40)):""}</figcaption></figure>`).join("")}</div>`:`<p class="dim" style="font-weight:700">Photos from your posts will appear here.</p><button class="btn" onclick="openComposer()">🖼️ Post a photo</button>`}</section>`,
+  ${myPosts.filter(p=>p.photo).length?`<div class="basketgrid">${myPosts.filter(p=>p.photo).map(p=>`<figure style="margin:0"><img loading="lazy" decoding="async" src="${esc(safeImg(p.photo))}" alt="Post photo" style="width:100%;height:180px;object-fit:cover;border-radius:16px"><figcaption class="dim small" style="font-weight:700">${esc(relativeTime(postTs(p)))}${p.text?" · "+esc(p.text.slice(0,40)):""}</figcaption></figure>`).join("")}</div>`:`<p class="dim" style="font-weight:700">Photos from your posts will appear here.</p><button class="btn" onclick="openComposer()">🖼️ Post a photo</button>`}</section>`,
  friends:`<section class="card"><h2 style="margin-top:0">👥 Friends (${S.friends.length})</h2>
   ${S.friends.map(f=>`<div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--border)">
    <img class="avatar" src="assets/avatar-mascot.webp" alt=""><b style="flex:1">${esc(f)}</b>
@@ -1421,13 +1425,13 @@ function messagesView(){if(chatPerson){const msgs=S.chat[chatPerson]||[{by:chatP
    <button class="chip" onclick="deleteChat(${jsq(chatPerson)})">🗑️ Delete chat</button></div>
    <div id="chatBox">${msgs.map(m=>`<p class="chatmsg ${m.by==="me"?"me":"them"}">${esc(m.text)}${m.ts?`<span class="small" style="display:block;opacity:.75;font-weight:700">${esc(relativeTime(m.ts))}${m.by==="me"?" · ✓ sent":""}</span>`:""}</p>`).join("")}</div>
   <form style="display:flex;gap:8px" onsubmit="event.preventDefault();sendChat()">
-  <input class="field" id="chatIn" aria-label="Message ${esc(chatPerson)}" placeholder="Écris en français…" maxlength="1000" style="margin:0">
+  <input class="field" id="chatIn" aria-label="Message ${esc(chatPerson)}" placeholder="Écris en français…" maxlength="1000" autocomplete="off" enterkeyhint="send" style="margin:0">
   <button class="btn-blue" type="submit">Send</button></form></section>`}
  return `<h1 style="font-size:24px;margin:4px 0">💬 Messenger</h1>
  <p class="dim" style="font-weight:700">🔒 Prototype chats stay on this device. Real encrypted messaging starts with hosted accounts.</p>
- <section class="card" style="padding:8px">${[...S.friends].sort((a,b)=>(((S.chat[b]||[]).slice(-1)[0]?.ts)||0)-(((S.chat[a]||[]).slice(-1)[0]?.ts)||0)).map(f=>{const last=(S.chat[f]||[]).slice(-1)[0];return `<button class="vrow" onclick="openChat(${jsq(f)})">
+ <section class="card" style="padding:8px">${S.friends.length?[...S.friends].sort((a,b)=>(((S.chat[b]||[]).slice(-1)[0]?.ts)||0)-(((S.chat[a]||[]).slice(-1)[0]?.ts)||0)).map(f=>{const last=(S.chat[f]||[]).slice(-1)[0];return `<button class="vrow" onclick="openChat(${jsq(f)})">
  <img class="avatar" src="assets/avatar-mascot.webp" alt=""><span style="flex:1"><b>${esc(f)}</b>${last&&last.ts?` <span class="dim small">· ${esc(relativeTime(last.ts))}</span>`:""}
- <span class="dim small" style="display:block">${(S.muted||{})[f]?"🔕 ":""}${esc(last?.text||"Bonjour ! On pratique le français ?")}</span></span>›</button>`}).join("")}</section>
+ <span class="dim small" style="display:block">${(S.muted||{})[f]?"🔕 ":""}${esc(last?.text||"Bonjour ! On pratique le français ?")}</span></span>›</button>`}).join(""):`<p class="dim" style="font-weight:700;padding:12px">No friends yet — add a learning friend to practise French together.</p>`}</section>
  <button class="btn-soft" onclick="profileTab='friends';go('profile')">👥 Add friends</button>`}
 function sendChat(){const v=(($("#chatIn")||{}).value||"").trim().slice(0,1000);if(!v||!chatPerson)return;
  if((S.blocked||[]).includes(chatPerson)){toast("🚫 This person is blocked.");return}
@@ -1495,13 +1499,13 @@ function translateSentence(s){const key=s.trim().toLowerCase().replace(/[.!?]+$/
  if(m){const e=lookup(m[2]);if(e)return "Combien coûte "+artOf(e[1])+(artOf(e[1])==="l'"?"":" ")+bare(e[1])+" ?"}
  return null}
 function robotSheet(){if(!robotOpen)return "";
- return `<div class="overlay" role="dialog" aria-label="Ask Robot dictionary">
+ return `<div class="overlay" role="dialog" aria-modal="true" aria-label="Ask Robot dictionary">
  <div class="sheet"><div style="display:flex;justify-content:space-between;align-items:center">
  <h2 style="margin:0">🤖 Ask Robot · Dictionary</h2>
  <button class="iconbtn" aria-label="Close robot dictionary" onclick="robotOpen=false;syncUrl();render()">✕</button></div>
  <p class="dim small" style="font-weight:700">Search any English or French word, or type a full sentence to translate.</p>
  <form class="searchrow" style="box-shadow:none;background:var(--surface2)" onsubmit="event.preventDefault();dictQ=document.getElementById('dictIn').value;render()">
- <input id="dictIn" aria-label="Search the dictionary" placeholder="Search a word or sentence…" value="${esc(dictQ)}" autocomplete="off">
+ <input id="dictIn" aria-label="Search the dictionary" placeholder="Search a word or sentence…" value="${esc(dictQ)}" autocomplete="off" enterkeyhint="search">
  <button class="btn" type="submit">Search</button></form>
  <div id="dictResults">${dictQ.trim().includes(" ")?sentenceHtml(dictQ):dictHtml(dictQ)}</div>
  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
@@ -1621,7 +1625,7 @@ function learnGo(v){menuOpen=false;
 function drawerHtml(){if(!menuOpen)return "";
  const learnOpen=openGroups.includes("learning"),setOpen=openGroups.includes("settings");
  return `<div class="drawerwrap" onclick="if(event.target===this){menuOpen=false;render()}">
- <aside class="drawer" aria-label="Sidebar menu">
+ <aside class="drawer" role="dialog" aria-modal="true" aria-label="Sidebar menu">
  <div style="display:flex;justify-content:space-between;align-items:center">
  <span style="display:flex;gap:10px;align-items:center"><img class="avatar" src="${avatarSrc()}" alt="">
  <span><b>${esc(author())}</b><span class="dim small" style="display:block">Zero to Master level French</span></span></span>
@@ -1645,7 +1649,7 @@ function drawerHtml(){if(!menuOpen)return "";
   <button class="sidebtn" onclick="setPref('notifSocial',!S.prefs.notifSocial,!S.prefs.notifSocial?'👥 Friends & chat notifications ON':'👥 Friends & chat notifications OFF')"><span class="ic">👥</span>Friends & chat notifications · ${S.prefs.notifSocial?"ON":"OFF"}</button>
   <button class="sidebtn" onclick="toast('🔐 Permissions are asked only when you tap camera, microphone, photos or notifications. You may deny any of them.')"><span class="ic">🔐</span>Permissions</button>
   <label class="sidebtn"><span class="ic">🌐</span>Language
-   <select aria-label="App language" style="margin-left:auto;border:0;background:transparent;font-weight:800" onchange="S.lang=this.value;save();toast('🌐 Language saved')">
+   <select aria-label="App language" style="margin-left:auto;border:0;background:transparent;font-weight:800" onchange="setLang(this.value)">
    ${[["en","English"],["fr","Français"],["ne","नेपाली"],["hi","हिन्दी"],["pt","Português"],["es","Español"]].map(l=>`<option value="${l[0]}" ${S.lang===l[0]?"selected":""}>${l[1]}</option>`).join("")}</select></label>
   ${S.account?`<button class="sidebtn" onclick="toast('🪪 Signed in as @${esc(S.account.userId)}')"><span class="ic">🪪</span>Account · @${esc(S.account.userId)}</button>
   <button class="sidebtn" onclick="signOut()"><span class="ic">🚪</span>Sign out</button>
@@ -1663,6 +1667,9 @@ function drawerHtml(){if(!menuOpen)return "";
  Keyboard: <span class="kbd">/</span> dictionary · <span class="kbd">R</span> refresh<br>App version 10 · progress is saved on this device</p>
  </aside></div>`}
 function toggleGroup(g){openGroups=openGroups.includes(g)?openGroups.filter(x=>x!==g):[...openGroups,g];render()}
+const NAV_LABELS={en:["Feed","Video","Puzzle","Notifications","Profile"],fr:["Fil","Vidéo","Puzzle","Notifications","Profil"],ne:["फिड","भिडियो","पजल","सूचनाहरू","प्रोफाइल"],hi:["फ़ीड","वीडियो","पहेली","सूचनाएँ","प्रोफ़ाइल"],pt:["Feed","Vídeo","Quebra-cabeça","Notificações","Perfil"],es:["Feed","Video","Rompecabezas","Notificaciones","Perfil"]};
+function navLabels(){return NAV_LABELS[S.lang]||NAV_LABELS.en}
+function setLang(v){if(!NAV_LABELS[v])v="en";S.lang=v;document.documentElement.lang=v;save();toast("🌐 Language saved");render()}
 function setTheme(t){if(!["light","dark"].includes(t))t="light";S.theme=t;document.documentElement.dataset.theme=t;save();render()}
 async function clearCache(){let n=0;try{if(window.caches){const ks=await caches.keys();for(const k of ks){if(await caches.delete(k))n++}}}catch(e){}try{sessionStorage.removeItem("f100-splash-seen")}catch(e){}toast("🧹 Cache cleared ("+n+" store"+(n===1?"":"s")+ ") — progress, basket and posts kept");render()}
 function exportBackup(){const safe=Object.assign({},S);delete safe.apiToken;delete safe.apiBase;delete safe.passHash;delete safe.liveToken;delete safe.liveUserId;delete safe.liveRefresh;const code=btoa(unescape(encodeURIComponent(JSON.stringify(safe))));
@@ -1675,7 +1682,7 @@ function importBackup(){const code=prompt("Paste your backup code:");if(!code)re
  catch(e){toast("⚠️ That backup code is not valid — your progress was kept.")}}
 /* ---------- overlays: consent / auth / composer / ad / story ---------- */
 function consentHtml(){if(S.consent)return "";
- return `<div class="full" role="dialog" aria-label="Consent"><div class="consentcard">
+ return `<div class="full" role="dialog" aria-modal="true" aria-label="Consent"><div class="consentcard">
  <div class="tricolor"></div><div class="in" style="text-align:center">
  <img src="assets/icon.webp" alt="French in 100 Days logo" style="width:92px;height:92px;border-radius:999px;object-fit:cover">
  <h1 style="font-size:26px;margin:10px 0">Before you enter 🇫🇷</h1>
@@ -1697,7 +1704,7 @@ function agreeConsent(){S.consent=today();if(!S.guestStart&&!S.account)S.guestSt
  if(!S.account)authOpen=true;toast("Bienvenue ! You start at A1 — Day 1–30 unlocked 🇫🇷");render()}
 function authHtml(){if(!authOpen&&!guestExpired)return "";
  if(S.account)return "";
- return `<div class="full" role="dialog" aria-label="Welcome, guest or create account">
+ return `<div class="full" role="dialog" aria-modal="true" aria-label="Welcome, guest or create account">
  <div class="consentcard"><div class="tricolor"></div><div class="in" style="text-align:center">
  <img src="assets/cover.webp" alt="" style="width:100%;border-radius:20px">
  <img src="assets/icon.webp" alt="" style="width:72px;height:72px;border-radius:999px;margin-top:-36px;border:4px solid var(--surface);position:relative">
@@ -1791,7 +1798,7 @@ function submitAuthLocal(){const ident=$("#authEmail").value.trim();const pass=$
  toast(`Bienvenue, ${name}! 🇫🇷 Guest progress merged into @${userId}.`);render()}
 let composerPhoto="",composerText="",composerPrivacy="Public",composerReturn="home";
 function composerHtml(){if(!composerOpen)return "";
- return `<div class="overlay" role="dialog" aria-label="Create a post"><div class="sheet">
+ return `<div class="overlay" role="dialog" aria-modal="true" aria-label="Create a post"><div class="sheet">
  <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Create post</h2>
  <button class="iconbtn" aria-label="Close composer" onclick="composerOpen=false;composerPhoto='';composerText='';render()">✕</button></div>
  <div style="display:flex;gap:10px;align-items:center;margin:12px 0"><img class="avatar" src="${avatarSrc()}" alt=""><b>${esc(author())}</b>
@@ -1814,7 +1821,7 @@ let postingNow=false;function submitPost(){if(postingNow)return;const t=(($("#po
  const _xp=_todayPosts<=3?5:0;S.xp+=_xp;save();
  go(composerReturn==="profile"?"profile":"home");toast(_xp?"✅ Posted! +5 XP":"✅ Posted! (post XP: first 3 posts each day)")}
 function adHtml(){if(!adCb)return "";
- return `<div class="overlay" role="dialog" aria-label="Advertisement"><div class="sheet" style="text-align:center">
+ return `<div class="overlay" role="dialog" aria-modal="true" aria-label="Advertisement"><div class="sheet" style="text-align:center">
  <p class="small dim" style="font-weight:900">SPONSORED · AD</p>
  <img src="assets/cover.webp" alt="" style="width:100%;border-radius:20px">
  <h2>👑 Go Premium — no ads, unlimited practice</h2>
@@ -1822,7 +1829,7 @@ function adHtml(){if(!adCb)return "";
  <button class="btn" ${adSec>0?"disabled":""} onclick="closeAd()">${adSec>0?"Wait "+adSec+"s":"Continue free"}</button>
  <button class="btn-soft" onclick="stopAdTimer();adCb=null;adMode=null;go('premium')">See Premium €3–€18</button></div></div>`}
 const STORY_IMG_GLOBAL={1:"friends",2:"speaking",3:"book",4:"house",5:"cheese",6:"classroom",7:"cafe",8:"croissant",9:"market",10:"exam",11:"hotel",12:"paris",13:"sun",14:"family",15:"flower",16:"beach",17:"supermarket",18:"gare",19:"car",20:"pharmacy",21:"work",22:"cat",23:"moon",24:"writing",25:"mountain",26:"tree",27:"speaking",28:"school",29:"flower",30:"paris"}; const storyImg=d=>`assets/photos/${STORY_IMG_GLOBAL[d]||"paris"}.webp`; function storyHtml(){if(!storyDay)return "";
- return `<div class="overlay" role="dialog" aria-label="Day ${storyDay} story"><div class="sheet" style="text-align:center">
+ return `<div class="overlay" role="dialog" aria-modal="true" aria-label="Day ${storyDay} story"><div class="sheet" style="text-align:center">
  <img src="${storyImg(storyDay)}" alt="Day ${storyDay}: ${esc(TOPICS[storyDay-1]||"French lesson")} photo" style="width:100%;max-height:62dvh;object-fit:cover;border-radius:22px" onerror="this.src='assets/scene-paris.webp'">
  <h2>Day ${storyDay} · ${esc(TOPICS[storyDay-1]||"French lesson")}</h2>
  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
@@ -1835,9 +1842,9 @@ function headerHtml(){const un=S.done.includes(PUBLISHED[PUBLISHED.length-1])?0:
  <button class="logo" aria-label="French in 100 Days — home feed" onclick="go('home')">
  <img src="assets/icon.webp" alt=""><span style="display:flex;flex-direction:column;line-height:1.05;text-align:left"><span>French in <b>100</b> Days</span><span class="namaste">Bonjour • Namaste 🙏</span></span></button>
  <form class="hsearch" aria-label="Search French words from the navbar" onsubmit="event.preventDefault();openDict(document.getElementById('navQ').value)">
- <span aria-hidden>🔎</span><input id="navQ" aria-label="Search French words" placeholder="Search French…" autocomplete="off"></form>
+ <span aria-hidden>🔎</span><input id="navQ" aria-label="Search French words" placeholder="Search French…" autocomplete="off" enterkeyhint="search"></form>
  <nav class="dnav" aria-label="Desktop main navigation">
- ${[["home",I.home,"Feed",0],["video",I.video,"Video",un],["puzzle",I.puzzle,"Puzzle",0],["notifications",I.bell,"Notifications",unread()]].map(n=>
+ ${[["home",I.home,navLabels()[0],0],["video",I.video,navLabels()[1],un],["puzzle",I.puzzle,navLabels()[2],0],["notifications",I.bell,navLabels()[3],unread()]].map(n=>
  `<button class="${view===n[0]?"on":""}" aria-label="${n[2]}${n[3]?", "+n[3]+" new":""}" aria-current="${view===n[0]}" onclick="go('${n[0]}')">${n[1]}<span>${n[2]}</span>${n[3]?`<span class="badge">${n[3]>99?"99+":n[3]}</span>`:""}</button>`).join("")}</nav>
  <span style="margin-left:auto;display:flex;gap:2px;align-items:center">
  <button class="btn" style="display:none" id="deskRefresh" onclick="refreshContent()">↻ Refresh</button>
@@ -1860,17 +1867,17 @@ function rightRail(){return `<aside class="right" aria-label="Notifications and 
  <span style="flex:1"><b class="small">${esc(n.title)}</b><span class="dim small" style="display:block">${esc(n.body)}</span></span></button>`).join("")}
  <button class="chip" onclick="go('notifications')">See all + Word Basket</button></section>
  <section class="card"><h2 style="margin-top:0">👥 Contacts</h2>
- ${S.friends.map(f=>`<button class="vrow" onclick="openChat(${jsq(f)})"><img class="avatar" src="assets/avatar-mascot.webp" alt="" style="width:38px;height:38px"><b>${esc(f)}</b></button>`).join("")}</section>
+ ${S.friends.length?S.friends.map(f=>`<button class="vrow" onclick="openChat(${jsq(f)})"><img class="avatar" src="assets/avatar-mascot.webp" alt="" style="width:38px;height:38px"><b>${esc(f)}</b></button>`).join(""):`<p class="dim small" style="font-weight:700;padding:4px 8px">No contacts yet — add friends in Profile.</p>`}</section>
  </aside>`}
 function bottomNav(){const un=S.done.includes(PUBLISHED[PUBLISHED.length-1])?0:1;
  const b=(v,icon,label,badge)=>`<button class="${view===v?"on":""}" aria-label="${label}${badge?", "+badge+" new":""}" aria-current="${view===v}" onclick="go('${v}')">${icon}<span>${label}</span>${badge?`<span class="badge">${badge>99?"99+":badge}</span>`:""}</button>`;
  return `<nav class="bottomnav" aria-label="Main navigation">
- ${b("home",I.home,"Feed",0)}${b("video",I.video,"Video",un)}${b("puzzle",I.puzzle,"Puzzle",0)}
- ${b("notifications",I.bell,"Notifications",unread())}
- <button class="${view==="profile"?"on":""}" aria-label="Profile" aria-current="${view==="profile"}" onclick="go('profile')">
- <img src="${avatarSrc()}" alt=""><span>Profile</span></button></nav>`}
+ ${b("home",I.home,navLabels()[0],0)}${b("video",I.video,navLabels()[1],un)}${b("puzzle",I.puzzle,navLabels()[2],0)}
+ ${b("notifications",I.bell,navLabels()[3],unread())}
+ <button class="${view==="profile"?"on":""}" aria-label="${navLabels()[4]}" aria-current="${view==="profile"}" onclick="go('profile')">
+ <img src="${avatarSrc()}" alt=""><span>${navLabels()[4]}</span></button></nav>`}
 function refreshContent(){sessionSeen.forEach(id=>S.feedSeen[id]=Date.now());sessionSeen.clear();quizFeedback={};feedLimit=36;feedSeed++;save();toast(navigator.onLine?"↻ Content refreshed — Day 1–30 unlocked":"📴 Offline — showing saved lessons, dictionary and phrases");render()}
-function render(){refreshGuest();premiumActive();document.title=routeTitle();const _ms=document.getElementById("mainScroll");const _st=_ms?_ms.scrollTop:0;const _dr0=document.querySelector(".drawer");const _dst=_dr0?_dr0.scrollTop:0;const _sh0=document.querySelector(".sheet");const _sst=_sh0?_sh0.scrollTop:0;document.documentElement.dataset.theme=S.theme;applyFontSize();
+function render(){refreshGuest();premiumActive();document.title=routeTitle();const _ms=document.getElementById("mainScroll");const _st=_ms?_ms.scrollTop:0;const _dr0=document.querySelector(".drawer");const _dst=_dr0?_dr0.scrollTop:0;const _sh0=document.querySelector(".sheet");const _sst=_sh0?_sh0.scrollTop:0;document.documentElement.dataset.theme=S.theme;document.documentElement.lang=S.lang||"en";applyFontSize();
  const views={home:homeView,video:videoView,puzzle:puzzleView,notifications:notifView,profile:profileView,
  messages:messagesView,dashboard:dashboardView,premium:premiumView,terms:termsView};
  const main=(views[view]||homeView)();
@@ -1896,7 +1903,10 @@ function bindPull(){const m=$("#mainScroll");if(!m)return;
   const ind=$("#pullInd");if(ind)ind.style.height=Math.min(44,Math.max(0,d/2))+"px"};
  m.ontouchend=e=>{const ind=$("#pullInd");if(ind)ind.style.height="0";
   if(pullY!==null&&e.changedTouches[0].clientY-pullY>80)refreshContent();pullY=null}}
-document.addEventListener("keydown",e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)||document.activeElement.isContentEditable)return;
+document.addEventListener("keydown",e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;
+ if(e.key==="Escape"){if(adCb||!S.consent)return;if(storyDay){storyDay=null;render()}else if(composerOpen){composerOpen=false;render()}else if(robotOpen){robotOpen=false;syncUrl();render()}else if(menuOpen){menuOpen=false;render()}else if(authOpen&&!guestExpired){authOpen=false;render()}return}
+ if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)||document.activeElement.isContentEditable)return;
+ if(!S.consent||robotOpen||composerOpen||menuOpen||storyDay||adCb||authOpen)return;
  if(e.key==="/"){e.preventDefault();openDict("")}
  if(e.key.toLowerCase()==="r")refreshContent()});
 window.addEventListener("online",()=>{toast("✅ Back online — content resynced");render()});
