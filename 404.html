@@ -4,6 +4,7 @@
 <title>French in 100 Days — Zero to Master level French</title>
 <meta name="description" content="French in 100 Days: learn French free — daily video lessons Day 1-100, puzzles, speaking, writing, dictionary robot and a learning community. Zero to Master level French.">
 <script>if(/^https?:$/.test(location.protocol)){var _b=document.createElement("base");_b.href="/";document.head.appendChild(_b)}</script>
+<script>try{var _fs=JSON.parse(localStorage.getItem("f100v7")||"{}");var _fv=_fs&&_fs.prefs&&_fs.prefs.fontSize;if(["small","normal","large"].includes(_fv)){document.documentElement.dataset.fontSize=_fv;document.documentElement.style.setProperty("--font-scale",_fv==="large"?"1.18":_fv==="normal"?"1":".92")}}catch(e){}</script>
 <link rel="icon" href="assets/icon.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;0,900;1,600&display=swap" rel="stylesheet">
@@ -265,16 +266,23 @@ section.card[data-feed^="obj"] h2{font-size:26px!important}
 :root{--font-scale:.92} /* default font: Small (31 Dec) */
 html[data-font-size="normal"]{--font-scale:1}
 html[data-font-size="small"]{--font-scale:.92}
-html[data-font-size="large"]{--font-scale:1.12}
-#app{zoom:var(--font-scale);width:calc(100%/var(--font-scale));height:calc(100%/var(--font-scale))}
-.shell{height:calc(100dvh/var(--font-scale))}
-.bottomnav{width:calc(100%/var(--font-scale))}
-.robotpill{right:calc(14px/var(--font-scale));bottom:calc((76px + env(safe-area-inset-bottom))/var(--font-scale))}
-@media(min-width:1024px){.robotpill{bottom:calc(28px/var(--font-scale))!important}}
-.drawerwrap,.full,.overlay{width:calc(100%/var(--font-scale));height:calc(100%/var(--font-scale));right:auto;bottom:auto}
-.sheet{max-height:calc(92dvh/var(--font-scale))}
-.toast{left:calc(12px/var(--font-scale));right:calc(12px/var(--font-scale));bottom:calc((152px + env(safe-area-inset-bottom))/var(--font-scale))}
-.fontsize-btn{flex:1;padding:9px 4px}
+html[data-font-size="large"]{--font-scale:1.18}
+/* Bigger-button fix (31 Dec): do NOT use CSS zoom + inverse-size
+   compensation (fixed downbar/robot/drawer misplace on iPhone/WebView).
+   Scale the whole app with transform instead: app box is inverse-size,
+   scaled back to exactly 100vw x 100dvh, and position:fixed children
+   (downbar, Ask Robot, drawer, sheets, toast) anchor to the scaled app,
+   so they stay attached at Small / Normal / Bigger. */
+html,body{overflow:hidden}
+#app{position:fixed;top:0;left:0;width:calc(100vw/var(--font-scale));height:calc(100vh/var(--font-scale));height:calc(100dvh/var(--font-scale));transform:scale(var(--font-scale));transform-origin:0 0;overflow:hidden;background:var(--bg)}
+.shell{height:100%}
+.bottomnav{width:100%}
+.robotpill{right:14px;bottom:calc(76px + env(safe-area-inset-bottom))}
+@media(min-width:1024px){.robotpill{bottom:28px!important}}
+.drawer{width:min(86%,340px)}
+.sheet{max-height:92%}
+.toast{left:12px;right:12px;bottom:calc(152px + env(safe-area-inset-bottom))}
+.fontsize-btn{flex:1;min-height:52px;padding:10px 4px;white-space:nowrap}
 
 /* listen icon buttons + games/exam animations (31 Dec) */
 .listenbtn,.slowbtn{min-width:52px;min-height:48px;padding:8px 14px!important;font-size:22px!important;line-height:1;display:inline-flex;align-items:center;justify-content:center}
@@ -442,8 +450,8 @@ function applySync(b){if(!b)return;const pr=b.profile||{},pf=b.preferences||{},p
  document.documentElement.dataset.theme=S.theme}
 function setPref(k,v,label){S.prefs[k]=v;save();toast(label);render()}
 function fontSize(){return ["small","normal","large"].includes(S.prefs&&S.prefs.fontSize)?S.prefs.fontSize:"small"}
-function applyFontSize(){document.documentElement.dataset.fontSize=fontSize()}
-function setFontSize(v){if(!["small","normal","large"].includes(v))v="small";S.prefs.fontSize=v;S.prefs.fontSizeChosen=true;applyFontSize();save();toast("🔠 Font size: "+v+" — layout adjusted, saved to your profile");render()}
+function applyFontSize(){const v=fontSize();document.documentElement.dataset.fontSize=v;document.documentElement.style.setProperty("--font-scale",v==="large"?"1.18":v==="normal"?"1":".92")}
+function setFontSize(v){if(!["small","normal","large"].includes(v))v="small";S.prefs.fontSize=v;S.prefs.fontSizeChosen=true;applyFontSize();save();toastMsg="🔠 Font size: "+(v==="large"?"Bigger":v)+" — whole layout adjusted, saved to your profile";clearTimeout(toastT);toastT=setTimeout(()=>{toastMsg="";render()},4200);render()}
 function normalizePrefs(){S.prefs=Object.assign({fontSize:"small"},S.prefs||{});if(!["small","normal","large"].includes(S.prefs.fontSize))S.prefs.fontSize="small";if(!S.prefs.fontSizeChosen&&S.prefs.fontSize==="normal")S.prefs.fontSize="small";applyFontSize()}
 function switchProfile(id){save();const raw=storeGet("f100v7:"+String(id||"guest").toLowerCase());
  if(raw){try{const keep={apiBase:S.apiBase,apiToken:S.apiToken};S=Object.assign(S,JSON.parse(raw));S.apiBase=keep.apiBase;S.apiToken=keep.apiToken;normalizePrefs()}catch(e){}}}
@@ -1336,7 +1344,7 @@ function drawerHtml(){if(!menuOpen)return "";
   <button class="sidebtn" onclick="S.reminder=!S.reminder;save();toast(S.reminder?'⏰ Reminder ON 19:00':'⏰ Reminder OFF');render()"><span class="ic">⏰</span>Daily reminder 19:00 · ${S.reminder?"ON":"OFF"}</button>
   <div class="sidebtn" role="group" aria-label="Font size setting"><span class="ic">🔠</span><span>Font size<span class="dim small" style="display:block">Whole layout adjusts automatically</span></span></div>
   <div style="display:flex;gap:8px;padding:2px 10px 12px" role="group" aria-label="Choose font size">
-   ${[["small","Small","12px"],["normal","Normal","14px"],["large","Large","16px"]].map(f=>`<button class="chip fontsize-btn" style="font-size:${f[2]};${fontSize()===f[0]?"background:var(--rouge);color:#fff":""}" aria-pressed="${fontSize()===f[0]}" onclick="setFontSize('${f[0]}')">${f[1]}</button>`).join("")}
+   ${[["small","Small","13px"],["normal","Normal","15px"],["large","Bigger","18px"]].map(f=>`<button type="button" class="chip fontsize-btn" style="font-size:${f[2]};${fontSize()===f[0]?"background:var(--rouge);color:#fff;border-color:var(--rouge)":""}" aria-label="Font size ${f[1]}" aria-pressed="${fontSize()===f[0]}" onclick="setFontSize('${f[0]}')">${f[1]}</button>`).join("")}
   </div>
   <button class="sidebtn" onclick="profileTab='posts';go('profile')"><span class="ic">🔒</span>Privacy — user ID & date of birth</button>
   <button class="sidebtn" onclick="const b=prompt('Your bio (saved to your profile):',S.bio||'');if(b!==null){S.bio=b.slice(0,300);save();toast('✏️ Bio saved to your profile');render()}"><span class="ic">✏️</span>Bio · ${S.bio?esc(S.bio.slice(0,24)):"add yours"}</button>
@@ -1505,7 +1513,7 @@ function bottomNav(){const un=PUBLISHED.filter(d=>!S.done.includes(d)).length;
  <button class="${view==="profile"?"on":""}" aria-label="Profile" aria-current="${view==="profile"}" onclick="go('profile')">
  <img src="${avatarSrc()}" alt=""><span>Profile</span></button></nav>`}
 function refreshContent(){sessionSeen.forEach(id=>S.feedSeen[id]=Date.now());sessionSeen.clear();quizFeedback={};feedLimit=36;feedSeed++;save();toast(navigator.onLine?"↻ Content refreshed — Day 1–30 unlocked":"📴 Offline — showing saved lessons, dictionary and phrases");render()}
-function render(){document.title=routeTitle();const _ms=document.getElementById("mainScroll");const _st=_ms?_ms.scrollTop:0;document.documentElement.dataset.theme=S.theme;applyFontSize();
+function render(){document.title=routeTitle();const _ms=document.getElementById("mainScroll");const _st=_ms?_ms.scrollTop:0;const _dr0=document.querySelector(".drawer");const _dst=_dr0?_dr0.scrollTop:0;const _sh0=document.querySelector(".sheet");const _sst=_sh0?_sh0.scrollTop:0;document.documentElement.dataset.theme=S.theme;applyFontSize();
  const views={home:homeView,video:videoView,puzzle:puzzleView,notifications:notifView,profile:profileView,
  messages:messagesView,dashboard:dashboardView,premium:premiumView,terms:termsView};
  const main=(views[view]||homeView)();
@@ -1518,6 +1526,11 @@ function render(){document.title=routeTitle();const _ms=document.getElementById(
  ${view==="terms"?"":consentHtml()}${S.consent?authHtml():""}
  ${toastMsg?`<div class="toast" role="status">${esc(toastMsg)}</div>`:""}`;
  const dr=$("#deskRefresh");if(dr&&window.innerWidth>=1024)dr.style.display="inline-flex";
+ /* Keep the user exactly where they were (feed, Settings drawer, sheet)
+    after a re-render — e.g. tapping Bigger must not jump the drawer to top. */
+ const _ms2=document.getElementById("mainScroll");if(_ms2&&_st)_ms2.scrollTop=_st;
+ const _dr2=document.querySelector(".drawer");if(_dr2&&_dst)_dr2.scrollTop=_dst;
+ const _sh2=document.querySelector(".sheet");if(_sh2&&_sst)_sh2.scrollTop=_sst;
  bindPull();pageAnim=false;}
 let pullY=null;
 function bindPull(){const m=$("#mainScroll");if(!m)return;
