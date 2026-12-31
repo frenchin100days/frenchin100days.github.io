@@ -3,6 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>French in 100 Days — Zero to Master level French</title>
 <meta name="description" content="French in 100 Days: learn French free — daily video lessons Day 1-100, puzzles, speaking, writing, dictionary robot and a learning community. Zero to Master level French.">
+<script>if(/^https?:$/.test(location.protocol)){var _b=document.createElement("base");_b.href="/";document.head.appendChild(_b)}</script>
 <link rel="icon" href="assets/icon.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;0,900;1,600&display=swap" rel="stylesheet">
@@ -463,7 +464,48 @@ function confetti(){try{if(matchMedia("(prefers-reduced-motion: reduce)").matche
   p.style.cssText=`left:${Math.random()*100}%;width:${sz}px;height:${sz*0.45}px;background:${colors[i%colors.length]};animation-duration:${1.6+Math.random()*1.4}s;animation-delay:${Math.random()*0.35}s;opacity:.95`;
   box.appendChild(p)}
  document.body.appendChild(box);setTimeout(()=>box.remove(),3600)}
-let pageAnim=true;function go(v){view=v;pageAnim=true;menuOpen=false;render();const m=$("main");if(m)m.scrollTop=0;if(window.Android&&Android.setUiState)try{Android.setUiState(!!chatPerson,v)}catch(e){}}
+/* ROUTER START — folder routes like Facebook: /notifications/ /video/day-28/
+   Reload anywhere stays in the same place (GitHub Pages serves 404.html,
+   an identical copy of this file, for folder paths). */
+const ROUTES={home:"/",video:"/video/",puzzle:"/puzzle/",notifications:"/notifications/",profile:"/profile/",messages:"/messages/",dashboard:"/dashboard/",premium:"/premium/",terms:"/terms/"};
+const ROUTE_TITLES={home:"French in 100 Days — Zero to Master level French",video:"Video · French in 100 Days",puzzle:"Puzzle · French in 100 Days",notifications:"Notifications · French in 100 Days",profile:"Profile · French in 100 Days",messages:"Messenger · French in 100 Days",dashboard:"Dashboard · Exams · French in 100 Days",premium:"Premium · French in 100 Days",terms:"Terms · French in 100 Days"};
+function routePath(){
+ if(robotOpen)return "/dictionary/";
+ if(view==="video"&&videoDay)return "/video/day-"+videoDay+"/";
+ if(view==="puzzle"&&(puzzleTab==="speaking"||puzzleTab==="writing"))return "/puzzle/"+puzzleTab+"/";
+ if(view==="profile"&&profileTab&&profileTab!=="posts")return "/profile/"+profileTab+"/";
+ if(view==="messages"&&chatPerson)return "/messages/"+encodeURIComponent(chatPerson)+"/";
+ return ROUTES[view]||"/"}
+function routeTitle(){if(robotOpen)return "Dictionary · French in 100 Days";
+ if(view==="video"&&videoDay)return "Day "+videoDay+" video · French in 100 Days";
+ if(view==="puzzle"&&puzzleTab==="speaking")return "Speaking · French in 100 Days";
+ if(view==="puzzle"&&puzzleTab==="writing")return "Writing · French in 100 Days";
+ return ROUTE_TITLES[view]||ROUTE_TITLES.home}
+function syncUrl(replace){document.title=routeTitle();
+ if(!/^https?:$/.test(location.protocol))return;
+ const p=routePath();if(location.pathname!==p){try{history[replace?"replaceState":"pushState"]({f100:p},"",p)}catch(e){}}}
+function applyRoute(path){
+ const seg=String(path||"/").split("/").filter(Boolean).map(x=>{try{return decodeURIComponent(x)}catch(e){return x}});
+ robotOpen=false;
+ if(!seg.length||seg[0]==="home"||seg[0]==="feed"||seg[0]==="index.html"){view="home";return true}
+ if(seg[0]==="dictionary"){view="home";robotOpen=true;return true}
+ if(seg[0]==="speaking"||seg[0]==="writing"){view="puzzle";puzzleTab=seg[0];return true}
+ if(seg[0]==="friends"){view="profile";profileTab="friends";return true}
+ if(seg[0]==="video"){view="video";const m=/^(?:day-?)?(\d{1,3})$/.exec(seg[1]||"");
+  videoDay=m&&VIDEOS[+m[1]]?+m[1]:null;return true}
+ if(seg[0]==="puzzle"){view="puzzle";
+  puzzleTab=(seg[1]==="speaking"||seg[1]==="writing")?seg[1]:"puzzle";return true}
+ if(seg[0]==="notifications"||seg[0]==="notification"){view="notifications";return true}
+ if(seg[0]==="profile"){view="profile";
+  profileTab=["posts","videos","photos","friends"].includes(seg[1])?seg[1]:"posts";return true}
+ if(seg[0]==="messages"||seg[0]==="messenger"){view="messages";chatPerson=seg[1]||null;return true}
+ if(seg[0]==="dashboard"||seg[0]==="premium"||seg[0]==="terms"){view=seg[0];return true}
+ view="home";return false}
+window.addEventListener("popstate",()=>{applyRoute(location.pathname);menuOpen=false;pageAnim=true;render();
+ const m=$("main");if(m)m.scrollTop=0;
+ if(window.Android&&Android.setUiState)try{Android.setUiState(!!chatPerson,view)}catch(e){}});
+/* ROUTER END */
+let pageAnim=true;function go(v){view=v;pageAnim=true;menuOpen=false;syncUrl();render();const m=$("main");if(m)m.scrollTop=0;if(window.Android&&Android.setUiState)try{Android.setUiState(!!chatPerson,v)}catch(e){}}
 const guestDay=S.guestStart?Math.max(1,Math.floor((new Date(today())-new Date(S.guestStart))/864e5)+1):0;
 const guestExpired=guestDay>7&&!S.account;
 const author=()=>S.account?S.account.name:"Guest learner";
@@ -711,7 +753,7 @@ function videoView(){return `<h1 style="font-size:24px;margin:4px 0">🎬 Video 
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
   <a class="chip" href="https://facebook.com/reel/${VIDEOS[videoDay]}/" target="_blank" rel="noopener">▶ Open Reel</a>
   <button class="btn" onclick="markDone(${videoDay})">${S.done.includes(videoDay)?"✅ Done":"Mark done +20 XP"}</button>
-  <button class="btn-soft" onclick="videoDay=null;render()">← All days</button></div>
+  <button class="btn-soft" onclick="videoDay=null;syncUrl();render()">← All days</button></div>
   <h3>Practise the phrases</h3>${phraseRows(videoDay)}</section>`:""}
  <section class="card" style="padding:8px">${Array.from({length:100},(_,i)=>i+1).map(d=>{const un=VIDEOS[d];
   return `<button class="vrow ${un?"":"locked"}" aria-label="Day ${d}${un?" unlocked":" locked, coming soon"}" onclick="openVideo(${d})">
@@ -723,7 +765,7 @@ function phraseRows(day){const lv=LEVELS[Math.min(LEVELS.length-1,Math.floor((da
  return lv[1].slice(0,4).map(p=>`<div style="display:flex;gap:8px;align-items:center;border-top:1px solid var(--border);padding:10px 0">
  <div style="flex:1"><b>${esc(p[0])}</b><div class="dim small">${esc(p[1])}</div></div>${listenBtn(p[0])}
  <button class="chip" aria-label="Save phrase ${esc(p[0])}" onclick="saveWord(${jsq(p[0])},${jsq(p[1])})">🧺</button></div>`).join("")}
-function openVideo(d){if(!VIDEOS[d]){toast("🔒 Day "+d+" is coming soon — it unlocks when its Reel publishes.");return}videoDay=d;render();const m=$("main");if(m)m.scrollTop=0}
+function openVideo(d){if(!VIDEOS[d]){toast("🔒 Day "+d+" is coming soon — it unlocks when its Reel publishes.");return}videoDay=d;syncUrl();render();const m=$("main");if(m)m.scrollTop=0}
 function markDone(d){if(!S.done.includes(d)){S.done.push(d);S.xp+=20;toast("✅ Day "+d+" done! +20 XP")}save();render()}
 /* ---------- puzzle / speaking / writing ---------- */
 function playsToday(){return S.plays[today()]||0}
@@ -736,7 +778,7 @@ const PIC_POOL=[["cafe","le café","the coffee"],["gare","la gare","the train st
 let gameTimer=null;
 function shuffle(a){return a.map(x=>[Math.random(),x]).sort((x,y)=>x[0]-y[0]).map(x=>x[1])}
 function puzzleView(){const tabs=`<div class="tabs tabs3" role="tablist" aria-label="Puzzle, speaking and writing">
- ${[["puzzle","🧩 Puzzle"],["speaking","🎤 Speaking"],["writing","✍️ Writing"]].map(t=>`<button role="tab" aria-selected="${puzzleTab===t[0]}" class="${puzzleTab===t[0]?"on":""}" onclick="puzzleTab='${t[0]}';stopGameTimer();game=null;render()">${t[1]}</button>`).join("")}</div>`;
+ ${[["puzzle","🧩 Puzzle"],["speaking","🎤 Speaking"],["writing","✍️ Writing"]].map(t=>`<button role="tab" aria-selected="${puzzleTab===t[0]}" class="${puzzleTab===t[0]?"on":""}" onclick="puzzleTab='${t[0]}';stopGameTimer();game=null;syncUrl();render()">${t[1]}</button>`).join("")}</div>`;
  if(puzzleTab==="speaking")return tabs+practiceView("speaking");
  if(puzzleTab==="writing")return tabs+practiceView("writing");
  const unlocked=(S.puzzleWins||0)>=3;
@@ -1048,7 +1090,7 @@ function profileView(){const myPosts=S.posts;
   <p class="dim small">Shown to: user ID → ${esc(S.privacy.userId)} · date of birth → ${esc(S.privacy.dob)}.</p></section>
  <div class="tabs" role="tablist" aria-label="Profile tabs">
  ${[["posts","📝 Posts"],["videos","🎬 Videos"],["photos","🖼️ Photos"],["friends","👥 Friends"]].map(t=>
- `<button role="tab" aria-selected="${profileTab===t[0]}" class="${profileTab===t[0]?"on":""}" onclick="profileTab='${t[0]}';render()">${t[1]}</button>`).join("")}</div>
+ `<button role="tab" aria-selected="${profileTab===t[0]}" class="${profileTab===t[0]?"on":""}" onclick="profileTab='${t[0]}';syncUrl();render()">${t[1]}</button>`).join("")}</div>
  ${tabBody}`}
 function pickImage(cb){const i=document.createElement("input");i.type="file";i.accept="image/*";
  i.onchange=()=>{const f=i.files[0];if(!f)return;const r=new FileReader();
@@ -1069,7 +1111,7 @@ function addFriend(){const v=($("#friendIn")||{}).value.trim();if(!v)return;
  if(!S.friends.includes(v))S.friends.push(v);save();toast("👥 "+v+" added to your friends");render()}
 function openChat(f){chatPerson=f;go("messages")}
 function messagesView(){if(chatPerson){const msgs=S.chat[chatPerson]||[{by:chatPerson,text:"Bonjour ! On pratique le français ensemble ? 🇫🇷"}];
-  return `<button class="chip" onclick="chatPerson=null;render()">← All chats</button>
+  return `<button class="chip" onclick="chatPerson=null;syncUrl();render()">← All chats</button>
   <section class="card" style="margin-top:12px"><h2 style="margin:0">💬 ${esc(chatPerson)}</h2>
   <p class="small" style="background:var(--surface2);border-radius:12px;padding:10px 12px;font-weight:800">🔒 Messages are end-to-end encrypted by design — only you and ${esc(chatPerson)} can read this chat.</p>
   <div id="chatBox">${msgs.map(m=>`<p style="max-width:82%;${m.by==="me"?"margin-left:auto;background:var(--rouge);color:#fff":"background:var(--surface2)"};border-radius:18px;padding:10px 14px;font-weight:700">${esc(m.text)}</p>`).join("")}</div>
@@ -1117,7 +1159,7 @@ function dictRow(e){return `<div style="display:flex;gap:8px;align-items:center;
  <div style="flex:1"><b>${esc(e[1])}</b> <span class="dim small">${esc(e[2])} · ${esc(e[3])}</span>
  <div class="dim" style="font-weight:700">${esc(e[0])}${e[4]?" · also: "+esc(e[4]):""}</div></div>
  ${listenBtn(e[1])}<button class="chip slowbtn" aria-label="Listen slowly: ${esc(e[1])}" title="Slow" onclick="speak(${jsq(e[1])},0.6,this)">🐢</button><button class="chip" aria-label="Save ${esc(e[1])}" onclick="saveWord(${jsq(e[1])},${jsq(e[0])})">${S.basket.some(w=>w.fr===e[1])?"🧺✓":"🧺"}</button></div>`}
-function openDict(q){dictQ=q||"";robotOpen=true;render();
+function openDict(q){dictQ=q||"";robotOpen=true;syncUrl();render();
  setTimeout(()=>{const el=$("#dictIn");if(el&&!dictQ)el.focus()},50)}
 const PHRASES={"i want to kiss you":"Je veux t'embrasser","i love you":"Je t'aime","thank you very much":"Merci beaucoup",
 "where is the train station":"Où est la gare ?","where is the station":"Où est la gare ?","how much is it":"Combien ça coûte ?",
@@ -1136,7 +1178,7 @@ function robotSheet(){if(!robotOpen)return "";
  return `<div class="overlay" role="dialog" aria-label="Ask Robot dictionary">
  <div class="sheet"><div style="display:flex;justify-content:space-between;align-items:center">
  <h2 style="margin:0">🤖 Ask Robot · Dictionary</h2>
- <button class="iconbtn" aria-label="Close robot dictionary" onclick="robotOpen=false;render()">✕</button></div>
+ <button class="iconbtn" aria-label="Close robot dictionary" onclick="robotOpen=false;syncUrl();render()">✕</button></div>
  <p class="dim small" style="font-weight:700">Search any English or French word, or type a full sentence to translate.</p>
  <form class="searchrow" style="box-shadow:none;background:var(--surface2)" onsubmit="event.preventDefault();dictQ=document.getElementById('dictIn').value;render()">
  <input id="dictIn" aria-label="Search the dictionary" placeholder="Search a word or sentence…" value="${esc(dictQ)}" autocomplete="off">
@@ -1426,7 +1468,7 @@ function bottomNav(){const un=PUBLISHED.filter(d=>!S.done.includes(d)).length;
  <button class="${view==="profile"?"on":""}" aria-label="Profile" aria-current="${view==="profile"}" onclick="go('profile')">
  <img src="${avatarSrc()}" alt=""><span>Profile</span></button></nav>`}
 function refreshContent(){sessionSeen.forEach(id=>S.feedSeen[id]=Date.now());sessionSeen.clear();quizFeedback={};feedLimit=36;feedSeed++;save();toast(navigator.onLine?"↻ Content refreshed — Day 1–30 unlocked":"📴 Offline — showing saved lessons, dictionary and phrases");render()}
-function render(){const _ms=document.getElementById("mainScroll");const _st=_ms?_ms.scrollTop:0;document.documentElement.dataset.theme=S.theme;applyFontSize();
+function render(){document.title=routeTitle();const _ms=document.getElementById("mainScroll");const _st=_ms?_ms.scrollTop:0;document.documentElement.dataset.theme=S.theme;applyFontSize();
  const views={home:homeView,video:videoView,puzzle:puzzleView,notifications:notifView,profile:profileView,
  messages:messagesView,dashboard:dashboardView,premium:premiumView,terms:termsView};
  const main=(views[view]||homeView)();
@@ -1459,6 +1501,6 @@ setInterval(()=>{const m=document.getElementById("mainScroll");if(!m||view!=="ho
 },900);
 let _newsKey=newsDayKey();
 setInterval(()=>{const k=newsDayKey();if(k!==_newsKey){_newsKey=k;newsTr={};if(view==="home")toast("🗞️ Today's 5 French news updated — 08:00");else render()}},30000);
-render();
+applyRoute(location.pathname);syncUrl(true);render();
 </script>
 </body></html>
