@@ -411,10 +411,10 @@ const PUBLISHED=Object.keys(VIDEOS).map(Number).sort((a,b)=>a-b);
 const jsq=s=>"'"+String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;')+"'";
 const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today=()=>new Date().toISOString().slice(0,10);
-let S={consent:"",guestStart:"",guestDismiss:"",account:null,theme:"light",lang:"en",xp:0,done:[],saved:[],posts:[],likes:{},comments:{},friends:["Marie 🇫🇷","Lucas","Sofia"],chat:{},basket:[],notifRead:[],quizAnswered:[],feedSeen:{},plays:{},puzzleWins:0,knownWords:[],premium:false,avatar:"",cover:"",bio:"",details:{livesIn:"",residence:"",job:""},privacy:{userId:"Public",dob:"Friends"},dob:"",reminder:true,prefs:{notifDailyLesson:true,reminderTime:"19:00",notifDailyWords:true,wordTimes:["08:00","12:00","16:00","19:00"],notifSundayExam:true,notifSocial:true,goal:"",dailyMinutes:15,whyFrench:"",speakingConfidence:"",preferredPractice:"",fontSize:"small",timezone:"Europe/Paris"},apiBase:"",apiToken:"",weak:[],cefr:"",streak:1,lastActive:"",dictRequests:[],scoredPhrases:[]};
+let S={consent:"",guestStart:"",guestDismiss:"",account:null,theme:"light",lang:"en",xp:0,done:[],saved:[],posts:[],likes:{},comments:{},friends:["Marie 🇫🇷","Lucas","Sofia"],chat:{},basket:[],notifRead:[],quizAnswered:[],feedSeen:{},plays:{},puzzleWins:0,knownWords:[],premium:false,premiumUntil:"",premiumPlan:"",trialUsed:false,examHistory:[],avatar:"",cover:"",bio:"",details:{livesIn:"",residence:"",job:""},privacy:{userId:"Public",dob:"Friends"},dob:"",reminder:true,prefs:{notifDailyLesson:true,reminderTime:"19:00",notifDailyWords:true,wordTimes:["08:00","12:00","16:00","19:00"],notifSundayExam:true,notifSocial:true,goal:"",dailyMinutes:15,whyFrench:"",speakingConfidence:"",preferredPractice:"",fontSize:"small",timezone:"Europe/Paris"},apiBase:"",apiToken:"",weak:[],cefr:"",streak:1,lastActive:"",dictRequests:[],scoredPhrases:[]};
 try{const raw=(window.Android&&Android.getData&&Android.getData("f100v7"))||localStorage.getItem("f100v7");if(raw)S=Object.assign(S,JSON.parse(raw));}catch(e){}
 S.privacy=Object.assign({userId:"Public",dob:"Friends",postDefault:"Public",messages:"Friends"},S.privacy||{});if(!["Public","Friends","Only me"].includes(S.privacy.postDefault))S.privacy.postDefault="Public";if(!["Everyone","Friends","No one"].includes(S.privacy.messages))S.privacy.messages="Friends";S.prefs=Object.assign({notifDailyLesson:true,reminderTime:"19:00",notifDailyWords:true,wordTimes:["08:00","12:00","16:00","19:00"],notifSundayExam:true,notifSocial:true,goal:"",dailyMinutes:15,whyFrench:"",speakingConfidence:"",preferredPractice:"",fontSize:"small",timezone:"Europe/Paris"},S.prefs||{});if(typeof S.bio!=="string")S.bio="";S.details=Object.assign({livesIn:"",residence:"",job:""},S.details||{});if(!["small","normal","large"].includes(S.prefs.fontSize))S.prefs.fontSize="small";if(!S.prefs.fontSizeChosen&&S.prefs.fontSize==="normal")S.prefs.fontSize="small";
-["done","saved","posts","friends","basket","notifRead","quizAnswered","weak","dictRequests","scoredPhrases","knownWords","blocked","reports"].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});
+["done","saved","posts","friends","basket","notifRead","quizAnswered","weak","dictRequests","scoredPhrases","knownWords","blocked","reports","examHistory"].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});
 ["likes","comments","chat","feedSeen","plays","muted"].forEach(k=>{if(!S[k]||typeof S[k]!=="object")S[k]={}});
 (function(){const td=today();if(S.lastActive!==td){const y=new Date(Date.now()-864e5).toISOString().slice(0,10);
  S.streak=S.lastActive===y?(S.streak||0)+1:1;S.lastActive=td;setTimeout(save,0)}})();
@@ -470,7 +470,7 @@ function normalizeState(){S.privacy=Object.assign({userId:"Public",dob:"Friends"
  S.prefs=Object.assign({notifDailyLesson:true,reminderTime:"19:00",notifDailyWords:true,wordTimes:["08:00","12:00","16:00","19:00"],notifSundayExam:true,notifSocial:true,goal:"",dailyMinutes:15,whyFrench:"",speakingConfidence:"",preferredPractice:"",fontSize:"small",timezone:"Europe/Paris"},(S.prefs&&typeof S.prefs==="object")?S.prefs:{});
  if(typeof S.bio!=="string")S.bio="";S.bio=S.bio.slice(0,300);S.details=Object.assign({livesIn:"",residence:"",job:""},(S.details&&typeof S.details==="object")?S.details:{});
  ["livesIn","residence","job"].forEach(k=>{S.details[k]=String(S.details[k]||"").slice(0,80)});
- ["done","saved","posts","friends","basket","notifRead","quizAnswered","weak","dictRequests","scoredPhrases","knownWords","blocked","reports"].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});
+ ["done","saved","posts","friends","basket","notifRead","quizAnswered","weak","dictRequests","scoredPhrases","knownWords","blocked","reports","examHistory"].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});
  ["likes","comments","chat","feedSeen","plays","muted"].forEach(k=>{if(!S[k]||typeof S[k]!=="object"||Array.isArray(S[k]))S[k]={}});
  S.friends=[...new Set(S.friends.filter(f=>typeof f==="string"&&f.trim()).map(f=>f.trim().slice(0,40)))];
  S.blocked=[...new Set(S.blocked.filter(f=>typeof f==="string"&&f.trim()))];
@@ -480,12 +480,17 @@ function normalizeState(){S.privacy=Object.assign({userId:"Public",dob:"Friends"
  if(typeof S.xp!=="number"||!isFinite(S.xp)||S.xp<0)S.xp=0;if(typeof S.streak!=="number"||!isFinite(S.streak)||S.streak<0)S.streak=0;
  if(S.account&&typeof S.account==="object"){S.account={name:String(S.account.name||"").slice(0,60),userId:String(S.account.userId||"").slice(0,30),email:String(S.account.email||"").slice(0,120)};if(!S.account.userId)S.account=null}else S.account=null;
  if(typeof S.dob!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(S.dob)||S.dob>today())S.dob="";
- normalizePrefs()}
+  S.examHistory=S.examHistory.filter(x=>x&&typeof x==="object"&&["A1","A2","B1","B2","C1","C2"].includes(x.lv)&&isFinite(x.score)&&isFinite(x.total)).map(x=>({lv:x.lv,score:Math.max(0,Math.floor(x.score)),total:Math.max(1,Math.floor(x.total)),pass:!!x.pass,date:String(x.date||"").slice(0,10)})).slice(-20);
+  Object.keys(S.plays).forEach(k=>{if(typeof S.plays[k]!=="number"||!isFinite(S.plays[k])||S.plays[k]<0)delete S.plays[k]});
+  if(typeof S.premiumUntil!=="string"||(S.premiumUntil&&isNaN(Date.parse(S.premiumUntil))))S.premiumUntil="";
+  if(typeof S.premiumPlan!=="string")S.premiumPlan="";S.premiumPlan=S.premiumPlan.slice(0,40);S.trialUsed=!!S.trialUsed;
+  if(S.premiumUntil&&Date.now()>Date.parse(S.premiumUntil)){S.premium=false;S.premiumPlan=""}
+  normalizePrefs()}
 function switchProfile(id){save();const raw=storeGet("f100v7:"+String(id||"guest").toLowerCase());
  if(raw){try{const keep={apiBase:S.apiBase,apiToken:S.apiToken};S=Object.assign(S,JSON.parse(raw));S.apiBase=keep.apiBase;S.apiToken=keep.apiToken;normalizeState()}catch(e){}}}
 document.addEventListener("visibilitychange",()=>{if(document.hidden)save()});
 window.addEventListener("pagehide",save);
-let view="home",menuOpen=false,openGroups=["learning"],toastMsg="",toastT=null,authOpen=false,composerOpen=false,robotOpen=false,dictQ="",profileTab="posts",puzzleTab="puzzle",chatPerson=null,adCb=null,adSec=0,feedSeed=0,feedLimit=36,sessionSeen=new Set(),quizFeedback={},newsTr={},objOpen=false,storyDay=null,videoDay=null,exam=null,game=null,speakIdx=0,writeIdx=0,levelIdx=0,termsReturn="app",consentChecked=false,authTab="create";
+let view="home",menuOpen=false,openGroups=["learning"],toastMsg="",toastT=null,authOpen=false,composerOpen=false,robotOpen=false,dictQ="",profileTab="posts",puzzleTab="puzzle",chatPerson=null,adCb=null,adSec=0,adMode=null,feedSeed=0,feedLimit=36,sessionSeen=new Set(),quizFeedback={},newsTr={},objOpen=false,storyDay=null,videoDay=null,exam=null,game=null,speakIdx=0,writeIdx=0,levelIdx=0,termsReturn="app",consentChecked=false,authTab="create";
 function toast(m){toastMsg=m;render();clearTimeout(toastT);toastT=setTimeout(()=>{toastMsg="";render()},4200)}
 
 let splashDone=false;
@@ -911,10 +916,16 @@ function phraseRows(day){const lv=LEVELS[Math.min(LEVELS.length-1,Math.floor((da
 function openVideo(d){if(!VIDEOS[d]){toast("🔒 Day "+d+" is coming soon — it unlocks when its Reel publishes.");return}videoDay=d;syncUrl();render();const m=$("main");if(m)m.scrollTop=0}
 function markDone(d){if(!S.done.includes(d)){S.done.push(d);S.xp+=20;toast("✅ Day "+d+" done! +20 XP")}save();render()}
 /* ---------- puzzle / speaking / writing ---------- */
-function playsToday(){return S.plays[today()]||0}
-function gatePlay(cb){if(S.premium||playsToday()<3){S.plays[today()]=playsToday()+1;save();cb()}
- else{adCb=cb;adSec=5;render();const t=setInterval(()=>{adSec--;if(adSec<=0){clearInterval(t)}render()},1000)}}
-function closeAd(){const cb=adCb;adCb=null;S.plays[today()]=0;save();if(cb)cb();else render()}
+function premiumActive(){if(!S.premium)return false;if(S.premiumUntil&&Date.now()>Date.parse(S.premiumUntil)){S.premium=false;S.premiumPlan="";save();return false}return true}
+function choosePremium(plan,days){const base=S.premiumUntil&&Date.parse(S.premiumUntil)>Date.now()?Date.parse(S.premiumUntil):Date.now();S.premium=true;S.premiumPlan=plan;S.premiumUntil=new Date(base+days*864e5).toISOString();save();toast("👑 Premium active until "+new Date(S.premiumUntil).toLocaleDateString("en-GB")+" (demo — no payment taken)");render()}
+function startTrial(){if(S.trialUsed){toast("👑 Free trial already used on this device — choose a plan to continue.");return}S.trialUsed=true;choosePremium("Free trial",3)}
+function cancelPremium(){S.premium=false;S.premiumPlan="";S.premiumUntil="";save();toast("Premium cancelled on this device. Videos stay free.");render()}
+function restorePremium(){toast(premiumActive()?"👑 Premium restored — active"+(S.premiumUntil?" until "+new Date(S.premiumUntil).toLocaleDateString("en-GB"):""):"No active Premium found on this device.");render()}
+function playsToday(mode){mode=mode||"puzzle";const k=today()+":"+mode;if(typeof S.plays[k]==="number")return S.plays[k];if(mode==="puzzle"&&typeof S.plays[today()]==="number")return S.plays[today()];return 0}
+function setPlays(mode,n){S.plays[today()+":"+mode]=n;if(mode==="puzzle")delete S.plays[today()]}
+function gatePlay(cb,mode){mode=mode||"puzzle";if(premiumActive()||playsToday(mode)<3){setPlays(mode,playsToday(mode)+1);save();cb()}
+ else{adCb=cb;adMode=mode;adSec=5;render();const t=setInterval(()=>{adSec--;if(adSec<=0){clearInterval(t)}render()},1000)}}
+function closeAd(){const cb=adCb,mode=adMode;adCb=null;adMode=null;if(mode)setPlays(mode,1);save();if(cb)cb();else render()}
 const GAME_TIERS=[["quiz","❓ Quiz — choose the meaning"],["listen","👂 Listen & choose"],["match","🃏 Match the pairs"]];
 const GAME_MORE=[["dictation","🎧 Dictation — type what you hear"],["memory","🧠 Memory pairs — flip & match"],["picture","🖼️ Picture match — photo to French"],["speed","⚡ Speed round — 30 seconds"],["spell","🔗 Spell it — letter tiles"],["scramble","🔤 Scramble — build the phrase"],["gender","⚖️ Le or La? — gender"],["missing","🧩 Missing word"],["truefalse","✅ True or False?"]];
 const PIC_POOL=[["cafe","le café","the coffee"],["gare","la gare","the train station"],["boulangerie","la boulangerie","the bakery"],["croissant","le croissant","the croissant"],["hotel","l'hôtel","the hotel"],["market","le marché","the market"],["supermarket","le supermarché","the supermarket"],["pharmacy","la pharmacie","the pharmacy"],["school","l'école","the school"],["family","la famille","the family"],["paris","Paris","Paris"],["flower","la fleur","the flower"]];
@@ -926,7 +937,7 @@ function puzzleView(){const tabs=`<div class="tabs tabs3" role="tablist" aria-la
  if(puzzleTab==="writing")return tabs+practiceView("writing");
  const unlocked=(S.puzzleWins||0)>=3;
  return tabs+`<h1 style="font-size:24px;margin:4px 0">🧩 Puzzle</h1>
- <p class="dim" style="font-weight:700">${S.premium?"👑 Premium — unlimited plays, instant hints":`Free plays today: ${Math.max(0,3-playsToday())}/3 · then watch an ad for 3 more, or go Premium`} · ❤️ 3 hearts · 🔥 combo bonus · Score is in Profile</p>
+ <p class="dim" style="font-weight:700">${S.premium?"👑 Premium — unlimited plays, instant hints":`Free puzzle plays today: ${Math.max(0,3-playsToday("puzzle"))}/3 · then watch an ad for 3 more, or go Premium`} · ❤️ 3 hearts · 🔥 combo bonus · Score is in Profile</p>
  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${LEVELS.map((l,i)=>`<button class="chip" style="${i===levelIdx?"background:var(--rouge);color:#fff":""}" onclick="levelIdx=${i};stopGameTimer();game=null;render()">${esc(l[0])}</button>`).join("")}</div>
  ${game?gameHtml():`<section class="card"><h2 style="margin-top:0">Choose a game · ${esc(LEVELS[levelIdx][0])}</h2>
   <p class="small" style="font-weight:900">⭐ 3 most popular — free · 10 rounds each</p>
@@ -966,7 +977,7 @@ function gameHead(){const pct=game.type==="memory"?Math.round(game.matched.lengt
   <div class="gamebar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>`}
 function gameFoot(p){return `${game.feedback?`<div class="feedback ${game.lastOk?"ok":"no"}">${esc(game.feedback)}</div>`:""}
  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-  ${game.hint?`<span class="chip">💡 Hint: ${esc(p[1])}</span>`:`<button class="chip" onclick="hintAd()">💡 Hint ${S.premium?"(Premium, instant)":"(watch ad)"}</button>`}
+  ${game.hint?`<span class="chip">💡 Hint: ${esc(p[1])}</span>`:`<button class="chip" onclick="hintAd()">💡 Hint ${premiumActive()?"(Premium, instant)":"(watch ad)"}</button>`}
   ${game.answered&&!game.finished?`<button class="btn" onclick="nextRound()">${game.round>=game.total||game.hearts<=0?"See result 🏆":"Next →"}</button>`:""}
   <button class="btn-soft" onclick="stopGameTimer();game=null;render()">← Games</button></div></section>`}
 function optBtn(label,got,want,correctLabel){const cls=game.answered?(label===correctLabel?"right":(label===got?"wrong shake":"")):"";
@@ -1064,11 +1075,12 @@ function checkScramble(){if(game.answered)return;const p=LEVELS[levelIdx][1][gam
  scoreAnswer(got===want,p[0]);render()}
 function nextRound(){if(game.round>=game.total||game.hearts<=0){game.finished=true;finishGame();render();return}
  game.round++;game.tiles=null;setupRound();render()}
-function hintAd(){if(S.premium){if(game)game.hint=true;render();return}adCb=()=>{if(game)game.hint=true;render()};adSec=5;render();
+function hintAd(){if(premiumActive()){if(game)game.hint=true;render();return}adMode=null;adCb=()=>{if(game)game.hint=true;render()};adSec=5;render();
  const t=setInterval(()=>{adSec--;if(adSec<=0)clearInterval(t);render()},1000)}
 function practiceView(kind){const lv=LEVELS[levelIdx],idx=kind==="speaking"?speakIdx:writeIdx;
  const p=lv[1][idx%lv[1].length];
  return `<h1 style="font-size:24px;margin:4px 0">${kind==="speaking"?"🎤 Speaking":"✍️ Writing"} · ${esc(lv[0])}</h1>
+ <p class="dim" style="font-weight:700">${premiumActive()?"👑 Premium — unlimited "+kind+" practice":`Free ${kind} plays today: ${Math.max(0,3-playsToday(kind))}/3 · then watch an ad for 3 more, or go Premium`}</p>
  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${LEVELS.map((l,i)=>`<button class="chip" style="${i===levelIdx?"background:var(--rouge);color:#fff":""}" onclick="levelIdx=${i};render()">${esc(l[0])}</button>`).join("")}</div>
  <section class="card"><p class="dim" style="font-weight:800">${kind==="speaking"?"Say this in French:":"Write this in French:"} “${esc(p[1])}”</p>
  <h2 style="font-size:22px">${esc(p[0])}</h2><p style="font-weight:900">🇬🇧 ${esc(p[1])}</p>${pronHtml(p[0],true)}
@@ -1094,7 +1106,7 @@ function checkWrite(){const p=LEVELS[levelIdx][1][writeIdx%LEVELS[levelIdx][1].l
  const fresh=ok&&!S.scoredPhrases.includes(key);
  $("#practiceResult").textContent=ok?(fresh?"✅ Bravo ! Correct writing +10 XP":"✅ Bravo ! Already scored — tap Next phrase"):"💪 Correct answer: "+p[0];
  if(fresh){S.scoredPhrases.push(key);S.xp+=10;confetti();save()}}
-function nextPhrase(kind){if(kind==="speaking")speakIdx++;else writeIdx++;render()}
+function nextPhrase(kind){gatePlay(()=>{if(kind==="speaking")speakIdx++;else writeIdx++;render()},kind)}
 function startMic(){if(window.Android&&Android.startSpeech){try{Android.startSpeech();return}catch(e){}}
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!SR){toast("🎤 Microphone speech is not available here — type what you said below.");return}
@@ -1370,13 +1382,17 @@ function sentenceHtml(s){const fr=translateSentence(s);
  <div class="dim small">Full French translation · 🇬🇧 ${esc(s)}</div>${pronHtml(fr,true)}<div style="display:flex;gap:8px;margin-top:8px">${listenBtn(fr)}
  <button class="chip" onclick="saveWord(${jsq(fr)},${jsq(s)})">🧺 Save</button></div></div>`}
 /* ---------- dashboard / premium / terms ---------- */
+function examHistoryHtml(){const h=(S.examHistory||[]).slice(-5).reverse();const certs=(S.examHistory||[]).filter(x=>x.pass&&["B2","C1","C2"].includes(x.lv));
+ return `<section class="card"><h2 style="margin-top:0">🎓 Exam history</h2>${h.length?h.map(x=>`<div style="display:flex;justify-content:space-between;border-top:1px solid var(--border);padding:8px 0"><span style="font-weight:800">${esc(x.lv)} · ${esc(x.date||"")}</span><b>${x.score}/${x.total} ${x.pass?"✅ Pass":"💪 Try again"}</b></div>`).join(""):`<p class="dim" style="font-weight:700">No exam yet — your Sunday exam and practice results will appear here.</p>`}
+ ${certs.length?`<p style="font-weight:900">🏅 App certificates earned: ${[...new Set(certs.map(x=>x.lv))].join(", ")} <span class="dim small">(app certificate, not official DELF/DALF)</span></p>`:""}</section>`}
 function dashboardView(){return `<h1 style="font-size:24px;margin:4px 0">📊 Dashboard · Exams</h1>
  <section class="card"><div class="grid2">
  <div><b style="font-size:28px">⭐ ${S.xp}</b><div class="dim small">XP</div></div>
- <div><b style="font-size:28px">✅ ${S.done.length}/29</b><div class="dim small">Lessons done</div></div>
+ <div><b style="font-size:28px">✅ ${S.done.length}/${PUBLISHED.length}</b><div class="dim small">Lessons done</div></div>
  <div><b style="font-size:28px">🔥 ${S.streak}</b><div class="dim small">Day streak</div></div>
  <div><b style="font-size:28px">🧺 ${S.basket.length}</b><div class="dim small">Basket words</div></div></div>
  <p class="dim" style="font-weight:700">CEFR level: <b>${esc(S.cefr||"A1 (starting level)")}</b> · Official exam every Sunday 10:00 Paris time · Free B2/C1/C2 app certificates.</p></section>
+ ${examHistoryHtml()}
  ${exam?examHtml():`<section class="card"><h2 style="margin-top:0">🎓 CEFR exam practice</h2><p class="dim" style="font-weight:700">40 mixed questions: vocabulary, listening 🔊, le/la, missing word, true/false + your Word Basket. 70% passes, with skill breakdown and mistake review.</p>
  ${["A1","A2","B1","B2","C1","C2"].map(l=>`<button class="opt" onclick="startExam('${l}')">${l} exam · 40 questions</button>`).join("")}</section>`}`}
 function startExam(lv){const pool=DICT.filter(e=>e[3]===lv&&!/\(|\//.test(e[0]+e[1]));
@@ -1412,8 +1428,9 @@ function examHtml(){if(exam.i>=exam.qs.length){const pass=exam.score>=Math.ceil(
   const skillRows=Object.entries(exam.skills).map(([k,v])=>`<div style="display:flex;justify-content:space-between;border-top:1px solid var(--border);padding:8px 0"><span style="font-weight:800">${esc(k)}</span><b>${v[0]}/${v[1]}</b></div>`).join("");
   return `<section class="card"><div class="stars" style="text-align:center">${pass?"⭐⭐⭐":"⭐☆☆"}</div>
   <h2 style="text-align:center">${pass?"🎉":"💪"} ${exam.lv} result: ${exam.score}/${exam.qs.length} (${Math.round(exam.score/exam.qs.length*100)}%)</h2>
-  <p style="font-weight:800;text-align:center">${pass?"You passed! Your CEFR level is saved. App certificate unlocked for B2/C1/C2.":"70% passes. Review your mistakes below — they joined your weak words."} · ⏱️ ${mins} min</p>
-  <h3>Skill breakdown</h3>${skillRows}
+  <p style="font-weight:800;text-align:center">${pass?"You passed this practice exam! Your official CEFR level changes with the Sunday exam and regular study.":"70% passes. Review your mistakes below — they joined your weak words."} · ⏱️ ${mins} min</p>
+  ${pass&&["B2","C1","C2"].includes(exam.lv)?`<section class="card" style="text-align:center;background:var(--surface2)"><div style="font-size:34px">🏅</div><h3 style="margin:4px 0">${exam.lv} App Certificate</h3><p style="font-weight:800">${esc((S.account&&S.account.name)||"Guest learner")} · ${exam.score}/${exam.qs.length} · ${today()}</p><p class="dim small" style="font-weight:700">App certificate only — not an official DELF/DALF diploma.</p><button class="btn" onclick="downloadCertificate()">⬇ Download certificate</button></section>`:""}
+ <h3>Skill breakdown</h3>${skillRows}
   ${exam.mistakes.length?`<h3>Review mistakes</h3>${exam.mistakes.map(m=>`<div style="display:flex;gap:8px;align-items:center;border-top:1px solid var(--border);padding:8px 0">
    <div style="flex:1"><b>${esc(m.fr)}</b><div class="dim small">Correct: ${esc(m.a)} · You chose: ${esc(m.got)}</div></div>${listenBtn(m.fr)}${slowBtn(m.fr)}</div>`).join("")}`:""}
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
@@ -1435,16 +1452,24 @@ function answerExam(o){if(exam.answered)return;exam.answered=true;exam.lastGot=o
  else{exam.mistakes.push({fr:q.fr,a:q.a,got:o});if(q.fr&&!S.weak.includes(q.fr))S.weak.push(q.fr);save()}
  render()}
 function nextExam(){exam.i++;exam.answered=false;exam.lastGot="";
- if(exam.i>=exam.qs.length&&exam.score>=Math.ceil(exam.qs.length*.7)){S.cefr=exam.lv;save()}render()}
-function premiumView(){return `<h1 style="font-size:24px;margin:4px 0">👑 Premium</h1>
- <p class="dim" style="font-weight:800">Videos always stay free. Premium removes ads and the 3-free limit.</p>
- ${S.premium?`<section class="card" style="background:var(--surface2)"><b>👑 Premium is active on this device.</b></section>`:""}
- ${[["€3","1 month"],["€6","3 months"],["€10","6 months"],["€18","12 months"]].map(p=>`
+ if(exam.i>=exam.qs.length&&!exam.recorded){exam.recorded=true;S.examHistory=[...(S.examHistory||[]),{lv:exam.lv,score:exam.score,total:exam.qs.length,pass:exam.score>=Math.ceil(exam.qs.length*.7),date:today()}].slice(-20);save()}render()}
+function downloadCertificate(){if(!exam)return;try{const name=(S.account&&S.account.name)||"Guest learner";
+ const html="<!DOCTYPE html><html><head><meta charset='utf-8'><title>French in 100 Days "+exam.lv+" certificate</title></head><body style='font-family:Georgia,serif;text-align:center;padding:60px;color:#0a3d91'><h1>French in 100 Days</h1><p>Zero to Master level French</p><h2>App Certificate — "+exam.lv+"</h2><p>Awarded to</p><h2>"+esc(name)+"</h2><p>Score "+exam.score+"/"+exam.qs.length+" · "+today()+"</p><p style='color:#666'>App certificate only — not an official DELF/DALF diploma.</p></body></html>";
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([html],{type:"text/html"}));a.download="french-in-100-days-"+exam.lv+"-certificate.html";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+ catch(e){toast("Certificate download is not available here — screenshot this card.")}}
+function premiumView(){const active=premiumActive();return `<h1 style="font-size:24px;margin:4px 0">👑 Premium</h1>
+ <p class="dim" style="font-weight:800">Videos always stay free. Premium removes ads and the 3-free limit in Puzzle, Speaking and Writing.</p>
+ ${active?`<section class="card" style="background:var(--surface2)"><b>👑 Premium is active${S.premiumPlan?" · "+esc(S.premiumPlan):""}${S.premiumUntil?" · until "+new Date(S.premiumUntil).toLocaleDateString("en-GB"):""}.</b>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn-soft" onclick="restorePremium()">Restore Premium</button>
+ <button class="btn-soft" onclick="cancelPremium()">Cancel Premium</button></div></section>`:""}
+ ${[["€3","1 month",30,""],["€6","3 months",90,""],["€10","6 months",180,""],["€18","12 months",365," · Best value"]].map(p=>`
  <section class="card" style="display:flex;gap:12px;align-items:center"><div style="flex:1">
- <b style="font-size:26px">${p[0]}</b> <span class="dim" style="font-weight:800">/ ${p[1]}</span>
+ <b style="font-size:26px">${p[0]}</b> <span class="dim" style="font-weight:800">/ ${p[1]}${p[3]}</span>
  <div class="dim small">♾️ Unlimited puzzle, speaking & writing · 🚫 No ads · 🧺 Bigger Word Basket</div></div>
- <button class="btn" onclick="S.premium=true;save();toast('👑 Premium active (demo — no payment taken)');render()">Choose ${p[0]}</button></section>`).join("")}
- <button class="btn-soft" onclick="S.premium=true;save();toast('👑 Free Premium trial active');render()">Start free trial</button>`}
+ <button class="btn" onclick="choosePremium('${p[1]}',${p[2]})">Choose ${p[0]}</button></section>`).join("")}
+ <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn-soft" ${S.trialUsed?"disabled":""} onclick="startTrial()">${S.trialUsed?"Free trial already used":"Start 3-day free trial"}</button>
+ ${active?"":`<button class="btn-soft" onclick="restorePremium()">Restore Premium</button>`}</div>
+ <p class="dim small" style="font-weight:700">Demo checkout on this device — no payment is taken here. Real payment, renewal and account restore come with the store build.</p>`}
 function termsView(){return `<button class="chip" onclick="go(termsReturn==='consent'?'home':'profile')">← Back</button>
  <section class="card" style="margin-top:12px"><h1>📖 Terms & Conditions, Privacy & Community Rules</h1>
  <p class="dim small">Version 2026-12-29-v1</p>
@@ -1649,7 +1674,7 @@ function bottomNav(){const un=PUBLISHED.filter(d=>!S.done.includes(d)).length;
  <button class="${view==="profile"?"on":""}" aria-label="Profile" aria-current="${view==="profile"}" onclick="go('profile')">
  <img src="${avatarSrc()}" alt=""><span>Profile</span></button></nav>`}
 function refreshContent(){sessionSeen.forEach(id=>S.feedSeen[id]=Date.now());sessionSeen.clear();quizFeedback={};feedLimit=36;feedSeed++;save();toast(navigator.onLine?"↻ Content refreshed — Day 1–30 unlocked":"📴 Offline — showing saved lessons, dictionary and phrases");render()}
-function render(){document.title=routeTitle();const _ms=document.getElementById("mainScroll");const _st=_ms?_ms.scrollTop:0;const _dr0=document.querySelector(".drawer");const _dst=_dr0?_dr0.scrollTop:0;const _sh0=document.querySelector(".sheet");const _sst=_sh0?_sh0.scrollTop:0;document.documentElement.dataset.theme=S.theme;applyFontSize();
+function render(){premiumActive();document.title=routeTitle();const _ms=document.getElementById("mainScroll");const _st=_ms?_ms.scrollTop:0;const _dr0=document.querySelector(".drawer");const _dst=_dr0?_dr0.scrollTop:0;const _sh0=document.querySelector(".sheet");const _sst=_sh0?_sh0.scrollTop:0;document.documentElement.dataset.theme=S.theme;applyFontSize();
  const views={home:homeView,video:videoView,puzzle:puzzleView,notifications:notifView,profile:profileView,
  messages:messagesView,dashboard:dashboardView,premium:premiumView,terms:termsView};
  const main=(views[view]||homeView)();
