@@ -903,7 +903,7 @@ function quizCard(idx){const q=QUIZ[idx];const done=S.quizAnswered.includes(idx)
 function answerQuiz(i,o){if(!QUIZ[i]||S.quizAnswered.includes(i))return;S.quizAnswered.push(i);
  if(o===QUIZ[i][1]){S.xp+=10;confetti();quizFeedback[i]="✅ Correct! +10 XP — "+QUIZ[i][1]}else{if(!S.weak.includes(QUIZ[i][1]))S.weak.push(QUIZ[i][1]);S.weak=S.weak.slice(-60);quizFeedback[i]="💪 Correct answer: "+QUIZ[i][1]}
  save();render()}
-function answerGen(btn,ok,en,fr){const key="g:"+en;if(S.quizAnswered.includes(key))return;S.quizAnswered.push(key);const card=btn.closest(".card");if(card)card.dataset.done=1;btn.style.background=ok?"#d9f5e3":"#ffe1e4";if(ok){S.xp+=10;confetti();save();toast("✅ Correct! +10 XP")}else{if(fr&&!S.weak.includes(fr))S.weak.push(fr);S.weak=S.weak.slice(-60);save();toast("💪 Correct answer: "+fr+" — saved to weak words")}}
+function answerGen(btn,ok,en,fr){const key="g:"+en;if(S.quizAnswered.includes(key))return;S.quizAnswered.push(key);S.quizAnswered=S.quizAnswered.slice(-2000);const card=btn&&btn.closest?btn.closest(".card"):null;if(card)card.dataset.done=1;if(btn&&btn.style)btn.style.background=ok?"#d9f5e3":"#ffe1e4";if(ok){S.xp+=10;confetti();save();toast("✅ Correct! +10 XP")}else{if(fr&&!S.weak.includes(fr))S.weak.push(fr);S.weak=S.weak.slice(-60);save();toast("💪 Correct answer: "+fr+" — saved to weak words")}}
 function feedStream(){
  const daySeed=[...today()].reduce((a,c)=>a+c.charCodeAt(0),0)+feedSeed*97;
  const rot=(arr,n)=>arr.map((_,i)=>arr[(i+daySeed)%arr.length]).slice(0,n);
@@ -940,9 +940,9 @@ function feedStream(){
   else ordered.push({id:"xwordb"+n,html:`<article class="card" data-feed="xwordb${n}">${postHead("WORD","Premium · extra word")}<h2 style="margin:6px 0">${esc(w[1])}</h2><p class="dim" style="font-weight:700">${esc(w[0])}</p>${listenBtn(w[1])}</article>`});
  }
  const shown=ordered.slice(0,feedLimit);
- return shown.map(c=>c.html).join("")+`<div id="feedMore" class="card" style="text-align:center"><b>↓ Keep scrolling — unlimited French, never finishes</b><br><button class="btn-soft" style="margin-top:10px" onclick="loadMoreFeed()">Load more</button></div>`;
+ return shown.map(c=>c.html).join("")+`<div id="feedMore" class="card" style="text-align:center"><b>↓ Keep scrolling — unlimited French, never finishes</b><br><button class="btn-soft" style="margin-top:10px" onclick="loadMoreFeed()">${feedLimit>=600?"↻ Fresh mix":"Load more"}</button></div>`;
 }
-function loadMoreFeed(){feedLimit+=12;render()}
+function loadMoreFeed(){if(feedLimit>=600){refreshContent();return}feedLimit=Math.min(600,feedLimit+12);render()}
 
 function postTs(p){if(p&&typeof p.ts==="number"&&isFinite(p.ts)&&p.ts>0)return Math.min(p.ts,Date.now());const m=/^p(\d{10,})$/.exec((p&&p.id)||"");return m?Number(m[1]):0}
 function relativeTime(ts){if(typeof ts!=="number"||!isFinite(ts)||ts<=0)return "Today";const d=Math.max(0,Date.now()-ts);
@@ -1041,7 +1041,7 @@ function phraseRows(day){const lv=LEVELS[Math.min(LEVELS.length-1,Math.floor((da
  return lv[1].slice(0,4).map(p=>`<div style="display:flex;gap:8px;align-items:center;border-top:1px solid var(--border);padding:10px 0">
  <div style="flex:1"><b>${esc(p[0])}</b><div class="dim small">🇬🇧 ${esc(p[1])}</div>${pronHtml(p[0])}</div>${listenBtn(p[0])}${slowBtn(p[0])}
  <button class="chip" aria-label="Save phrase ${esc(p[0])}" onclick="saveWord(${jsq(p[0])},${jsq(p[1])})">🧺</button></div>`).join("")}
-function openVideo(d){if(!VIDEOS[d]){toast("🔒 Day "+d+" is coming soon — it unlocks when its Reel publishes.");return}videoDay=d;syncUrl();render();const m=$("main");if(m)m.scrollTop=0}
+function openVideo(d){d=Number(d);if(!Number.isInteger(d)||!VIDEOS[d]){toast("🔒 Day "+(Number.isInteger(d)?d:"")+" is coming soon — it unlocks when its Reel publishes.");return}videoDay=d;syncUrl();render();const m=$("main");if(m)m.scrollTop=0}
 function markDone(d){d=Number(d);if(!VIDEOS[d]){toast("🔒 Day "+d+" is coming soon — it unlocks when its Reel publishes.");return}if(S.done.includes(d)){toast("✅ Day "+d+" is already done — keep going!");return}S.done.push(d);S.xp+=20;save();toast("✅ Day "+d+" done! +20 XP");render()}
 /* ---------- puzzle / speaking / writing ---------- */
 function premiumActive(){if(!S.premium)return false;if(S.premiumUntil&&Date.now()>Date.parse(S.premiumUntil)){S.premium=false;S.premiumPlan="";save();return false}return true}
@@ -1053,7 +1053,7 @@ function playsToday(mode){mode=mode||"puzzle";const k=today()+":"+mode;if(typeof
 function setPlays(mode,n){S.plays[today()+":"+mode]=n;if(mode==="puzzle")delete S.plays[today()]}
 let adTimer=null;function stopAdTimer(){if(adTimer){clearInterval(adTimer);adTimer=null}}
 function startAdTimer(){stopAdTimer();adTimer=setInterval(()=>{if(!adCb){stopAdTimer();return}adSec--;if(adSec<=0){adSec=0;stopAdTimer()}render()},1000)}
-function gatePlay(cb,mode){mode=mode||"puzzle";if(premiumActive()||playsToday(mode)<3){setPlays(mode,playsToday(mode)+1);save();cb()}
+function gatePlay(cb,mode){if(!["puzzle","speaking","writing"].includes(mode))mode="puzzle";if(premiumActive()||playsToday(mode)<3){setPlays(mode,playsToday(mode)+1);save();cb()}
  else{adCb=cb;adMode=mode;adSec=5;render();startAdTimer()}}
 function closeAd(){stopAdTimer();const cb=adCb,mode=adMode;adCb=null;adMode=null;if(mode)setPlays(mode,1);save();if(cb)cb();else render()}
 const GAME_TIERS=[["quiz","❓ Quiz — choose the meaning"],["listen","👂 Listen & choose"],["match","🃏 Match the pairs"]];
@@ -1168,7 +1168,7 @@ function gameHtml(){const ph=LEVELS[levelIdx][1],p=ph[game.i];
   ${[["true","✅ True"],["false","❌ False"]].map(o=>optBtn(o[1],o[0],String(!game.fake),game.fake?"❌ False":"✅ True")).join("")}`+foot;
  return head+`<h2>🃏 Tap the French for “${esc(p[1])}”</h2>
   ${game.opts.map(o=>optBtn(o[0],o[0],p[0],p[0])).join("")}`+foot}
-function scoreAnswer(ok,want){game.lastOk=ok;
+function scoreAnswer(ok,want){if(!game)return;game.lastOk=ok;
  if(ok){game.combo++;game.bestCombo=Math.max(game.bestCombo,game.combo);game.correct++;
   const xp=10+Math.min(10,(game.combo-1)*2);game.score+=xp;S.xp+=xp;S.puzzleWins=(S.puzzleWins||0)+1;
   game.feedback="✅ Correct! +"+xp+" XP"+(game.combo>=2?" · 🔥 x"+game.combo+" combo":"");
@@ -1177,7 +1177,7 @@ function scoreAnswer(ok,want){game.lastOk=ok;
   game.feedback="💪 Correct answer: "+want}
  save()}
 function finishGame(){if(game.score>0&&game.correct>=7)confetti();save()}
-function answerGame(got,want){if(game.answered)return;game.answered=true;game.lastGot=got;
+function answerGame(got,want){if(!game||game.finished||game.answered)return;game.answered=true;game.lastGot=got;
  scoreAnswer(got===want,want);render()}
 function answerSpeed(got,want){if(!game||game.finished)return;const ok=got===want;game.answeredCount=(game.answeredCount||0)+1;
  if(ok){game.combo++;game.bestCombo=Math.max(game.bestCombo,game.combo);game.correct++;game.score+=10;S.xp+=10;S.puzzleWins=(S.puzzleWins||0)+1}
@@ -1204,7 +1204,7 @@ function checkScramble(){if(game.answered)return;const p=LEVELS[levelIdx][1][gam
  if(!got){toast("🔤 Tap the words first — no heart lost.");return}
  const want=p[0].replace(/[.!?]/g,"").toLowerCase();game.answered=true;
  scoreAnswer(got===want,p[0]);render()}
-function nextRound(){if(game.round>=game.total||game.hearts<=0){game.finished=true;finishGame();render();return}
+function nextRound(){if(!game)return;if(game.round>=game.total||game.hearts<=0){game.finished=true;finishGame();render();return}
  game.round++;game.tiles=null;setupRound();render()}
 function hintAd(){if(premiumActive()){if(game)game.hint=true;render();return}adMode=null;adCb=()=>{if(game)game.hint=true;render()};adSec=5;render();startAdTimer()}
 function practiceView(kind){const lv=LEVELS[levelIdx],idx=kind==="speaking"?speakIdx:writeIdx;
@@ -1236,7 +1236,7 @@ function checkWrite(){const p=LEVELS[levelIdx][1][writeIdx%LEVELS[levelIdx][1].l
  const fresh=ok&&!S.scoredPhrases.includes(key);
  _pr2.textContent=ok?(fresh?"✅ Bravo ! Correct writing +10 XP":"✅ Bravo ! Already scored — tap Next phrase"):"💪 Correct answer: "+p[0];if(!ok&&!S.weak.includes(p[0])){S.weak.push(p[0]);S.weak=S.weak.slice(-60);save()}
  if(fresh){S.scoredPhrases.push(key);S.xp+=10;confetti();save()}}
-function nextPhrase(kind){gatePlay(()=>{if(kind==="speaking")speakIdx++;else writeIdx++;render()},kind)}
+function nextPhrase(kind){if(kind!=="speaking"&&kind!=="writing")return;gatePlay(()=>{if(kind==="speaking")speakIdx++;else writeIdx++;render()},kind)}
 function startMic(){if(window.Android&&Android.startSpeech){try{Android.startSpeech();return}catch(e){}}
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!SR){toast("🎤 Microphone speech is not available here — type what you said below.");return}
@@ -1308,7 +1308,7 @@ function notifView(){const dw=dailyWords(),all=notifs(),un=unread();
    <span class="notifbody">${esc(n.body)}</span></span>
    ${read?"":'<span class="notifdot" aria-label="Unread"></span>'}<span aria-hidden="true" style="font-weight:900;color:var(--dim)">›</span></button>`}).join("")}`).join("")
  :`<section class="card" style="text-align:center"><div style="font-size:40px">🔔</div><p style="font-weight:900">Nothing here yet</p><p class="dim" style="font-weight:700">New learning, social and account updates will appear here.</p></section>`}`}
-function openNotif(id,goTo){if(!S.notifRead.includes(id))S.notifRead.push(id);S.notifRead=S.notifRead.slice(-120);save();
+function openNotif(id,goTo){id=String(id||"").slice(0,80);if(id&&!S.notifRead.includes(id))S.notifRead.push(id);S.notifRead=S.notifRead.slice(-120);save();
  if(goTo==="auth"){authOpen=true;render()}else go(goTo)}
 /* ---------- profile / friends / chat ---------- */
 function trophies(){const d=S.details||{};
@@ -1405,22 +1405,22 @@ function changeCover(){const c=prompt("Cover: type paris, beach (nature) or cafe
  S.cover={"paris":"assets/scene-paris.webp","beach":"assets/scene-nature.webp","nature":"assets/scene-nature.webp","cafe":"assets/scene-boulangerie.webp"}[c.trim().toLowerCase()]||"assets/scene-paris.webp";
  save();render()}
 function addFriend(){const v=(($("#friendIn")||{}).value||"").trim().replace(/\s+/g," ").slice(0,40);
- if(v.length<2){toast("👥 Write a friend name or @user ID first.");return}
- if(S.account&&(v.toLowerCase()===String(S.account.userId).toLowerCase()||v.toLowerCase()==="@"+String(S.account.userId).toLowerCase())){toast("👥 That is you — add a learning friend instead.");return}
+ if(v.length<2||!/[\p{L}\p{N}]/u.test(v)){toast("👥 Write a friend name or @user ID first.");return}
+ if(S.account&&(v.toLowerCase()===String(S.account.name||"").toLowerCase()||v.toLowerCase()===String(S.account.userId).toLowerCase()||v.toLowerCase()==="@"+String(S.account.userId).toLowerCase())){toast("👥 That is you — add a learning friend instead.");return}
  if((S.blocked||[]).some(f=>f.toLowerCase()===v.toLowerCase())){toast("🚫 "+v+" is blocked. Unblock in Profile → Privacy first.");return}
  if(S.friends.some(f=>f.toLowerCase()===v.toLowerCase())){toast("👥 "+v+" is already your friend.");return}
  S.friends.push(v);save();toast("👥 "+v+" added to your friends");render()}
-function removeFriend(f){if(!confirm("Remove "+f+" from your friends? Your chat stays on this device."))return;
+function removeFriend(f){f=String(f||"").trim();if(!f||!S.friends.includes(f))return;if(!confirm("Remove "+f+" from your friends? Your chat stays on this device."))return;
  S.friends=S.friends.filter(x=>x!==f);save();render();toast("👥 "+f+" removed from friends")}
 function blockFriend(f){f=String(f||"").trim();if(!f)return;if(!confirm("Block "+f+"? They are removed from friends and chats."))return;
  S.blocked=S.blocked||[];if(!S.blocked.includes(f))S.blocked.push(f);
  S.friends=S.friends.filter(x=>x!==f);if(chatPerson===f)chatPerson=null;save();render();toast("🚫 "+f+" blocked — manage in Profile → Privacy")}
-function unblockFriend(f){S.blocked=(S.blocked||[]).filter(x=>x!==f);save();render();toast("✅ "+f+" unblocked")}
+function unblockFriend(f){f=String(f||"").trim();if(!f||!(S.blocked||[]).includes(f))return;S.blocked=(S.blocked||[]).filter(x=>x!==f);save();render();toast("✅ "+f+" unblocked")}
 function reportPerson(f){f=String(f||"").trim();if(!f)return;S.reports=S.reports||[];if(S.reports.some(r=>r.who===f&&Date.now()-r.ts<864e5)){toast("🛡️ "+f+" was already reported today — moderation will review.");return}S.reports.push({who:f,ts:Date.now(),kind:"chat"});S.reports=S.reports.slice(-100);
  save();toast("🛡️ Report saved for moderation review. You can also block "+f+".");render()}
-function toggleMute(f){S.muted=S.muted||{};S.muted[f]=!S.muted[f];save();render();
+function toggleMute(f){f=String(f||"").trim();if(!f)return;S.muted=S.muted||{};S.muted[f]=!S.muted[f];save();render();
  toast(S.muted[f]?"🔕 Notifications muted for "+f:"🔔 Notifications on for "+f)}
-function deleteChat(f){if(!confirm("Delete this chat on this device?"))return;
+function deleteChat(f){f=String(f||"").trim();if(!f||!S.chat[f])return;if(!confirm("Delete this chat on this device?"))return;
  delete S.chat[f];save();render();toast("🗑️ Chat deleted on this device")}
 function openChat(f){if((S.blocked||[]).includes(f)){toast("🚫 "+f+" is blocked. Unblock in Profile → Privacy.");return}if(S.privacy&&S.privacy.messages==="No one"){toast("🔒 Your privacy setting is: messages from No one. Change it in Profile → Privacy.");return}if(S.privacy&&S.privacy.messages==="Friends"&&!S.friends.includes(f)){toast("🔒 Only friends can message you. Add "+f+" as a friend first.");return}chatPerson=f;go("messages")}
 function messagesView(){if(chatPerson){const msgs=S.chat[chatPerson]||[{by:chatPerson,text:"Bonjour ! On pratique le français ensemble ? 🇫🇷"}];
@@ -1446,11 +1446,11 @@ function sendChat(){const v=(($("#chatIn")||{}).value||"").trim().slice(0,1000);
  if((S.blocked||[]).includes(chatPerson)){toast("🚫 This person is blocked.");return}
  const who=chatPerson;(S.chat[who]=S.chat[who]||[]).push({by:"me",text:v,ts:Date.now()});save();render();
  setTimeout(()=>{if((S.blocked||[]).includes(who)||!S.chat[who])return;
-  (S.chat[who]=S.chat[who]||[]).push({by:who,text:"Très bien ! Continue comme ça 🇫🇷",ts:Date.now()});save();
+  const _replies=["Très bien ! Continue comme ça 🇫🇷","Super ! Tu progresses chaque jour 💪","Bravo ! Encore une phrase en français ?","Excellent ! On continue la pratique ensemble 📚"];const _n=(S.chat[who]||[]).filter(m=>m.by===who).length;(S.chat[who]=S.chat[who]||[]).push({by:who,text:_replies[_n%_replies.length],ts:Date.now()});save();
   if(view==="messages"&&chatPerson===who)render()},900)}
 /* ---------- dictionary + robot ---------- */
 const dnorm=s=>String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/^(le|la|les|l')\s*/,"").trim();
-function dictSearch(q){q=(q||"").trim().toLowerCase();if(!q)return{slang:[],rows:[],suggest:[]};
+function dictSearch(q){q=String(q==null?"":q).trim().toLowerCase().slice(0,120);if(!q)return{slang:[],rows:[],suggest:[]};
  const nq=dnorm(q);
  const slang=SLANG.filter(s=>s[0].toLowerCase()===q||(s[5]||[]).some(a=>a.toLowerCase()===q));
  const exact=DICT.filter(e=>dnorm(e[0])===nq||dnorm(e[1])===nq);
@@ -1598,7 +1598,7 @@ function dashboardView(){return `<h1 style="font-size:24px;margin:4px 0">📊 Da
  ${examHistoryHtml()}
  ${exam?examHtml():`<section class="card"><h2 style="margin-top:0">${sundayExamOpen()?"🎓 Sunday exam OPEN now — until midnight Paris time":"🎓 CEFR exam practice"}</h2>${sundayExamOpen()?`<p class="dim" style="font-weight:800">Pass your current level (${esc(S.cefr||"A1")}) with 70% to move up one CEFR level. Other levels are practice.</p>`:""}<p class="dim" style="font-weight:700">40 mixed questions: vocabulary, listening 🔊, le/la, missing word, true/false + your Word Basket. 70% passes, with skill breakdown and mistake review. C1/C2 practice uses the hardest B2/B1 words while the C1/C2 dictionary grows.</p>
  ${["A1","A2","B1","B2","C1","C2"].map(l=>`<button class="opt" onclick="startExam('${l}')">${l} exam · 40 questions</button>`).join("")}</section>`}`}
-function startExam(lv){const pool=DICT.filter(e=>e[3]===lv&&!/\(|\//.test(e[0]+e[1]));
+function startExam(lv){if(!["A1","A2","B1","B2","C1","C2"].includes(lv))lv=["A1","A2","B1","B2","C1","C2"].includes(S.cefr)?S.cefr:"A1";const pool=DICT.filter(e=>e[3]===lv&&!/\(|\//.test(e[0]+e[1]));
  const src=pool.length>60?pool:DICT.filter(e=>(e[3]==="B2"||e[3]==="B1")&&!/\(|\//.test(e[0]+e[1]));
  const phrases=LEVELS.flatMap(l=>l[1]);const kinds=["vocab","reverse","listen","gender","missing","truefalse"];
  const qs=[],used=new Set();const rnd=a=>a[Math.floor(Math.random()*a.length)];
@@ -1649,12 +1649,12 @@ function examHtml(){if(exam.i>=exam.qs.length){const pass=exam.score>=Math.ceil(
   return `<button class="opt ${cls}" ${exam.answered?"disabled":""} onclick="answerExam(${jsq(o)})">${esc(label)}</button>`}).join("")}
  ${exam.answered?`<div class="feedback ${exam.lastGot===q.a?"ok":"no"}">${exam.lastGot===q.a?"✅ Correct!":"💪 Correct answer: "+esc(q.kind==="truefalse"?(q.a==="true"?"True":"False"):q.a)}</div>
   <button class="btn" onclick="nextExam()">${exam.i+1>=exam.qs.length?"See result 🏆":"Next →"}</button>`:""}</section>`}
-function answerExam(o){if(exam.answered)return;exam.answered=true;exam.lastGot=o;const q=exam.qs[exam.i];
+function answerExam(o){if(!exam||exam.answered||exam.i>=exam.qs.length)return;exam.answered=true;exam.lastGot=o;const q=exam.qs[exam.i];
  exam.skills[q.kind]=exam.skills[q.kind]||[0,0];exam.skills[q.kind][1]++;
  if(o===q.a){exam.score++;exam.skills[q.kind][0]++}
  else{exam.mistakes.push({fr:q.fr,a:q.a,got:o});if(q.fr&&!S.weak.includes(q.fr))S.weak.push(q.fr);S.weak=S.weak.slice(-60);save()}
  render()}
-function nextExam(){exam.i++;exam.answered=false;exam.lastGot="";
+function nextExam(){if(!exam||(!exam.answered&&exam.i<exam.qs.length))return;exam.i++;exam.answered=false;exam.lastGot="";
  if(exam.i>=exam.qs.length&&!exam.recorded){exam.recorded=true;const _pass=exam.score>=Math.ceil(exam.qs.length*.7);S.examHistory=[...(S.examHistory||[]),{lv:exam.lv,score:exam.score,total:exam.qs.length,pass:_pass,kind:exam.official?"sunday":"practice",date:exam.official?parisDateKey():today()}].slice(-20);if(exam.official&&_pass){const _lv=["A1","A2","B1","B2","C1","C2"],_i=_lv.indexOf(S.cefr||"A1");if(_i>=0&&_i<5){S.cefr=_lv[_i+1];exam.levelUp=S.cefr}}save()}render()}
 function downloadCertificate(){if(!exam)return;try{const name=(S.account&&S.account.name)||"Guest learner";
  const html="<!DOCTYPE html><html><head><meta charset='utf-8'><title>French in 100 Days "+exam.lv+" certificate</title></head><body style='font-family:Georgia,serif;text-align:center;padding:60px;color:#0a3d91'><h1>French in 100 Days</h1><p>Zero to Master level French</p><h2>App Certificate — "+exam.lv+"</h2><p>Awarded to</p><h2>"+esc(name)+"</h2><p>Score "+exam.score+"/"+exam.qs.length+" · "+today()+"</p><p style='color:#666'>App certificate only — not an official DELF/DALF diploma.</p></body></html>";
@@ -1944,7 +1944,7 @@ function bottomNav(){const un=S.done.includes(PUBLISHED[PUBLISHED.length-1])?0:1
  ${b("notifications",I.bell,navLabels()[3],unread())}
  <button class="${view==="profile"?"on":""}" aria-label="${navLabels()[4]}" aria-current="${view==="profile"}" onclick="go('profile')">
  <img src="${avatarSrc()}" alt=""><span>${navLabels()[4]}</span></button></nav>`}
-function refreshContent(){sessionSeen.forEach(id=>S.feedSeen[id]=Date.now());sessionSeen.clear();quizFeedback={};feedLimit=36;feedSeed++;save();toast(navigator.onLine?"↻ Content refreshed — Day 1–30 unlocked":"📴 Offline — showing saved lessons, dictionary and phrases");render()}
+function refreshContent(){sessionSeen.forEach(id=>S.feedSeen[id]=Date.now());sessionSeen.clear();quizFeedback={};feedLimit=36;feedSeed++;save();toast(navigator.onLine?"↻ Content refreshed — Day 1–"+Math.max(...PUBLISHED)+" unlocked":"📴 Offline — showing saved lessons, dictionary and phrases");render()}
 function render(){refreshGuest();premiumActive();document.title=routeTitle();const _ms=document.getElementById("mainScroll");const _st=_ms?_ms.scrollTop:0;const _dr0=document.querySelector(".drawer");const _dst=_dr0?_dr0.scrollTop:0;const _sh0=document.querySelector(".sheet");const _sst=_sh0?_sh0.scrollTop:0;document.documentElement.dataset.theme=S.theme;document.documentElement.lang=S.lang||"en";applyFontSize();
  const views={home:homeView,video:videoView,puzzle:puzzleView,notifications:notifView,profile:profileView,
  messages:messagesView,dashboard:dashboardView,premium:premiumView,terms:termsView};
@@ -1984,7 +1984,7 @@ setInterval(()=>{const m=document.getElementById("mainScroll");if(!m||view!=="ho
  if(composerOpen||robotOpen||menuOpen||adCb||storyDay||authOpen||!S.consent)return;
  if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;
  document.querySelectorAll("[data-feed]").forEach(el=>{const r=el.getBoundingClientRect();if(r.top<innerHeight&&r.bottom>0)sessionSeen.add(el.dataset.feed)});
- const more=document.getElementById("feedMore");if(more&&more.getBoundingClientRect().top<innerHeight+300){feedLimit+=12;const st=m.scrollTop;render();const n=document.getElementById("mainScroll");if(n)n.scrollTop=st}
+ const more=document.getElementById("feedMore");if(more&&feedLimit<600&&more.getBoundingClientRect().top<innerHeight+300){feedLimit=Math.min(600,feedLimit+12);const st=m.scrollTop;render();const n=document.getElementById("mainScroll");if(n)n.scrollTop=st}
 },900);
 let _newsKey=newsDayKey();
 setInterval(()=>{const k=newsDayKey();if(k!==_newsKey){_newsKey=k;newsTr={};if(view==="home")toast("🗞️ Today's 5 French news updated — 08:00");else render()}},30000);
