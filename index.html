@@ -523,45 +523,63 @@ const avatarSrc=()=>S.avatar||"assets/avatar-mascot.webp";
    resume() if paused, cancel-then-delay so iOS does not kill the new voice,
    long text chunked, one retry without a chosen voice, icon-only buttons
    restored exactly (speaker stays speaker, turtle stays turtle). */
-let speaking="",speakBtn=null,speakOrig="",speakToken=0;
-function pickVoice(){try{const vs=speechSynthesis.getVoices().filter(v=>/^fr/i.test(v.lang));vs.sort((a,b)=>((/fr[-_]FR/i.test(b.lang)?2:0)+(/google|natural|premium/i.test(b.name)?1:0)+(b.localService?1:0))-((/fr[-_]FR/i.test(a.lang)?2:0)+(/google|natural|premium/i.test(a.name)?1:0)+(a.localService?1:0)));return vs[0]}catch(e){return null}}
-if(window.speechSynthesis){speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices()}
+let speaking="",speakBtn=null,speakOrig="",speakToken=0,speakUtter=null,speakTimer=null;
+function pickVoice(){try{const vs=speechSynthesis.getVoices().filter(v=>/^fr[-_]FR/i.test(v.lang||""));
+ vs.sort((a,b)=>((/thomas|amélie|amelie|audrey|google français|google francais/i.test(b.name)?3:0)+(b.localService?1:0))-((/thomas|amélie|amelie|audrey|google français|google francais/i.test(a.name)?3:0)+(a.localService?1:0)));
+ return vs[0]||null}catch(e){return null}}
+function primeSpeech(){try{if(window.speechSynthesis){speechSynthesis.getVoices();if(speechSynthesis.paused)speechSynthesis.resume()}}catch(e){}}
+if(window.speechSynthesis){primeSpeech();speechSynthesis.onvoiceschanged=primeSpeech;
+ document.addEventListener("pointerdown",primeSpeech,{capture:true,passive:true});
+ document.addEventListener("touchstart",primeSpeech,{capture:true,passive:true});
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden)primeSpeech()})}
 function cleanSpeech(t){return String(t||"").replace(/[\u2600-\u27BF\uFE0F]/g," ").replace(/\s*\/\s*/g,", ").replace(/[·•|«»"]/g," ").replace(/\s+/g," ").trim()}
-function restoreSpeakBtn(){if(speakBtn){speakBtn.innerHTML=speakOrig;speakBtn.classList.remove("playing")}speaking="";speakBtn=null}
-function speak(text,rate,btn){rate=rate||0.92;const clean=cleanSpeech(text);if(!clean)return;
- const orig=btn?btn.innerHTML:"";
- if(speaking===clean&&btn&&btn===speakBtn){speakToken++;try{speechSynthesis.cancel()}catch(e){}restoreSpeakBtn();return}
- const wasSpeaking=!!speaking;if(speakBtn&&speakBtn!==btn)restoreSpeakBtn();
- speaking=clean;speakBtn=btn||null;speakOrig=orig;const token=++speakToken;
- if(btn){btn.innerHTML="⏳";btn.classList.add("playing")}
+function restoreSpeakBtn(){if(speakBtn){speakBtn.innerHTML=speakOrig;speakBtn.classList.remove("playing");speakBtn.removeAttribute("aria-busy")}speaking="";speakBtn=null;speakUtter=null;if(speakTimer){clearTimeout(speakTimer);speakTimer=null}}
+function stopSpeak(){speakToken++;try{if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}restoreSpeakBtn()}
+function speak(text,rate,btn){rate=Math.max(0.55,Math.min(1.05,rate||0.92));const clean=cleanSpeech(text);if(!clean)return;
+ const orig=btn?btn.innerHTML:"🔊";
+ if(speaking===clean&&btn&&btn===speakBtn){stopSpeak();return}
+ /* Everything below runs inside the tap itself: iOS Safari only allows
+    speech that starts synchronously from the user's gesture, so there is
+    no cancel-then-setTimeout delay and no queued multi-utterance list. */
+ const token=++speakToken;if(speakTimer)clearTimeout(speakTimer);
+ if(speakBtn&&speakBtn!==btn)restoreSpeakBtn();
+ speaking=clean;speakBtn=btn||null;speakOrig=orig;
+ if(btn){btn.innerHTML="⏳";btn.classList.add("playing");btn.setAttribute("aria-busy","true")}
  const finish=ok=>{if(token!==speakToken)return;const b=speakBtn,o=speakOrig;restoreSpeakBtn();
-  if(b&&!ok){b.innerHTML="⚠️";setTimeout(()=>{if(b.innerHTML==="⚠️")b.innerHTML=o},1800)}};
+  if(b&&!ok){b.innerHTML="⚠️";setTimeout(()=>{if(b.innerHTML==="⚠️")b.innerHTML=o},2200)}};
+ const fail=()=>{finish(false);const g=typeof pronGuide==="function"?pronGuide(clean):null;
+  toast("⚠️ No sound — turn volume up, silent switch OFF, tap 🔊 again"+(g?" · Say: "+g.say:""))};
  if(window.Android&&Android.speak){try{Android.speak(clean,rate);if(btn)btn.innerHTML=orig;
-   setTimeout(()=>finish(true),Math.min(9000,1200+clean.length*90/rate));return}catch(e){}}
- if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){finish(false);
-   toast("⚠️ Sound is not available on this device — check volume / silent switch");return}
- const chunks=clean.match(/[^.!?…]+[.!?…]?/g).map(x=>x.trim()).filter(Boolean);
- const parts=[];chunks.forEach(c=>{while(c.length>170){let cut=c.lastIndexOf(" ",170);if(cut<60)cut=170;parts.push(c.slice(0,cut));c=c.slice(cut).trim()}if(c)parts.push(c)});
- let started=false,retried=false;
- const run=useVoice=>{
-   const utters=parts.map(part=>{const u=new SpeechSynthesisUtterance(part);u.lang="fr-FR";u.rate=rate;u.pitch=1;
-     if(useVoice){const v=pickVoice();if(v)u.voice=v}
-     u.onstart=()=>{started=true;if(token===speakToken&&btn){btn.innerHTML=orig;btn.classList.add("playing")}};
-     u.onerror=e=>{if(e&&(e.error==="interrupted"||e.error==="canceled"))return;
-       if(token===speakToken&&!started&&!retried){retried=true;run(false);return}
-       if(token===speakToken){finish(false);toast("⚠️ No sound — check volume / silent switch, tap 🔊 again")}};
-     return u});
-   window.__f100Utter=utters; /* keep alive: GC drops utterances on iOS/Chrome */
-   utters[utters.length-1].onend=()=>finish(true);
-   try{if(speechSynthesis.paused)speechSynthesis.resume()}catch(e){}
-   utters.forEach(u=>speechSynthesis.speak(u));
-   setTimeout(()=>{if(token!==speakToken||started)return;
-     if(!speechSynthesis.speaking&&!speechSynthesis.pending){
-       if(!retried){retried=true;run(false)}
-       else{finish(false);toast("⚠️ No sound — check volume / silent switch, tap 🔊 again")}}},2600);
+   speakTimer=setTimeout(()=>finish(true),Math.min(9000,1400+clean.length*95/rate));return}catch(e){}}
+ if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){fail();return}
+ try{if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel()}catch(e){}
+ const chunks=[];clean.match(/[^.!?…]+[.!?…]?/g).map(x=>x.trim()).filter(Boolean).forEach(c=>{
+  while(c.length>150){let cut=c.lastIndexOf(" ",150);if(cut<50)cut=150;chunks.push(c.slice(0,cut));c=c.slice(cut).trim()}
+  if(c)chunks.push(c)});
+ let idx=0,retried=false;
+ const next=useVoice=>{
+  if(token!==speakToken)return;
+  if(idx>=chunks.length){finish(true);return}
+  const u=new SpeechSynthesisUtterance(chunks[idx]);u.lang="fr-FR";u.rate=rate;u.pitch=1;u.volume=1;
+  if(useVoice){const v=pickVoice();if(v)u.voice=v}
+  speakUtter=u;window.__f100Utter=u; /* keep alive: GC drops utterances on iOS/Chrome */
+  let started=false;
+  u.onstart=()=>{started=true;if(token===speakToken&&btn){btn.innerHTML=orig;btn.classList.add("playing")}};
+  u.onend=()=>{if(token!==speakToken)return;idx++;next(useVoice)};
+  u.onerror=e=>{if(token!==speakToken)return;
+   if(e&&(e.error==="interrupted"||e.error==="canceled"))return;
+   if(useVoice&&!retried){retried=true;next(false);return}fail()};
+  try{if(speechSynthesis.paused)speechSynthesis.resume()}catch(e){}
+  speechSynthesis.speak(u);
+  /* Chrome sometimes starts paused after cancel(); nudge it awake. */
+  setTimeout(()=>{try{if(token===speakToken&&speechSynthesis.paused)speechSynthesis.resume()}catch(e){}},60);
+  setTimeout(()=>{try{if(token===speakToken&&speechSynthesis.paused)speechSynthesis.resume()}catch(e){}},300);
+  if(speakTimer)clearTimeout(speakTimer);
+  speakTimer=setTimeout(()=>{if(token!==speakToken||started)return;
+   if(speechSynthesis.speaking||speechSynthesis.pending){started=true;if(btn)btn.innerHTML=orig;return}
+   if(useVoice&&!retried){retried=true;next(false)}else fail()},2200);
  };
- if(wasSpeaking){try{speechSynthesis.cancel()}catch(e){}setTimeout(()=>{if(token===speakToken)run(true)},90)}
- else run(true);
+ next(true);
 }
 const I={menu:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>',
 plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
@@ -574,9 +592,58 @@ puzzle:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=
 bell:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 1 0-12 0c0 6-2 7-2 7h16s-2-1-2-7M10 20a2 2 0 0 0 4 0"/></svg>'};
 /* ---------- shared bits ---------- */
 function needId(what){if(S.account)return false;authOpen=true;toast("🪪 Create your ID to "+what+" — guests can scroll and learn for 1 week.");render();return true}
-function listenBtn(fr){return `<button class="btn listenbtn" aria-label="Listen in French: ${esc(fr)}" title="Listen" onclick="speak(${jsq(fr)},0.92,this)">🔊</button>`}
-function slowBtn(fr){return `<button class="btn-soft slowbtn" aria-label="Listen slowly: ${esc(fr)}" title="Slow" onclick="speak(${jsq(fr)},0.6,this)">🐢</button>`}
-function actionRow(id,text){return `<div class="actionrow"><button aria-label="Like" onclick="likePost('${id}')">♡ Like</button><button aria-label="Comment" onclick="commentPost('${id}')">💬 Comment</button><button aria-label="Say it" onclick="speak(${jsq(text)},0.85,this)">🎤 Say it</button><button aria-label="Share" onclick="sharePost(${jsq(text.slice(0,60))})">↗ Share</button></div>`}
+function listenBtn(fr){return `<button type="button" class="btn listenbtn" aria-label="Listen in French: ${esc(fr)}" title="Listen" onclick="speak(${jsq(fr)},0.92,this)">🔊</button>`}
+function slowBtn(fr){return `<button type="button" class="btn-soft slowbtn" aria-label="Listen slowly: ${esc(fr)}" title="Slow" onclick="speak(${jsq(fr)},0.6,this)">🐢</button>`}
+/* Pronunciation guide: curated IPA + simple "say it like" for common and
+   difficult words; a careful respelling only when a word has a hard
+   French pattern (nasal, eau/ouille/gn/ill/eu/u, silent ending). */
+const PRON={"bonjour":["/bɔ̃.ʒuʁ/","bon-ZHOOR (soft nasal bon, throat R)"],"merci":["/mɛʁ.si/","mair-SEE"],"merci beaucoup":["/mɛʁ.si bo.ku/","mair-see boh-KOO"],
+"au revoir":["/o ʁə.vwaʁ/","oh ruh-VWAHR"],"s'il vous plaît":["/sil vu plɛ/","seel voo PLEH"],"s’il vous plaît":["/sil vu plɛ/","seel voo PLEH"],
+"je voudrais":["/ʒə vu.dʁɛ/","zhuh voo-DREH"],"je voudrais un café":["/ʒə vu.dʁɛ œ̃ ka.fe/","zhuh voo-dreh un ka-FAY"],
+"où est la gare":["/u ɛ la ɡaʁ/","oo eh la GAHR"],"je ne comprends pas":["/ʒə nə kɔ̃.pʁɑ̃ pa/","zhuh nuh kom-PRAHN pa"],
+"combien coûte le billet":["/kɔ̃.bjɛ̃ kut lə bi.jɛ/","kom-BYAN koot luh bee-YEH"],"la brosse à dents":["/la bʁɔs a dɑ̃/","la bross ah DAHN"],
+"le rasoir":["/lə ʁa.zwaʁ/","luh rah-ZWAHR"],"les lunettes":["/le ly.nɛt/","lay lew-NET"],"la fourchette":["/la fuʁ.ʃɛt/","la foor-SHET"],
+"la cuillère":["/la kɥi.jɛʁ/","la kwee-YAIR"],"l'assiette":["/la.sjɛt/","la-SYET"],"l’assiette":["/la.sjɛt/","la-SYET"],
+"le patron":["/lə pa.tʁɔ̃/","luh pa-TROHN"],"la patronne":["/la pa.tʁɔn/","la pa-TRON"],"le livre":["/lə livʁ/","luh LEE-vruh"],
+"la table":["/la tabl/","la TAH-bluh"],"le café":["/lə ka.fe/","luh ka-FAY"],"la maison":["/la mɛ.zɔ̃/","la meh-ZOHN"],
+"le train":["/lə tʁɛ̃/","luh TRAN (nasal)"],"la fleur":["/la flœʁ/","la FLUHR"],"la boulangerie":["/la bu.lɑ̃ʒ.ʁi/","la boo-lahnzh-REE"],
+"le croissant":["/lə kʁwa.sɑ̃/","luh krwah-SAHN"],"le supermarché":["/lə sy.pɛʁ.maʁ.ʃe/","luh sew-pair-mar-SHAY"],
+"la pharmacie":["/la faʁ.ma.si/","la far-ma-SEE"],"l'école":["/le.kɔl/","lay-KOL"],"l’hôtel":["/lo.tɛl/","loh-TEL"],"l'hôtel":["/lo.tɛl/","loh-TEL"],
+"le marché":["/lə maʁ.ʃe/","luh mar-SHAY"],"se réveiller":["/sə ʁe.ve.je/","suh ray-vay-YAY"],"se lever":["/sə lə.ve/","suh luh-VAY"],
+"se brosser les dents":["/sə bʁɔ.se le dɑ̃/","suh broh-SAY lay DAHN"],"prendre une douche":["/pʁɑ̃dʁ yn duʃ/","prahndr ewn DOOSH"],
+"s'habiller":["/sa.bi.je/","sa-bee-YAY"],"prendre le petit déjeuner":["/pʁɑ̃dʁ lə pə.ti de.ʒœ.ne/","prahndr luh puh-tee day-zhuh-NAY"],
+"aller au travail":["/a.le o tʁa.vaj/","a-lay oh tra-VY"],"déjeuner":["/de.ʒœ.ne/","day-zhuh-NAY"],
+"rentrer à la maison":["/ʁɑ̃.tʁe a la mɛ.zɔ̃/","rahn-TRAY ah la meh-ZOHN"],"préparer le dîner":["/pʁe.pa.ʁe lə di.ne/","pray-pa-RAY luh dee-NAY"],
+"se reposer":["/sə ʁə.po.ze/","suh ruh-poh-ZAY"],"regarder la télévision":["/ʁə.ɡaʁ.de la te.le.vi.zjɔ̃/","ruh-gar-DAY la tay-lay-vee-ZYOHN"],
+"lire un livre":["/liʁ œ̃ livʁ/","leer un LEE-vruh"],"se coucher":["/sə ku.ʃe/","suh koo-SHAY"],"dormir":["/dɔʁ.miʁ/","dor-MEER"],
+"faire du sport":["/fɛʁ dy spɔʁ/","fair dew SPOR"],"faire les courses":["/fɛʁ le kuʁs/","fair lay KOORS"],
+"nettoyer la maison":["/nɛ.twa.je la mɛ.zɔ̃/","net-wah-YAY la meh-ZOHN"],"appeler la famille":["/a.pə.le la fa.mij/","a-puh-LAY la fa-MEE-yuh"],
+"eau":["/o/","OH"],"aujourd'hui":["/o.ʒuʁ.dɥi/","oh-zhoor-DWEE"],"beaucoup":["/bo.ku/","boh-KOO"],"travail":["/tʁa.vaj/","tra-VY"],
+"fille":["/fij/","FEE-yuh"],"famille":["/fa.mij/","fa-MEE-yuh"],"grenouille":["/ɡʁə.nuj/","gruh-NOO-yuh"],"œil":["/œj/","UH-yuh"],
+"monsieur":["/mə.sjø/","muh-SYUH"],"femme":["/fam/","FAM"],"oignon":["/ɔ.ɲɔ̃/","o-NYOHN"],"pays":["/pe.i/","pay-EE"],
+"heure":["/œʁ/","UHR"],"cœur":["/kœʁ/","KUHR"],"sœur":["/sœʁ/","SUHR"],"être":["/ɛtʁ/","EH-truh"],"hôpital":["/o.pi.tal/","oh-pee-TAL"],
+"forêt":["/fɔ.ʁɛ/","fo-REH"],"août":["/ut/","OOT"],"six":["/sis/","SEESS"],"dix":["/dis/","DEESS"],"fils":["/fis/","FEESS"],
+"ville":["/vil/","VEEL"],"mille":["/mil/","MEEL"],"tranquille":["/tʁɑ̃.kil/","trahn-KEEL"],"accueil":["/a.kœj/","a-KUH-yuh"],
+"fauteuil":["/fo.tœj/","foh-TUH-yuh"],"soleil":["/sɔ.lɛj/","so-LEH-yuh"],"oreille":["/ɔ.ʁɛj/","o-REH-yuh"],"bouteille":["/bu.tɛj/","boo-TEH-yuh"]};
+function pronKey(fr){return String(fr||"").toLowerCase().replace(/[.!?…]+$/,"").replace(/\s+/g," ").trim()}
+function pronGuide(fr){const k=pronKey(fr);if(PRON[k])return{ipa:PRON[k][0],say:PRON[k][1],exact:true};
+ const bare=k.replace(/^(le|la|les|l'|l’)\s*/,"");if(PRON[bare])return{ipa:PRON[bare][0],say:PRON[bare][1],exact:true};
+ if(!/(eau|ouille|euille|aille|eille|gn|ill|œ|eu|tion|ien|oin|an|en|on|in|un|ou|oi|ai|ei|au|u|ç|y)/.test(bare)||bare.split(" ").length>4)return null;
+ let x=" "+bare+" ";
+ x=x.replace(/eau/g,"oh").replace(/ouille/g,"oo-yuh").replace(/euille/g,"uh-yuh").replace(/aille/g,"ah-yuh").replace(/eille/g,"eh-yuh")
+  .replace(/tion/g,"syon").replace(/ien/g,"yan").replace(/oin/g,"wan").replace(/gn/g,"ny").replace(/ill/g,"ee-y")
+  .replace(/œu/g,"uh").replace(/eu/g,"uh").replace(/ou/g,"oo").replace(/oi/g,"wah").replace(/ai/g,"eh").replace(/ei/g,"eh")
+  .replace(/au/g,"oh").replace(/ch/g,"sh").replace(/qu/g,"k").replace(/ph/g,"f").replace(/ç/g,"s")
+  .replace(/an(?![aeiouy])/g,"ahn").replace(/en(?![aeiouy])/g,"ahn").replace(/on(?![aeiouy])/g,"ohn").replace(/in(?![aeiouy])/g,"an").replace(/un(?![aeiouy])/g,"un")
+  .replace(/é/g,"ay").replace(/è|ê/g,"eh").replace(/à|â/g,"ah").replace(/î|ï/g,"ee").replace(/ô/g,"oh").replace(/ù|û/g,"ew")
+  .replace(/u/g,"ew").replace(/j/g,"zh").replace(/r/g,"R").replace(/y/g,"ee")
+  .replace(/(er|ez) /g,"ay ").replace(/et /g,"eh ").replace(/[estdx] /g," ").replace(/e /g," ");
+ x=x.replace(/\s+/g," ").trim();if(!x||x===bare)return null;
+ return{ipa:"",say:x+"  (approx. — R = soft throat R, nasal endings through the nose)",exact:false}}
+function pronHtml(fr,force){const g=pronGuide(fr);if(!g&&!force)return "";
+ if(!g)return `<div class="dim small" style="font-weight:800">🗣️ Pronunciation: tap 🔊, then 🐢 slowly</div>`;
+ return `<div class="dim small" style="font-weight:800">🗣️ ${g.ipa?esc(g.ipa)+" · ":""}Say: ${esc(g.say)}</div>`}
+function actionRow(id,text){return `<div class="actionrow"><button aria-label="Like" onclick="likePost('${id}')">♡ Like</button><button aria-label="Comment" onclick="commentPost('${id}')">💬 Comment</button><button type="button" aria-label="Say it" onclick="speak(${jsq(text)},0.85,this)">🎤 Say it</button><button aria-label="Share" onclick="sharePost(${jsq(text.slice(0,60))})">↗ Share</button></div>`}
 function postHead(badge,sub){return `<div class="posthead"><img class="avatar" src="assets/icon.webp" alt=""><div style="flex:1;min-width:0"><b>French in 100 Days · App</b> <span class="verified">✓</span> ${badge?`<span class="newsbadge">🗞️ ${badge}</span>`:""}<div class="dim small">${sub||"French news · simplified · prototype sample 29 Dec 2026"} · 🌍</div></div></div>`}
 function saveWord(fr,en){const i=S.basket.findIndex(w=>w.fr===fr);if(i>=0)S.basket.splice(i,1);else{S.basket.unshift({fr,en});S.xp+=2}save();render()}
 const NEWS_POOL=[["Météo : du soleil sur Paris cette semaine","Weather: sunshine in Paris this week","🌤️","Cette semaine, il fait beau à Paris. Le ciel est bleu et il ne pleut pas. C'est parfait pour marcher dans la ville.",["soleil","ciel","marcher"]],
@@ -632,6 +699,36 @@ function dailyNews(){if(NEWS_TODAY&&NEWS_TODAY.date===newsDayKey()&&NEWS_TODAY.i
  const n=Math.floor(newsDay().getTime()/864e5),start=((n*5)%NEWS_POOL.length+NEWS_POOL.length)%NEWS_POOL.length,out=[];
  for(let i=0;i<5;i++)out.push(NEWS_POOL[(start+i)%NEWS_POOL.length]);return out}
 const OBJECTS=[["la brosse à dents","the toothbrush","feminine"],["le rasoir","the razor","masculine"],["les lunettes","the glasses","feminine plural"],["la fourchette","the fork","feminine"],["la cuillère","the spoon","feminine"],["l’assiette","the plate","feminine"],["le patron / la patronne","the boss (m/f)","masculine / feminine"],["le livre","the book","masculine"],["la table","the table","feminine"],["le café","the coffee / café","masculine"],["la maison","the house","feminine"],["le train","the train","masculine"],["la fleur","the flower","feminine"]];
+/* Daily routine: French + English meaning + pronunciation + example.
+   Every card shows the English meaning clearly, in a detailed manner. */
+const ROUTINE=[
+["se réveiller","to wake up","🌅 Morning","Je me réveille à six heures.","I wake up at six o'clock.","Reflexive verb: je me réveille, tu te réveilles, il/elle se réveille."],
+["se lever","to get up","🌅 Morning","Je me lève tout de suite.","I get up straight away.","Wake up = eyes open. Get up = leave the bed."],
+["se brosser les dents","to brush your teeth","🪥 Morning & night","Je me brosse les dents deux fois par jour.","I brush my teeth twice a day.","Say les dents (the teeth), not mes dents, in daily French."],
+["prendre une douche","to take a shower","🚿 Morning","Je prends une douche chaude.","I take a hot shower.","Prendre = to take: une douche, un café, le bus."],
+["s'habiller","to get dressed","👕 Morning","Je m'habille vite pour le travail.","I get dressed quickly for work.","Je m'habille = I dress myself."],
+["prendre le petit déjeuner","to have breakfast","🥐 Morning","Je prends le petit déjeuner à la maison.","I have breakfast at home.","Le petit déjeuner = breakfast. Déjeuner alone = lunch."],
+["aller au travail","to go to work","💼 Morning","Je vais au travail en bus.","I go to work by bus.","Au travail = to/at work. En bus, en train, à pied (on foot)."],
+["travailler","to work","💼 Daytime","Je travaille dans un bureau.","I work in an office.","Je travaille, tu travailles, nous travaillons."],
+["déjeuner","to have lunch","🍽️ Midday","Je déjeune avec mes collègues.","I have lunch with my colleagues.","Polite: Bon appétit ! = Enjoy your meal!"],
+["rentrer à la maison","to go back home","🏠 Evening","Je rentre à la maison à dix-huit heures.","I go back home at 6 p.m.","Rentrer = to return home. À la maison = at/to home."],
+["préparer le dîner","to prepare dinner","🍲 Evening","Je prépare le dîner pour la famille.","I prepare dinner for the family.","Le dîner = dinner (evening meal)."],
+["se reposer","to rest","🛋️ Evening","Je me repose après le travail.","I rest after work.","Se reposer = to rest yourself. Repos = rest."],
+["regarder la télévision","to watch television","📺 Evening","Nous regardons la télévision ensemble.","We watch television together.","Regarder = to watch/look at. Écouter = to listen."],
+["lire un livre","to read a book","📚 Evening","Je lis un livre avant de dormir.","I read a book before sleeping.","Je lis, tu lis, il/elle lit, nous lisons."],
+["faire du sport","to do sport / exercise","🏃 Daytime","Je fais du sport le dimanche.","I do sport on Sundays.","Faire du sport, faire du vélo, faire de la natation."],
+["faire les courses","to do the shopping","🛒 Daytime","Je fais les courses au supermarché.","I do the shopping at the supermarket.","Les courses = shopping for food/home."],
+["nettoyer la maison","to clean the house","🧹 Weekend","Je nettoie la maison le samedi.","I clean the house on Saturdays.","Nettoyer: je nettoie (y changes to i)."],
+["appeler la famille","to call the family","📞 Evening","J'appelle la famille le soir.","I call the family in the evening.","Appeler: j'appelle, nous appelons."],
+["se coucher","to go to bed","🌙 Night","Je me couche à vingt-deux heures.","I go to bed at 10 p.m.","Se coucher = go to bed. Dormir = sleep."],
+["dormir","to sleep","🌙 Night","Je dors huit heures par nuit.","I sleep eight hours a night.","Je dors, tu dors, il/elle dort, nous dormons. Bonne nuit ! = Good night!"]];
+function routineCard(o){return `<section class="card" data-feed="routine${esc(o[0])}">${postHead("DAILY ROUTINE","Daily routine · French + English meaning · "+esc(o[2]))}
+<p class="vocab">🕐 DAILY ROUTINE · ${esc(o[2])}</p><h2 style="font-size:26px;margin:6px 0">${esc(o[0])}</h2>
+<p style="font-size:18px;font-weight:900">🇬🇧 ${esc(o[1])}</p>${pronHtml(o[0],true)}
+<p style="font-weight:800;margin:10px 0 2px">« ${esc(o[3])} »</p><p class="dim" style="font-weight:700;margin:0 0 8px">🇬🇧 ${esc(o[4])}</p>
+<p class="dim small" style="font-weight:700">💡 ${esc(o[5])}</p>
+<div style="display:flex;gap:8px;flex-wrap:wrap">${listenBtn(o[0])}${slowBtn(o[0])}${listenBtn(o[3])}<button type="button" class="chip" onclick="saveWord(${jsq(o[0])},${jsq(o[1])})">🧺 Word Basket</button></div>
+${actionRow("routine"+o[0],o[0])}</section>`}
 const QUIZ=[["How do you say “thank you very much”?","Merci beaucoup",["Merci beaucoup","Bonjour","Au revoir","S'il vous plaît"]],
 ["“Je voudrais un café” means…","I would like a coffee",["I would like a coffee","I am tired","Where is the station?","See you tomorrow"]],
 ["Which is correct: ___ maison","la",["la","le","les","un"]],
@@ -654,15 +751,16 @@ function feedStream(){
  const mission={id:"mission",html:`<section class="card" data-feed="mission" aria-label="Today mission"><p class="small dim" style="font-weight:900">🎯 TODAY’S MISSION</p><h2 style="margin:6px 0">Watch · Puzzle · Speak · Write</h2><p class="dim" style="font-weight:700">One small step each. Score stays in Profile.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="go('video')">🎬 Video</button><button class="btn-soft" onclick="go('puzzle')">🧩 Puzzle</button></div></section>`};
  cards.push({id:"newshead",html:`<h2 class="feedtitle">🗞️ French news — 5 simple headlines</h2><p class="dim small" style="font-weight:800;margin:-4px 2px 10px">🕗 Updated today 08:00 Paris · ${newsDateLabel()} · new headlines tomorrow 08:00</p>`});
  dailyNews().forEach((n,i)=>cards.push({id:"news"+i,html:`<article class="card" data-feed="news${i}">${postHead("NEWS","French news · simplified · updated 08:00 Paris · "+newsDateLabel())}<h2 style="font-size:21px;margin:14px 0 8px">${n[2]} ${esc(n[0])}</h2><p style="font-size:15px;font-weight:700;line-height:1.45;margin:0 0 16px">${esc(n[3])}</p>${newsTr[i]?`<p style="font-weight:800;color:#0a3d91">🇬🇧 ${esc(n[1])}</p>`:""}<div style="display:flex;gap:8px;flex-wrap:wrap">${listenBtn(n[3])}${slowBtn(n[3])}<button class="btn-blue" aria-label="Translate headline ${i+1}" onclick="newsTr[${i}]=!newsTr[${i}];render()">🌐 Translate</button></div><p class="vocab">VOCABULARY — TAP A WORD</p><div style="display:flex;gap:8px;flex-wrap:wrap">${n[4].map(w=>`<button class="chip" onclick="openDict(${jsq(w)})">📖 ${esc(w)}</button>`).join("")}</div><p class="dim small" style="margin-top:14px">${n[5]?"Source: "+esc(n[5])+" · simplified summary for learners.":"Daily practice headlines, simplified for learners. New 5 every morning at 08:00 Paris time."}</p>${actionRow("news"+i,n[0])}</article>`}));
- const OBJ_IMG={"le livre":"book","le café":"cafe","la maison":"house","le train":"gare","la fleur":"flower"};rot(OBJECTS,4).forEach(o=>cards.push({id:"obj"+o[0],html:`<section class="card" data-feed="obj${esc(o[0])}">${postHead("DAILY OBJECT","Daily object · le / la · prototype sample 29 Dec 2026")}${OBJ_IMG[o[0]]?`<img src="assets/photos/${OBJ_IMG[o[0]]}.webp" alt="${esc(o[1])}" style="width:100%;border-radius:18px;margin-top:12px" onerror="this.remove()">`:""}<p class="vocab">🖼️ DAILY OBJECT · LE / LA</p><h2 style="font-size:26px;margin:6px 0">${esc(o[0])}</h2><p style="font-size:18px;font-weight:800">${esc(o[1])} · ${esc(o[2])}</p><div style="display:flex;gap:8px;flex-wrap:wrap">${listenBtn(o[0])}${slowBtn(o[0])}<button class="chip" onclick="saveWord(${jsq(o[0])},${jsq(o[1])})">🧺 Word Basket</button><button class="btn-blue" onclick="objOpen=!objOpen;render()">Learn More</button>${objOpen?`<p style="font-weight:800">Always learn the article with the word: <b>${esc(o[0])}</b>. Example: « Je vois ${esc(o[0])}. »</p>`:""}</div>${actionRow("obj"+o[0],o[0])}</section>`}));
+ const OBJ_IMG={"le livre":"book","le café":"cafe","la maison":"house","le train":"gare","la fleur":"flower"};rot(OBJECTS,4).forEach(o=>cards.push({id:"obj"+o[0],html:`<section class="card" data-feed="obj${esc(o[0])}">${postHead("DAILY OBJECT","Daily object · le / la · prototype sample 29 Dec 2026")}${OBJ_IMG[o[0]]?`<img src="assets/photos/${OBJ_IMG[o[0]]}.webp" alt="${esc(o[1])}" style="width:100%;border-radius:18px;margin-top:12px" onerror="this.remove()">`:""}<p class="vocab">🖼️ DAILY OBJECT · LE / LA</p><h2 style="font-size:26px;margin:6px 0">${esc(o[0])}</h2><p style="font-size:18px;font-weight:800">🇬🇧 ${esc(o[1])} · ${esc(o[2])}</p>${pronHtml(o[0],true)}<div style="display:flex;gap:8px;flex-wrap:wrap">${listenBtn(o[0])}${slowBtn(o[0])}<button class="chip" onclick="saveWord(${jsq(o[0])},${jsq(o[1])})">🧺 Word Basket</button><button class="btn-blue" onclick="objOpen=!objOpen;render()">Learn More</button>${objOpen?`<p style="font-weight:800">Always learn the article with the word: <b>${esc(o[0])}</b>. Example: « Je vois ${esc(o[0])}. »</p>`:""}</div>${actionRow("obj"+o[0],o[0])}</section>`}));
+ rot(ROUTINE,4).forEach(o=>cards.push({id:"routine"+o[0],html:routineCard(o)}));
  QUIZ.forEach((q,i)=>{if(!S.quizAnswered.includes(i)||quizFeedback[i])cards.push({id:"quiz"+i,html:quizCard(i)})});
- SENTENCES.forEach((x,i)=>cards.push({id:"sent"+i,html:`<article class="card" data-feed="sent${i}"><p class="small dim" style="font-weight:900">💬 SENTENCE OF THE MOMENT</p><h2 style="margin:6px 0">${esc(x[0])}</h2><p class="dim" style="font-weight:700">${esc(x[1])}</p><div style="display:flex;gap:8px;flex-wrap:wrap">${listenBtn(x[0])}<button class="chip" onclick="saveWord(${jsq(x[0])},${jsq(x[1])})">🧺 Save phrase</button></div></article>`}));
+ SENTENCES.forEach((x,i)=>cards.push({id:"sent"+i,html:`<article class="card" data-feed="sent${i}"><p class="small dim" style="font-weight:900">💬 SENTENCE OF THE MOMENT</p><h2 style="margin:6px 0">${esc(x[0])}</h2><p class="dim" style="font-weight:700">🇬🇧 ${esc(x[1])}</p>${pronHtml(x[0])}<div style="display:flex;gap:8px;flex-wrap:wrap">${listenBtn(x[0])}${slowBtn(x[0])}<button type="button" class="chip" onclick="saveWord(${jsq(x[0])},${jsq(x[1])})">🧺 Save phrase</button></div></article>`}));
  [18,15,12,9,6,3].forEach(d=>cards.push({id:"photo"+d,html:`<article class="card" data-feed="photo${d}"><p class="small dim" style="font-weight:900">📸 LESSON PHOTO · DAY ${d}</p><img src="assets/lessons/day${String(d).padStart(2,"0")}.webp" alt="Day ${d} photo" style="width:100%;border-radius:18px" onerror="this.src='assets/scene-boulangerie.webp'"><h2 style="margin:10px 0 4px">${esc(TOPICS[d-1]||"French lesson")}</h2><button class="btn-soft" onclick="videoDay=${d};go('video')">Open lesson</button></article>`}));
  if(!S.premium)for(let i=0;i<4;i++)cards.splice(6+i*8,0,{id:"ad"+i,html:`<section class="card" data-feed="ad${i}" style="border:2px dashed var(--border)"><p class="small dim" style="font-weight:900">SPONSORED · AD</p><h2 style="margin:6px 0">👑 Premium — no ads</h2><p class="dim" style="font-weight:700">Unlimited practice. Videos always free.</p><button class="btn" onclick="go('premium')">See Premium</button></section>`});
  const fresh=cards;
- const _g={};fresh.forEach(c=>{const k=["mission","news","obj","quiz","sent","photo","ad"].find(x=>c.id.startsWith(x))||"misc";(_g[k]=_g[k]||[]).push(c)});
+ const _g={};fresh.forEach(c=>{const k=["mission","news","obj","routine","quiz","sent","photo","ad"].find(x=>c.id.startsWith(x))||"misc";(_g[k]=_g[k]||[]).push(c)});
  const _keys=["quiz","sent","photo","ad"];const ordered=[];
- if(_g.newshead)ordered.push(..._g.newshead); if(_g.news)ordered.push(..._g.news); if(_g.obj)ordered.push(..._g.obj); ordered.push(mission);
+ if(_g.newshead)ordered.push(..._g.newshead); if(_g.news)ordered.push(..._g.news); if(_g.obj)ordered.push(..._g.obj); if(_g.routine)ordered.push(..._g.routine); ordered.push(mission);
  for(let i=0;ordered.length<=fresh.length;i++){let added=false;for(const k of _keys){if(_g[k]&&_g[k][i]){ordered.push(_g[k][i]);added=true}}if(!added)break}
  // Unlimited feed: never finishes. Fresh different cards generated endlessly
  // from the 7,973-word dictionary, sentences, objects, lessons and quizzes.
@@ -670,9 +768,10 @@ function feedStream(){
  let xn=0;
  while(ordered.length<feedLimit){
   const n=xn++, k=n%7, di=(daySeed*131+n*7919)%DICT.length, w=DICT[di]||["bonjour","bonjour","phrase","A1"];
-  if(k===0)ordered.push({id:"xword"+n,html:`<article class="card" data-feed="xword${n}">${postHead("WORD","Word of the scroll · "+esc(w[3]||"A1")+" · dictionary")}<p class="vocab">📖 NEW WORD · TAP TO LISTEN</p><h2 style="margin:6px 0">${esc(w[1])}</h2><p class="dim" style="font-weight:700">${esc(w[0])} · ${esc(w[2]||"")}</p><div style="display:flex;gap:8px;flex-wrap:wrap">${listenBtn(w[1])}${slowBtn(w[1])}<button class="chip" onclick="saveWord(${jsq(w[1])},${jsq(w[0])})">🧺 Word Basket</button><button class="chip" onclick="openDict(${jsq(w[0])})">📖 Dictionary</button></div>${actionRow("xword"+n,w[1])}</article>`});
-  else if(k===1){const x=SENTENCES[(daySeed+n)%SENTENCES.length];ordered.push({id:"xsent"+n,html:`<article class="card" data-feed="xsent${n}"><p class="small dim" style="font-weight:900">💬 SAY IT IN REAL LIFE</p><h2 style="margin:6px 0">${esc(x[0])}</h2><p class="dim" style="font-weight:700">${esc(x[1])}</p><div style="display:flex;gap:8px;flex-wrap:wrap">${listenBtn(x[0])}${slowBtn(x[0])}<button class="chip" onclick="saveWord(${jsq(x[0])},${jsq(x[1])})">🧺 Save phrase</button></div>${actionRow("xsent"+n,x[0])}</article>`})}
-  else if(k===2){const o=OBJECTS[(daySeed+n*3)%OBJECTS.length];ordered.push({id:"xobj"+n,html:`<section class="card" data-feed="xobj${n}">${postHead("DAILY OBJECT","Daily object · le / la")}<p class="vocab">🖼️ DAILY OBJECT · LE / LA</p><h2 style="margin:6px 0">${esc(o[0])}</h2><p style="font-weight:800">${esc(o[1])} · ${esc(o[2])}</p><div style="display:flex;gap:8px;flex-wrap:wrap">${listenBtn(o[0])}${slowBtn(o[0])}<button class="chip" onclick="saveWord(${jsq(o[0])},${jsq(o[1])})">🧺 Word Basket</button></div>${actionRow("xobj"+n,o[0])}</section>`})}
+  if(k===0)ordered.push({id:"xword"+n,html:`<article class="card" data-feed="xword${n}">${postHead("WORD","Word of the scroll · "+esc(w[3]||"A1")+" · dictionary")}<p class="vocab">📖 NEW WORD · TAP TO LISTEN</p><h2 style="margin:6px 0">${esc(w[1])}</h2><p class="dim" style="font-weight:700">🇬🇧 ${esc(w[0])} · ${esc(w[2]||"")}</p>${pronHtml(w[1],true)}<div style="display:flex;gap:8px;flex-wrap:wrap">${listenBtn(w[1])}${slowBtn(w[1])}<button class="chip" onclick="saveWord(${jsq(w[1])},${jsq(w[0])})">🧺 Word Basket</button><button class="chip" onclick="openDict(${jsq(w[0])})">📖 Dictionary</button></div>${actionRow("xword"+n,w[1])}</article>`});
+  else if(k===1){const x=SENTENCES[(daySeed+n)%SENTENCES.length];ordered.push({id:"xsent"+n,html:`<article class="card" data-feed="xsent${n}"><p class="small dim" style="font-weight:900">💬 SAY IT IN REAL LIFE</p><h2 style="margin:6px 0">${esc(x[0])}</h2><p class="dim" style="font-weight:700">🇬🇧 ${esc(x[1])}</p>${pronHtml(x[0])}<div style="display:flex;gap:8px;flex-wrap:wrap">${listenBtn(x[0])}${slowBtn(x[0])}<button class="chip" onclick="saveWord(${jsq(x[0])},${jsq(x[1])})">🧺 Save phrase</button></div>${actionRow("xsent"+n,x[0])}</article>`})}
+  else if(k===2&&Math.floor(n/7)%2===1){const o=ROUTINE[(daySeed+n)%ROUTINE.length];ordered.push({id:"xroutine"+n,html:routineCard(o)})}
+  else if(k===2){const o=OBJECTS[(daySeed+n*3)%OBJECTS.length];ordered.push({id:"xobj"+n,html:`<section class="card" data-feed="xobj${n}">${postHead("DAILY OBJECT","Daily object · le / la")}<p class="vocab">🖼️ DAILY OBJECT · LE / LA</p><h2 style="margin:6px 0">${esc(o[0])}</h2><p style="font-weight:800">🇬🇧 ${esc(o[1])} · ${esc(o[2])}</p>${pronHtml(o[0],true)}<div style="display:flex;gap:8px;flex-wrap:wrap">${listenBtn(o[0])}${slowBtn(o[0])}<button class="chip" onclick="saveWord(${jsq(o[0])},${jsq(o[1])})">🧺 Word Basket</button></div>${actionRow("xobj"+n,o[0])}</section>`})}
   else if(k===3){const opts=[w,DICT[(di+101)%DICT.length],DICT[(di+202)%DICT.length],DICT[(di+303)%DICT.length]];const rot2=n%4;const shown2=opts.slice(rot2).concat(opts.slice(0,rot2));
    ordered.push({id:"xquiz"+n,html:`<section class="card" data-feed="xquiz${n}"><p class="small dim" style="font-weight:900">🧩 QUICK QUIZ · NEW</p><h2 style="margin:6px 0">How do you say “${esc(w[0])}” in French?</h2>${shown2.map(o=>`<button class="opt" onclick="answerGen(this,${o===w})">${esc(o[1])}</button>`).join("")}</section>`})}
   else if(k===4){const d=((daySeed+n*7)%30)+1;ordered.push({id:"xphoto"+n,html:`<article class="card" data-feed="xphoto${n}"><p class="small dim" style="font-weight:900">📸 LESSON PHOTO · DAY ${d}</p><img loading="lazy" src="assets/lessons/day${String(d).padStart(2,"0")}.webp" alt="Day ${d} photo" style="width:100%;border-radius:14px" onerror="this.src='assets/photos/${STORY_IMG_GLOBAL[d]||"paris"}.webp'"><h2 style="margin:10px 0 4px">${esc(TOPICS[d-1]||"French lesson")}</h2><button class="btn-soft" onclick="videoDay=${d};go('video')">Open lesson</button>${actionRow("xphoto"+n,TOPICS[d-1]||"French")}</article>`})}
@@ -774,7 +873,7 @@ function videoView(){return `<h1 style="font-size:24px;margin:4px 0">🎬 Video 
   ${d===30?'<span class="chip" style="background:var(--rouge);color:#fff">NEW</span>':""}</button>`}).join("")}</section>`}
 function phraseRows(day){const lv=LEVELS[Math.min(LEVELS.length-1,Math.floor((day-1)/8))]||LEVELS[0];
  return lv[1].slice(0,4).map(p=>`<div style="display:flex;gap:8px;align-items:center;border-top:1px solid var(--border);padding:10px 0">
- <div style="flex:1"><b>${esc(p[0])}</b><div class="dim small">${esc(p[1])}</div></div>${listenBtn(p[0])}
+ <div style="flex:1"><b>${esc(p[0])}</b><div class="dim small">🇬🇧 ${esc(p[1])}</div>${pronHtml(p[0])}</div>${listenBtn(p[0])}${slowBtn(p[0])}
  <button class="chip" aria-label="Save phrase ${esc(p[0])}" onclick="saveWord(${jsq(p[0])},${jsq(p[1])})">🧺</button></div>`).join("")}
 function openVideo(d){if(!VIDEOS[d]){toast("🔒 Day "+d+" is coming soon — it unlocks when its Reel publishes.");return}videoDay=d;syncUrl();render();const m=$("main");if(m)m.scrollTop=0}
 function markDone(d){if(!S.done.includes(d)){S.done.push(d);S.xp+=20;toast("✅ Day "+d+" done! +20 XP")}save();render()}
@@ -939,7 +1038,7 @@ function practiceView(kind){const lv=LEVELS[levelIdx],idx=kind==="speaking"?spea
  return `<h1 style="font-size:24px;margin:4px 0">${kind==="speaking"?"🎤 Speaking":"✍️ Writing"} · ${esc(lv[0])}</h1>
  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${LEVELS.map((l,i)=>`<button class="chip" style="${i===levelIdx?"background:var(--rouge);color:#fff":""}" onclick="levelIdx=${i};render()">${esc(l[0])}</button>`).join("")}</div>
  <section class="card"><p class="dim" style="font-weight:800">${kind==="speaking"?"Say this in French:":"Write this in French:"} “${esc(p[1])}”</p>
- <h2 style="font-size:22px">${esc(p[0])}</h2>
+ <h2 style="font-size:22px">${esc(p[0])}</h2><p style="font-weight:900">🇬🇧 ${esc(p[1])}</p>${pronHtml(p[0],true)}
  <div style="display:flex;gap:8px;flex-wrap:wrap">${listenBtn(p[0])}
  ${slowBtn(p[0])}</div>
  ${kind==="speaking"?`<div style="margin-top:14px"><button class="btn" onclick="startMic()">🎤 Tap & speak</button>
@@ -1010,13 +1109,13 @@ function notifView(){const dw=dailyWords(),all=notifs(),un=unread();
  <div class="wordgrid">${dw.map((w,i)=>`<div class="wordcard">
    <span class="timepill">${(S.prefs.wordTimes||[])[i]||""}</span>
    <div style="font-size:20px;font-weight:900;margin:8px 0 2px">${esc(w[1])}</div>
-   <div class="dim small" style="font-weight:700">${esc(w[0])} · ${esc(w[3])}</div>
+   <div style="font-weight:900">🇬🇧 ${esc(w[0])}</div>${pronHtml(w[1],true)}<div class="dim small" style="font-weight:700">${esc(w[2]==="n"?"noun":w[2])} · ${esc(w[3])} · learn it with its article: ${esc(w[1])}</div>
    <div style="display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap">${listenBtn(w[1])}${slowBtn(w[1])}
    <button class="chip" aria-label="Save ${esc(w[1])} to Word Basket" onclick="saveWord(${jsq(w[1])},${jsq(w[0])})">🧺</button>
    <button class="chip" style="${S.knownWords.includes(w[0])?"background:var(--bleu);color:#fff":""}" onclick="toggleKnown(${jsq(w[0])},${jsq(w[1])})">${S.knownWords.includes(w[0])?"✅ Known":"I know this"}</button></div></div>`).join("")}</div></section>
  <section class="card" aria-label="Word Basket"><h2 style="margin-top:0">🧺 Word Basket (${S.basket.length})</h2>
  ${S.basket.length?`<div class="basketgrid">${S.basket.map(w=>`<div class="wordcard">
-   <b>${esc(w.fr)}</b><div class="dim small" style="font-weight:700">${esc(w.en)}${w.learned||w.known?" · ✅ known":""}</div>
+   <b>${esc(w.fr)}</b><div class="dim small" style="font-weight:700">🇬🇧 ${esc(w.en)}${w.learned||w.known?" · ✅ known":""}</div>
    <div style="display:flex;gap:8px;align-items:center;margin-top:8px">${listenBtn(w.fr)}${slowBtn(w.fr)}
    <button class="chip" aria-label="Remove ${esc(w.fr)} from basket" onclick="saveWord(${jsq(w.fr)},${jsq(w.en)})">✕</button></div></div>`).join("")}</div>`
  :`<p class="dim" style="font-weight:700">Your basket is empty. Tap 🧺 on any word or phrase to save it here.</p>
@@ -1198,8 +1297,8 @@ function dictHtml(q){if(!q)return `<p class="dim" style="font-weight:700">${DICT
   <div class="dim small">${esc(s[2])} · ${esc(s[3])}${s[4]?" · safer: "+esc(s[4]):""}</div>${listenBtn(s[1])}</div>`).join("")+r.rows.map(dictRow).join("")}
 function dictRow(e){return `<div style="display:flex;gap:8px;align-items:center;border-top:1px solid var(--border);padding:10px 0">
  <div style="flex:1"><b>${esc(e[1])}</b> <span class="dim small">${esc(e[2])} · ${esc(e[3])}</span>
- <div class="dim" style="font-weight:700">${esc(e[0])}${e[4]?" · also: "+esc(e[4]):""}</div></div>
- ${listenBtn(e[1])}<button class="chip slowbtn" aria-label="Listen slowly: ${esc(e[1])}" title="Slow" onclick="speak(${jsq(e[1])},0.6,this)">🐢</button><button class="chip" aria-label="Save ${esc(e[1])}" onclick="saveWord(${jsq(e[1])},${jsq(e[0])})">${S.basket.some(w=>w.fr===e[1])?"🧺✓":"🧺"}</button></div>`}
+ <div class="dim" style="font-weight:700">🇬🇧 ${esc(e[0])}${e[4]?" · also: "+esc(e[4]):""}</div>${pronHtml(e[1],true)}</div>
+ ${listenBtn(e[1])}<button type="button" class="chip slowbtn" aria-label="Listen slowly: ${esc(e[1])}" title="Slow" onclick="speak(${jsq(e[1])},0.6,this)">🐢</button><button class="chip" aria-label="Save ${esc(e[1])}" onclick="saveWord(${jsq(e[1])},${jsq(e[0])})">${S.basket.some(w=>w.fr===e[1])?"🧺✓":"🧺"}</button></div>`}
 function openDict(q){dictQ=q||"";robotOpen=true;syncUrl();render();
  setTimeout(()=>{const el=$("#dictIn");if(el&&!dictQ)el.focus()},50)}
 const PHRASES={"i want to kiss you":"Je veux t'embrasser","i love you":"Je t'aime","thank you very much":"Merci beaucoup",
@@ -1232,7 +1331,7 @@ function robotSheet(){if(!robotOpen)return "";
 function sentenceHtml(s){const fr=translateSentence(s);
  if(!fr)return `<p style="font-weight:800">🤖 I can't translate that whole sentence correctly yet, so I won't give you half-English. Try searching one word at a time.</p>${dictHtml(s.split(" ")[0])}`;
  return `<div class="card" style="box-shadow:none;background:var(--surface2)"><b style="font-size:20px">${esc(fr)}</b>
- <div class="dim small">Full French translation</div><div style="display:flex;gap:8px;margin-top:8px">${listenBtn(fr)}
+ <div class="dim small">Full French translation · 🇬🇧 ${esc(s)}</div>${pronHtml(fr,true)}<div style="display:flex;gap:8px;margin-top:8px">${listenBtn(fr)}
  <button class="chip" onclick="saveWord(${jsq(fr)},${jsq(s)})">🧺 Save</button></div></div>`}
 /* ---------- dashboard / premium / terms ---------- */
 function dashboardView(){return `<h1 style="font-size:24px;margin:4px 0">📊 Dashboard · Exams</h1>
