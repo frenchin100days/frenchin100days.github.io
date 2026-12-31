@@ -586,7 +586,7 @@ function normalizeState(){S.privacy=Object.assign({userId:"Public",dob:"Friends"
   S.done=[...new Set(S.done.filter(n=>Number.isInteger(n)&&n>=1&&n<=100))];
   const _bk=new Map();S.basket.forEach(w=>{if(w&&typeof w.fr==="string"&&w.fr.trim()&&!_bk.has(w.fr))_bk.set(w.fr,{fr:w.fr.slice(0,200),en:String(w.en||"").slice(0,200),learned:!!w.learned,known:!!w.known})});S.basket=[..._bk.values()].slice(0,1000);
   Object.keys(S.likes).forEach(k=>{S.likes[k]=!!S.likes[k];if(!S.likes[k])delete S.likes[k]});
-  Object.keys(S.feedSeen).forEach(k=>{if(typeof S.feedSeen[k]!=="number"||!isFinite(S.feedSeen[k]))delete S.feedSeen[k]});
+  Object.keys(S.feedSeen).forEach(k=>{if(typeof S.feedSeen[k]!=="number"||!isFinite(S.feedSeen[k]))delete S.feedSeen[k]});const _fs=Object.entries(S.feedSeen).sort((a,b)=>b[1]-a[1]).slice(0,300);if(_fs.length<Object.keys(S.feedSeen).length)S.feedSeen=Object.fromEntries(_fs);
   S.reports=S.reports.filter(r=>r&&typeof r==="object").slice(-100);
   Object.keys(S.plays).forEach(k=>{if(!k.startsWith(today()))delete S.plays[k]});
   ["liveToken","liveUserId","liveRefresh"].forEach(k=>{if(typeof S[k]!=="string")S[k]="";S[k]=S[k].slice(0,2000)});
@@ -662,11 +662,11 @@ function applyRoute(path){
   chatPerson=who&&!(S.blocked||[]).includes(who)&&S.privacy.messages!=="No one"&&!(S.privacy.messages==="Friends"&&!S.friends.includes(who))?who:null;return true}
  if(seg[0]==="dashboard"||seg[0]==="premium"||seg[0]==="terms"){view=seg[0];return true}
  view="home";return false}
-window.addEventListener("popstate",()=>{applyRoute(location.pathname);menuOpen=false;pageAnim=true;render();
+window.addEventListener("popstate",()=>{applyRoute(location.pathname);menuOpen=false;composerOpen=false;storyDay=null;pageAnim=true;render();
  const m=$("main");if(m)m.scrollTop=0;
  if(window.Android&&Android.setUiState)try{Android.setUiState(!!chatPerson,view)}catch(e){}});
 /* ROUTER END */
-let pageAnim=true;function go(v){view=v;pageAnim=true;menuOpen=false;syncUrl();render();const m=$("main");if(m)m.scrollTop=0;if(window.Android&&Android.setUiState)try{Android.setUiState(!!chatPerson,v)}catch(e){}}
+let pageAnim=true;function go(v){if(v!=="puzzle"&&typeof stopGameTimer==="function")stopGameTimer();view=v;pageAnim=true;menuOpen=false;syncUrl();render();const m=$("main");if(m)m.scrollTop=0;if(window.Android&&Android.setUiState)try{Android.setUiState(!!chatPerson,v)}catch(e){}}
 let guestDay=0,guestExpired=false;function refreshGuest(){guestDay=S.guestStart?Math.max(1,Math.floor((new Date(today())-new Date(S.guestStart))/864e5)+1):0;guestExpired=guestDay>7&&!S.account}refreshGuest();
 const author=()=>S.account?S.account.name:"Guest learner";
 const avatarSrc=()=>esc(safeImg(S.avatar)||"assets/avatar-mascot.webp");
@@ -1011,7 +1011,7 @@ const stories=`<div class="stories" aria-label="Stories">
   <a class="chip" href="https://www.instagram.com/frenchin100days" target="_blank" rel="noopener">📸 Instagram</a>
   <a class="chip" href="https://www.tiktok.com/@frenchin100days" target="_blank" rel="noopener">🎵 TikTok</a></div></section>`}
 function openStory(d){storyDay=d;render()}
-function openComposer(){if(needId("post"))return;composerReturn=view;composerPrivacy=(S.privacy&&S.privacy.postDefault)||"Public";composerOpen=true;render()}
+function openComposer(){if(needId("post"))return;composerReturn=view;if(!composerText&&!composerPhoto)composerPrivacy=(S.privacy&&S.privacy.postDefault)||"Public";composerOpen=true;render()}
 /* ---------- video ---------- */
 function videoView(){return `<h1 style="font-size:24px;margin:4px 0">🎬 Video · Day 1–100</h1>
  <p class="dim" style="font-weight:700">Day 1–30 unlocked · Day 31–100 coming soon.</p>
@@ -1221,12 +1221,12 @@ function norm(s){return String(s||"").toLowerCase().replace(/œ/g,"oe").replace(
 function checkSpeak(){const p=LEVELS[levelIdx][1][speakIdx%LEVELS[levelIdx][1].length];
  const got=($("#speakIn")||{}).value||"";const _pr=$("#practiceResult");if(!_pr)return;if(!got.trim()){_pr.textContent="🎤 Say it or type it first, then check.";return}const ok=norm(got)===norm(p[0]);const key="s:"+p[0];
  const fresh=ok&&!S.scoredPhrases.includes(key);
- _pr.textContent=ok?(fresh?"✅ Bravo ! Perfect French +10 XP":"✅ Bravo ! Already scored — tap Next phrase"):"💪 Try again — listen, then say: "+p[0];
+ _pr.textContent=ok?(fresh?"✅ Bravo ! Perfect French +10 XP":"✅ Bravo ! Already scored — tap Next phrase"):"💪 Try again — listen, then say: "+p[0];if(!ok&&!S.weak.includes(p[0])){S.weak.push(p[0]);S.weak=S.weak.slice(-60);save()}
  if(fresh){S.scoredPhrases.push(key);S.xp+=10;confetti();save()}}
 function checkWrite(){const p=LEVELS[levelIdx][1][writeIdx%LEVELS[levelIdx][1].length];
  const got=($("#writeIn")||{}).value||"";const _pr2=$("#practiceResult");if(!_pr2)return;if(!got.trim()){_pr2.textContent="✍️ Write the French first, then check.";return}const ok=norm(got)===norm(p[0]);const key="w:"+p[0];
  const fresh=ok&&!S.scoredPhrases.includes(key);
- _pr2.textContent=ok?(fresh?"✅ Bravo ! Correct writing +10 XP":"✅ Bravo ! Already scored — tap Next phrase"):"💪 Correct answer: "+p[0];
+ _pr2.textContent=ok?(fresh?"✅ Bravo ! Correct writing +10 XP":"✅ Bravo ! Already scored — tap Next phrase"):"💪 Correct answer: "+p[0];if(!ok&&!S.weak.includes(p[0])){S.weak.push(p[0]);S.weak=S.weak.slice(-60);save()}
  if(fresh){S.scoredPhrases.push(key);S.xp+=10;confetti();save()}}
 function nextPhrase(kind){gatePlay(()=>{if(kind==="speaking")speakIdx++;else writeIdx++;render()},kind)}
 function startMic(){if(window.Android&&Android.startSpeech){try{Android.startSpeech();return}catch(e){}}
@@ -1247,6 +1247,7 @@ function toggleKnown(en,fr){const i=S.knownWords.indexOf(en);
   else S.basket.forEach(b=>{if(b.en===en){b.learned=true;b.known=true}})}
  save();render()}
 function sundayExamOpen(){const p=parisParts();return p.wd==="Sun"&&p.h>=10}
+function parisDateKey(){const p=parisParts();return p.y+"-"+String(p.m).padStart(2,"0")+"-"+String(p.d).padStart(2,"0")}
 function nextSundayDate(){const p=parisParts();const idx=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].indexOf(p.wd);const add=idx<=0?0:7-idx;return new Date(Date.UTC(p.y,p.m-1,p.d+add))}
 function nextSunday(){const d=nextSundayDate();const label=d.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",timeZone:"UTC"});return parisParts().wd==="Sun"?"Today, "+label:label}
 function notifs(){const items=[];
@@ -1512,7 +1513,7 @@ function robotSheet(){if(!robotOpen)return "";
  ${["hello","train station","appointment","merci"].map(w=>`<button class="chip" onclick="dictQ='${w}';render()">${w}</button>`).join("")}
  <button class="chip" onclick="robotOpen=false;go('notifications')">🧺 Word Basket (${S.basket.length})</button></div>
  </div></div>`}
-function sentenceHtml(s){const fr=translateSentence(s);
+function sentenceHtml(s){const _ex=dictSearch(s).rows.filter(e=>dnorm(e[0])===dnorm(s)||dnorm(e[1])===dnorm(s));if(_ex.length)return dictHtml(s);const fr=translateSentence(s);
  if(!fr){const words=s.trim().split(/\s+/).filter(w=>w.length>2&&!/^(the|and|you|please)$/i.test(w));return `<p style="font-weight:800">🤖 I can't translate that whole sentence correctly yet, so I won't give you half-English. Try searching one word at a time.</p>${dictHtml(words[words.length-1]||s.split(" ")[0])}`}
  return `<div class="card" style="box-shadow:none;background:var(--surface2)"><b style="font-size:20px">${esc(fr)}</b>
  <div class="dim small">Full French translation · 🇬🇧 ${esc(s)}</div>${pronHtml(fr,true)}<div style="display:flex;gap:8px;margin-top:8px">${listenBtn(fr)}
@@ -1544,7 +1545,7 @@ function startExam(lv){const pool=DICT.filter(e=>e[3]===lv&&!/\(|\//.test(e[0]+e
  while(qs.length<40&&guard++<900){const kind=kinds[qs.length%kinds.length];
   if(kind==="gender"){const o=rnd(OBJECTS.filter(x=>/^(le|la) /.test(x[0])&&!x[0].includes("/")));const art=o[0].split(" ")[0],noun=o[0].slice(art.length+1);
    const key="g:"+noun;if(used.has(key))continue;used.add(key);
-   qs.push({kind,q:"⚖️ ___ "+noun+" ("+o[1]+")",a:art,fr:o[0],opts:shuffle(["le","la","les","un"])});continue}
+   qs.push({kind,q:"⚖️ ___ "+noun+" ("+o[1]+")",a:art,fr:o[0],opts:shuffle(["le","la"])});continue}
   if(kind==="missing"||kind==="listen"){const p=rnd(phrases);const key=kind+":"+p[0];if(used.has(key))continue;used.add(key);
    if(kind==="listen"){const o=[];shuffle(phrases).forEach(x=>{if(o.length<3&&x[0]!==p[0]&&!o.includes(x[0]))o.push(x[0])});
     qs.push({kind,q:"👂 Listen, then choose what you heard",a:p[0],fr:p[0],opts:shuffle([p[0],...o])})}
@@ -1557,7 +1558,7 @@ function startExam(lv){const pool=DICT.filter(e=>e[3]===lv&&!/\(|\//.test(e[0]+e
   else if(kind==="reverse")qs.push({kind,q:"« "+e[1]+" » means…",a:e[0],fr:e[1],opts:dictOpts(e,0)});
   else{const fake=Math.random()<.5;let shown=e[0];if(fake){const valid=new Set(DICT.filter(x=>x[1]===e[1]).map(x=>x[0]));let g2=0;while(valid.has(shown)&&g2++<60)shown=rnd(src)[0]}
    qs.push({kind,q:"✅ True or False? « "+e[1]+" » = “"+shown+"”",a:String(!fake),fr:e[1],opts:["true","false"]})}}
- exam={lv,qs,i:0,score:0,answered:false,lastGot:"",mistakes:[],skills:{},started:Date.now(),celebrated:false,official:sundayExamOpen()&&lv===(S.cefr||"A1")&&!(S.examHistory||[]).some(x=>x.kind==="sunday"&&x.date===today())};render()}
+ exam={lv,qs,i:0,score:0,answered:false,lastGot:"",mistakes:[],skills:{},started:Date.now(),celebrated:false,official:sundayExamOpen()&&lv===(S.cefr||"A1")&&!(S.examHistory||[]).some(x=>x.kind==="sunday"&&x.date===parisDateKey())};render()}
 function examHtml(){if(exam.i>=exam.qs.length){const pass=exam.score>=Math.ceil(exam.qs.length*.7);
   const mins=Math.max(1,Math.round((Date.now()-exam.started)/60000));
   if(pass&&!exam.celebrated){exam.celebrated=true;confetti()}
@@ -1588,7 +1589,7 @@ function answerExam(o){if(exam.answered)return;exam.answered=true;exam.lastGot=o
  else{exam.mistakes.push({fr:q.fr,a:q.a,got:o});if(q.fr&&!S.weak.includes(q.fr))S.weak.push(q.fr);S.weak=S.weak.slice(-60);save()}
  render()}
 function nextExam(){exam.i++;exam.answered=false;exam.lastGot="";
- if(exam.i>=exam.qs.length&&!exam.recorded){exam.recorded=true;const _pass=exam.score>=Math.ceil(exam.qs.length*.7);S.examHistory=[...(S.examHistory||[]),{lv:exam.lv,score:exam.score,total:exam.qs.length,pass:_pass,kind:exam.official?"sunday":"practice",date:today()}].slice(-20);if(exam.official&&_pass){const _lv=["A1","A2","B1","B2","C1","C2"],_i=_lv.indexOf(S.cefr||"A1");if(_i>=0&&_i<5){S.cefr=_lv[_i+1];exam.levelUp=S.cefr}}save()}render()}
+ if(exam.i>=exam.qs.length&&!exam.recorded){exam.recorded=true;const _pass=exam.score>=Math.ceil(exam.qs.length*.7);S.examHistory=[...(S.examHistory||[]),{lv:exam.lv,score:exam.score,total:exam.qs.length,pass:_pass,kind:exam.official?"sunday":"practice",date:exam.official?parisDateKey():today()}].slice(-20);if(exam.official&&_pass){const _lv=["A1","A2","B1","B2","C1","C2"],_i=_lv.indexOf(S.cefr||"A1");if(_i>=0&&_i<5){S.cefr=_lv[_i+1];exam.levelUp=S.cefr}}save()}render()}
 function downloadCertificate(){if(!exam)return;try{const name=(S.account&&S.account.name)||"Guest learner";
  const html="<!DOCTYPE html><html><head><meta charset='utf-8'><title>French in 100 Days "+exam.lv+" certificate</title></head><body style='font-family:Georgia,serif;text-align:center;padding:60px;color:#0a3d91'><h1>French in 100 Days</h1><p>Zero to Master level French</p><h2>App Certificate — "+exam.lv+"</h2><p>Awarded to</p><h2>"+esc(name)+"</h2><p>Score "+exam.score+"/"+exam.qs.length+" · "+today()+"</p><p style='color:#666'>App certificate only — not an official DELF/DALF diploma.</p></body></html>";
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([html],{type:"text/html"}));a.download="french-in-100-days-"+exam.lv+"-certificate.html";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
@@ -1643,7 +1644,7 @@ function drawerHtml(){if(!menuOpen)return "";
    ${[["small","Small","13px"],["normal","Normal","15px"],["large","Bigger","18px"]].map(f=>`<button type="button" class="chip fontsize-btn" style="font-size:${f[2]};${fontSize()===f[0]?"background:var(--rouge);color:#fff;border-color:var(--rouge)":""}" aria-label="Font size ${f[1]}" aria-pressed="${fontSize()===f[0]}" onclick="setFontSize('${f[0]}')">${f[1]}</button>`).join("")}
   </div>
   <button class="sidebtn" onclick="profileTab='posts';go('profile')"><span class="ic">🔒</span>Privacy — user ID & date of birth</button>
-  <button class="sidebtn" onclick="const b=prompt('Your bio (saved to your profile):',S.bio||'');if(b!==null){S.bio=b.slice(0,300);save();toast('✏️ Bio saved to your profile');render()}"><span class="ic">✏️</span>Bio · ${S.bio?esc(S.bio.slice(0,24)):"add yours"}</button>
+  <button class="sidebtn" onclick="const b=prompt('Your bio (saved to your profile):',S.bio||'');if(b!==null){S.bio=b.trim().replace(/\s+/g,' ').slice(0,300);save();toast('✏️ Bio saved to your profile');render()}"><span class="ic">✏️</span>Bio · ${S.bio?esc(S.bio.slice(0,24)):"add yours"}</button>
   <button class="sidebtn" onclick="setPref('notifDailyWords',!S.prefs.notifDailyWords,!S.prefs.notifDailyWords?'🔔 4 daily words ON':'🔕 4 daily words OFF')"><span class="ic">🔔</span>4 daily words · ${S.prefs.notifDailyWords?"ON":"OFF"}</button>
   <button class="sidebtn" onclick="setPref('notifSundayExam',!S.prefs.notifSundayExam,!S.prefs.notifSundayExam?'🎓 Sunday exam reminder ON':'🎓 Sunday exam reminder OFF')"><span class="ic">🎓</span>Sunday exam reminder · ${S.prefs.notifSundayExam?"ON":"OFF"}</button>
   <button class="sidebtn" onclick="setPref('notifSocial',!S.prefs.notifSocial,!S.prefs.notifSocial?'👥 Friends & chat notifications ON':'👥 Friends & chat notifications OFF')"><span class="ic">👥</span>Friends & chat notifications · ${S.prefs.notifSocial?"ON":"OFF"}</button>
@@ -1715,8 +1716,8 @@ function authHtml(){if(!authOpen&&!guestExpired)return "";
   ${liveDbReady()?`<p class="dim" id="liveUserCount" style="font-weight:800">${liveUserCount==null?"🌍 Live accounts on — saved on every phone":"🌍 "+liveUserCount.toLocaleString()+" learners registered live"}</p>`:""}
  ${!guestExpired?`<button class="btn-blue" style="width:100%;padding:15px" onclick="startGuest()">${guestDay>=5?`Later — guest day ${guestDay}/7`:"Start free as guest (1 week)"}</button>`:""}
  <div class="tabs" style="grid-template-columns:1fr 1fr">
- <button class="${authTab==="create"?"on":""}" onclick="authTab='create';render()">Create account</button>
- <button class="${authTab==="login"?"on":""}" onclick="authTab='login';render()">Sign in</button></div>
+ <button class="${authTab==="create"?"on":""}" onclick="switchAuthTab('create')">Create account</button>
+ <button class="${authTab==="login"?"on":""}" onclick="switchAuthTab('login')">Sign in</button></div>
  <form onsubmit="event.preventDefault();submitAuth()" style="text-align:left">
  ${authTab==="create"?`<input class="field" id="authName" aria-label="Your name" placeholder="Your name" required maxlength="60" autocomplete="name">
  <input class="field" id="authUser" aria-label="Choose a user ID" placeholder="Choose a user ID (e.g. deepak.fr)" required maxlength="30" autocomplete="username">`:""}
@@ -1727,6 +1728,7 @@ function authHtml(){if(!authOpen&&!guestExpired)return "";
  <p class="dim small">Guest progress merges into your ID — score, exams, Word Basket and posts saved anywhere.</p>
  ${!guestExpired&&S.guestStart?`<button style="font-weight:800;color:var(--dim);padding:10px" onclick="authOpen=false;render()">Continue as guest (day ${Math.max(1,guestDay)}/7)</button>`:""}
  </div></div></div>`}
+let authKeep={};function switchAuthTab(tab){const keep=authKeep;[["#authName","name"],["#authUser","user"],["#authEmail","email"]].forEach(([sel,k])=>{const el=$(sel);if(el)keep[k]=el.value});authTab=tab;render();[["#authName","name"],["#authUser","user"],["#authEmail","email"]].forEach(([sel,k])=>{const el=$(sel);if(el&&keep[k])el.value=keep[k]})}
 function startGuest(){if(!S.guestStart)S.guestStart=today();authOpen=false;save();
  toast("Welcome! You start at A1 — Day 1–30 unlocked 🇫🇷");render()}
 function passHashOf(userId,pass){let x=5381;const s=String(userId).toLowerCase()+"|f100|"+String(pass);
@@ -1859,7 +1861,7 @@ function leftSidebar(){return `<aside class="left" aria-label="Website sidebar">
  <span>${esc(author())}<span class="dim small" style="display:block">Zero to Master level French</span></span></button>
  ${LEARN.map(l=>`<button class="sidebtn ${view===l[2]?"on":""}" aria-label="Sidebar: ${l[1]}" onclick="learnGo('${l[2]}')"><span class="ic">${l[0]}</span>${l[1]}</button>`).join("")}
  <div style="margin-top:auto;border-top:1px solid var(--border);padding-top:12px">
- <button class="sidebtn" aria-label="Settings and account" onclick="openGroups=['learning'];menuOpen=true;render()"><span class="ic">⚙️</span>Settings & Account</button>
+ <button class="sidebtn" aria-label="Settings and account" onclick="openGroups=['settings'];menuOpen=true;render()"><span class="ic">⚙️</span>Settings & Account</button>
  <p class="dim small" style="padding:8px;font-weight:700">🇫🇷 French in 100 Days · Learn · Practice · Speak<br>Keyboard: / dictionary · R refresh</p></div></aside>`}
 function rightRail(){return `<aside class="right" aria-label="Notifications and contacts">
  <section class="card"><h2 style="margin-top:0">🔔 Notifications</h2>
