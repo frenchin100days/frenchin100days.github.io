@@ -392,9 +392,9 @@ const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,c=
 const today=()=>new Date().toISOString().slice(0,10);
 let S={consent:"",guestStart:"",guestDismiss:"",account:null,theme:"light",lang:"en",xp:0,done:[],saved:[],posts:[],likes:{},comments:{},friends:["Marie 🇫🇷","Lucas","Sofia"],chat:{},basket:[],notifRead:[],quizAnswered:[],feedSeen:{},plays:{},puzzleWins:0,knownWords:[],premium:false,avatar:"",cover:"",bio:"",details:{livesIn:"",residence:"",job:""},privacy:{userId:"Public",dob:"Friends"},dob:"",reminder:true,prefs:{notifDailyLesson:true,reminderTime:"19:00",notifDailyWords:true,wordTimes:["08:00","12:00","16:00","19:00"],notifSundayExam:true,notifSocial:true,goal:"",dailyMinutes:15,whyFrench:"",speakingConfidence:"",preferredPractice:"",fontSize:"small",timezone:"Europe/Paris"},apiBase:"",apiToken:"",weak:[],cefr:"",streak:1,lastActive:"",dictRequests:[],scoredPhrases:[]};
 try{const raw=(window.Android&&Android.getData&&Android.getData("f100v7"))||localStorage.getItem("f100v7");if(raw)S=Object.assign(S,JSON.parse(raw));}catch(e){}
-S.privacy=Object.assign({userId:"Public",dob:"Friends"},S.privacy||{});S.prefs=Object.assign({notifDailyLesson:true,reminderTime:"19:00",notifDailyWords:true,wordTimes:["08:00","12:00","16:00","19:00"],notifSundayExam:true,notifSocial:true,goal:"",dailyMinutes:15,whyFrench:"",speakingConfidence:"",preferredPractice:"",fontSize:"small",timezone:"Europe/Paris"},S.prefs||{});if(typeof S.bio!=="string")S.bio="";S.details=Object.assign({livesIn:"",residence:"",job:""},S.details||{});if(!["small","normal","large"].includes(S.prefs.fontSize))S.prefs.fontSize="small";if(!S.prefs.fontSizeChosen&&S.prefs.fontSize==="normal")S.prefs.fontSize="small";
-["done","saved","posts","friends","basket","notifRead","quizAnswered","weak","dictRequests","scoredPhrases","knownWords"].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});
-["likes","comments","chat","feedSeen","plays"].forEach(k=>{if(!S[k]||typeof S[k]!=="object")S[k]={}});
+S.privacy=Object.assign({userId:"Public",dob:"Friends",postDefault:"Public",messages:"Friends"},S.privacy||{});if(!["Public","Friends","Only me"].includes(S.privacy.postDefault))S.privacy.postDefault="Public";if(!["Everyone","Friends","No one"].includes(S.privacy.messages))S.privacy.messages="Friends";S.prefs=Object.assign({notifDailyLesson:true,reminderTime:"19:00",notifDailyWords:true,wordTimes:["08:00","12:00","16:00","19:00"],notifSundayExam:true,notifSocial:true,goal:"",dailyMinutes:15,whyFrench:"",speakingConfidence:"",preferredPractice:"",fontSize:"small",timezone:"Europe/Paris"},S.prefs||{});if(typeof S.bio!=="string")S.bio="";S.details=Object.assign({livesIn:"",residence:"",job:""},S.details||{});if(!["small","normal","large"].includes(S.prefs.fontSize))S.prefs.fontSize="small";if(!S.prefs.fontSizeChosen&&S.prefs.fontSize==="normal")S.prefs.fontSize="small";
+["done","saved","posts","friends","basket","notifRead","quizAnswered","weak","dictRequests","scoredPhrases","knownWords","blocked","reports"].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});
+["likes","comments","chat","feedSeen","plays","muted"].forEach(k=>{if(!S[k]||typeof S[k]!=="object")S[k]={}});
 (function(){const td=today();if(S.lastActive!==td){const y=new Date(Date.now()-864e5).toISOString().slice(0,10);
  S.streak=S.lastActive===y?(S.streak||0)+1:1;S.lastActive=td;setTimeout(save,0)}})();
 /* Personalized profile: each account keeps its OWN avatar/cover/bio/language/
@@ -686,9 +686,11 @@ function relativeTime(ts){if(!ts)return "Today";const d=Date.now()-ts;
  if(days<7)return days+"d";
  return new Date(ts).toLocaleDateString("en-GB",{day:"numeric",month:"long",year:new Date(ts).getFullYear()!==new Date().getFullYear()?"numeric":undefined})+" at "+time}
 function privacyIcon(v){return v==="Friends"?"👥 Friends":v==="Only me"?"🔒 Only me":"🌍 Public"}
+function rankedPosts(){const now=Date.now();return [...S.posts].sort((a,b)=>{const score=x=>{const ageH=Math.max(0,(now-(postTs(x)||now))/36e5);return (S.likes[x.id]?18:0)+((S.comments[x.id]||[]).length*12)+(x.photo?6:0)+(x.privacy==="Only me"?-25:x.privacy==="Friends"?4:8)+Math.max(0,48-ageH)};return score(b)-score(a)||(postTs(b)||0)-(postTs(a)||0)})}
 function postCard(p){const liked=S.likes[p.id];const cs=S.comments[p.id]||[];const ts=postTs(p);
  return `<article class="card"><div style="display:flex;gap:10px;align-items:center"><img class="avatar" src="${esc(p.avatar||avatarSrc())}" alt="">
  <div style="flex:1"><b>${esc(p.author)}</b><div class="dim small" title="${ts?esc(new Date(ts).toLocaleString("en-GB")):""}">${esc(relativeTime(ts))} · ${privacyIcon(p.privacy)}</div></div>
+ <button class="iconbtn" aria-label="Change who can see this post" title="Who can see this post" onclick="changePostPrivacy('${p.id}')">${privacyIcon(p.privacy)}</button>
  <button class="iconbtn" aria-label="Edit post" title="Edit post" onclick="editPost('${p.id}')">✏️</button>
  <button class="iconbtn" aria-label="Delete post" title="Delete post" onclick="deletePost('${p.id}')">🗑️</button></div>
  ${p.text?`<p style="font-weight:700">${esc(p.text)}</p>`:""}${p.photo?`<img src="${esc(p.photo)}" alt="Post photo" style="width:100%;max-height:520px;object-fit:cover;border-radius:18px">`:""}
@@ -698,6 +700,7 @@ function postCard(p){const liked=S.likes[p.id];const cs=S.comments[p.id]||[];con
  <button class="chip" aria-label="Share post" onclick="sharePost(${jsq((p.text||"My French moment").slice(0,60))})">↗ Share</button></div>
  ${cs.map(c=>`<p class="small" style="background:var(--surface2);border-radius:12px;padding:8px 12px"><b>${esc(c.by)}</b> ${esc(c.text)}${c.ts?` <span class="dim">· ${esc(relativeTime(c.ts))}</span>`:""}</p>`).join("")}
  </article>`}
+function changePostPrivacy(id){const p=S.posts.find(x=>x.id===id);if(!p)return;const order=["Public","Friends","Only me"];const next=order[(order.indexOf(p.privacy||"Public")+1)%3];if(!confirm("Who can see this post? Change to: "+next))return;p.privacy=next;save();render();toast("🔒 Post audience: "+next)}
 function editPost(id){const p=S.posts.find(x=>x.id===id);if(!p)return;
  const t=prompt("Edit your post:",p.text||"");if(t===null)return;p.text=t.trim();p.edited=Date.now();save();render();toast("✏️ Post updated")}
 function deletePost(id){if(!confirm("Delete this post?"))return;
@@ -734,7 +737,7 @@ const stories=`<div class="stories" aria-label="Stories">
   <span style="font-size:30px">⏰</span><div style="flex:1"><b>Daily French reminder · 19:00</b>
   <div class="dim small">One small lesson every evening keeps your streak alive 🔥 ${S.streak} day(s) · ⭐ ${S.xp} XP</div></div>
   <button class="chip" aria-pressed="${S.reminder}" onclick="S.reminder=!S.reminder;save();toast(S.reminder?'⏰ Reminder ON for 19:00':'⏰ Reminder OFF');render()">${S.reminder?"ON":"OFF"}</button></section>
- ${S.posts.map(postCard).join("")}
+ ${rankedPosts().map(postCard).join("")}
  ${feedStream()}
  
  <section class="card" aria-label="Follow us"><h2 style="margin-top:0">Follow French in 100 Days</h2>
@@ -743,7 +746,7 @@ const stories=`<div class="stories" aria-label="Stories">
   <a class="chip" href="https://www.instagram.com/frenchin100days" target="_blank" rel="noopener">📸 Instagram</a>
   <a class="chip" href="https://www.tiktok.com/@frenchin100days" target="_blank" rel="noopener">🎵 TikTok</a></div></section>`}
 function openStory(d){storyDay=d;render()}
-function openComposer(){if(needId("post"))return;composerReturn=view;composerOpen=true;render()}
+function openComposer(){if(needId("post"))return;composerReturn=view;composerPrivacy=(S.privacy&&S.privacy.postDefault)||"Public";composerOpen=true;render()}
 /* ---------- video ---------- */
 function videoView(){return `<h1 style="font-size:24px;margin:4px 0">🎬 Video · Day 1–100</h1>
  <p class="dim" style="font-weight:700">Day 1–30 unlocked · Day 31–100 coming soon.</p>
@@ -1063,7 +1066,9 @@ function profileView(){const myPosts=S.posts;
  friends:`<section class="card"><h2 style="margin-top:0">👥 Friends (${S.friends.length})</h2>
   ${S.friends.map(f=>`<div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--border)">
    <img class="avatar" src="assets/avatar-mascot.webp" alt=""><b style="flex:1">${esc(f)}</b>
-   <button class="chip" onclick="openChat(${jsq(f)})">💬 Chat</button></div>`).join("")}
+    <button class="chip" onclick="openChat(${jsq(f)})">💬 Chat</button>
+    <button class="chip" aria-label="Remove ${esc(f)} from friends" onclick="removeFriend(${jsq(f)})">Remove</button>
+    <button class="chip" aria-label="Block ${esc(f)}" onclick="blockFriend(${jsq(f)})">🚫</button></div>`).join("")}
   <div style="display:flex;gap:8px;margin-top:12px"><input class="field" id="friendIn" aria-label="Friend name or user ID" placeholder="Friend name or @user ID" style="margin:0">
   <button class="btn" onclick="addFriend()">Add friend</button></div></section>`}[profileTab];
  return `<section class="card" style="padding:0;overflow:hidden">
@@ -1082,12 +1087,16 @@ function profileView(){const myPosts=S.posts;
   </div></section>
  ${aboutHtml()}
  <section class="card" aria-label="Privacy"><h2 style="margin-top:0">🔒 Privacy</h2>
-  ${[["userId","User ID visibility"],["dob","Date of birth visibility"]].map(r=>`
+  ${[["userId","User ID visibility"],["dob","Date of birth visibility"],["postDefault","Default post audience"]].map(r=>`
   <label style="display:flex;justify-content:space-between;align-items:center;font-weight:800;padding:8px 0">${r[1]}
   <select class="field" style="width:auto;margin:0" aria-label="${r[1]}" onchange="S.privacy.${r[0]}=this.value;save();toast('🔒 ${r[1]}: '+this.value)">
   ${["Public","Friends","Only me"].map(o=>`<option ${S.privacy[r[0]]===o?"selected":""}>${o}</option>`).join("")}</select></label>`).join("")}
   <label style="display:block;font-weight:800">Date of birth<input type="date" class="field" value="${esc(S.dob)}" onchange="S.dob=this.value;save();toast('🎂 Date of birth saved ('+S.privacy.dob+')')"></label>
-  <p class="dim small">Shown to: user ID → ${esc(S.privacy.userId)} · date of birth → ${esc(S.privacy.dob)}.</p></section>
+  <label style="display:flex;justify-content:space-between;align-items:center;font-weight:800;padding:8px 0">Who can message me
+  <select class="field" style="width:auto;margin:0" aria-label="Who can message me" onchange="S.privacy.messages=this.value;save();toast('🔒 Messages: '+this.value)">
+  ${["Everyone","Friends","No one"].map(o=>`<option ${S.privacy.messages===o?"selected":""}>${o}</option>`).join("")}</select></label>
+  <p class="dim small">Shown to: user ID → ${esc(S.privacy.userId)} · date of birth → ${esc(S.privacy.dob)} · new posts → ${esc(S.privacy.postDefault)} · messages from → ${esc(S.privacy.messages)}.</p>
+  ${(S.blocked||[]).length?`<h3>🚫 Blocked (${S.blocked.length})</h3>${S.blocked.map(f=>`<div style="display:flex;gap:10px;align-items:center;padding:6px 0"><b style="flex:1">${esc(f)}</b><button class="chip" onclick="unblockFriend(${jsq(f)})">Unblock</button></div>`).join("")}`:""}</section>
  <div class="tabs" role="tablist" aria-label="Profile tabs">
  ${[["posts","📝 Posts"],["videos","🎬 Videos"],["photos","🖼️ Photos"],["friends","👥 Friends"]].map(t=>
  `<button role="tab" aria-selected="${profileTab===t[0]}" class="${profileTab===t[0]?"on":""}" onclick="profileTab='${t[0]}';syncUrl();render()">${t[1]}</button>`).join("")}</div>
@@ -1107,26 +1116,50 @@ function changeCover(){const c=prompt("Cover: type paris, beach (nature) or cafe
  if(c===null){pickImage(d=>{S.cover=d;save();render()});return}
  S.cover={"paris":"assets/scene-paris.webp","beach":"assets/scene-nature.webp","nature":"assets/scene-nature.webp","cafe":"assets/scene-boulangerie.webp"}[c.trim().toLowerCase()]||"assets/scene-paris.webp";
  save();render()}
-function addFriend(){const v=($("#friendIn")||{}).value.trim();if(!v)return;
- if(!S.friends.includes(v))S.friends.push(v);save();toast("👥 "+v+" added to your friends");render()}
-function openChat(f){chatPerson=f;go("messages")}
+function addFriend(){const v=(($("#friendIn")||{}).value||"").trim().replace(/\s+/g," ").slice(0,40);
+ if(v.length<2){toast("👥 Write a friend name or @user ID first.");return}
+ if(S.account&&(v.toLowerCase()===String(S.account.userId).toLowerCase()||v.toLowerCase()==="@"+String(S.account.userId).toLowerCase())){toast("👥 That is you — add a learning friend instead.");return}
+ if((S.blocked||[]).some(f=>f.toLowerCase()===v.toLowerCase())){toast("🚫 "+v+" is blocked. Unblock in Profile → Privacy first.");return}
+ if(S.friends.some(f=>f.toLowerCase()===v.toLowerCase())){toast("👥 "+v+" is already your friend.");return}
+ S.friends.push(v);save();toast("👥 "+v+" added to your friends");render()}
+function removeFriend(f){if(!confirm("Remove "+f+" from your friends? Your chat stays on this device."))return;
+ S.friends=S.friends.filter(x=>x!==f);save();render();toast("👥 "+f+" removed from friends")}
+function blockFriend(f){if(!confirm("Block "+f+"? They are removed from friends and chats."))return;
+ S.blocked=S.blocked||[];if(!S.blocked.includes(f))S.blocked.push(f);
+ S.friends=S.friends.filter(x=>x!==f);if(chatPerson===f)chatPerson=null;save();render();toast("🚫 "+f+" blocked — manage in Profile → Privacy")}
+function unblockFriend(f){S.blocked=(S.blocked||[]).filter(x=>x!==f);save();render();toast("✅ "+f+" unblocked")}
+function reportPerson(f){S.reports=S.reports||[];S.reports.push({who:f,ts:Date.now(),kind:"chat"});
+ save();toast("🛡️ Report saved for moderation review. You can also block "+f+".");render()}
+function toggleMute(f){S.muted=S.muted||{};S.muted[f]=!S.muted[f];save();render();
+ toast(S.muted[f]?"🔕 Notifications muted for "+f:"🔔 Notifications on for "+f)}
+function deleteChat(f){if(!confirm("Delete this chat on this device?"))return;
+ delete S.chat[f];save();render();toast("🗑️ Chat deleted on this device")}
+function openChat(f){if((S.blocked||[]).includes(f)){toast("🚫 "+f+" is blocked. Unblock in Profile → Privacy.");return}if(S.privacy&&S.privacy.messages==="No one"){toast("🔒 Your privacy setting is: messages from No one. Change it in Profile → Privacy.");return}if(S.privacy&&S.privacy.messages==="Friends"&&!S.friends.includes(f)){toast("🔒 Only friends can message you. Add "+f+" as a friend first.");return}chatPerson=f;go("messages")}
 function messagesView(){if(chatPerson){const msgs=S.chat[chatPerson]||[{by:chatPerson,text:"Bonjour ! On pratique le français ensemble ? 🇫🇷"}];
   return `<button class="chip" onclick="chatPerson=null;syncUrl();render()">← All chats</button>
   <section class="card" style="margin-top:12px"><h2 style="margin:0">💬 ${esc(chatPerson)}</h2>
-  <p class="small" style="background:var(--surface2);border-radius:12px;padding:10px 12px;font-weight:800">🔒 Messages are end-to-end encrypted by design — only you and ${esc(chatPerson)} can read this chat.</p>
-  <div id="chatBox">${msgs.map(m=>`<p style="max-width:82%;${m.by==="me"?"margin-left:auto;background:var(--rouge);color:#fff":"background:var(--surface2)"};border-radius:18px;padding:10px 14px;font-weight:700">${esc(m.text)}</p>`).join("")}</div>
+  <p class="small" style="background:var(--surface2);border-radius:12px;padding:10px 12px;font-weight:800">🔒 Prototype chat saved on this device. Real end-to-end encrypted friend messaging starts with hosted accounts — never share passwords or codes in chat.</p>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
+   <button class="chip" onclick="toggleMute(${jsq(chatPerson)})">${(S.muted||{})[chatPerson]?"🔕 Muted":"🔔 Mute"}</button>
+   <button class="chip" onclick="reportPerson(${jsq(chatPerson)})">🛡️ Report</button>
+   <button class="chip" onclick="blockFriend(${jsq(chatPerson)})">🚫 Block</button>
+   <button class="chip" onclick="deleteChat(${jsq(chatPerson)})">🗑️ Delete chat</button></div>
+   <div id="chatBox">${msgs.map(m=>`<p style="max-width:82%;${m.by==="me"?"margin-left:auto;background:var(--rouge);color:#fff":"background:var(--surface2)"};border-radius:18px;padding:10px 14px;font-weight:700">${esc(m.text)}${m.ts?`<span class="small" style="display:block;opacity:.75;font-weight:700">${esc(relativeTime(m.ts))}${m.by==="me"?" · ✓ sent":""}</span>`:""}</p>`).join("")}</div>
   <form style="display:flex;gap:8px" onsubmit="event.preventDefault();sendChat()">
-  <input class="field" id="chatIn" aria-label="Message ${esc(chatPerson)}" placeholder="Écris en français…" style="margin:0">
+  <input class="field" id="chatIn" aria-label="Message ${esc(chatPerson)}" placeholder="Écris en français…" maxlength="1000" style="margin:0">
   <button class="btn" type="submit">Send</button></form></section>`}
  return `<h1 style="font-size:24px;margin:4px 0">💬 Messenger</h1>
- <p class="dim" style="font-weight:700">🔒 Friend chats are end-to-end encrypted by design.</p>
+ <p class="dim" style="font-weight:700">🔒 Prototype chats stay on this device. Real encrypted messaging starts with hosted accounts.</p>
  <section class="card" style="padding:8px">${S.friends.map(f=>`<button class="vrow" onclick="openChat(${jsq(f)})">
  <img class="avatar" src="assets/avatar-mascot.webp" alt=""><span style="flex:1"><b>${esc(f)}</b>
- <span class="dim small" style="display:block">${esc((S.chat[f]||[]).slice(-1)[0]?.text||"Bonjour ! On pratique le français ?")}</span></span>›</button>`).join("")}</section>
+ <span class="dim small" style="display:block">${(S.muted||{})[f]?"🔕 ":""}${esc((S.chat[f]||[]).slice(-1)[0]?.text||"Bonjour ! On pratique le français ?")}</span></span>›</button>`).join("")}</section>
  <button class="btn-soft" onclick="profileTab='friends';go('profile')">👥 Add friends</button>`}
-function sendChat(){const v=($("#chatIn")||{}).value.trim();if(!v)return;
- (S.chat[chatPerson]=S.chat[chatPerson]||[]).push({by:"me",text:v});save();render();
- setTimeout(()=>{(S.chat[chatPerson]=S.chat[chatPerson]||[]).push({by:chatPerson,text:"Très bien ! Continue comme ça 🇫🇷"});save();if(view==="messages")render()},900)}
+function sendChat(){const v=(($("#chatIn")||{}).value||"").trim().slice(0,1000);if(!v||!chatPerson)return;
+ if((S.blocked||[]).includes(chatPerson)){toast("🚫 This person is blocked.");return}
+ const who=chatPerson;(S.chat[who]=S.chat[who]||[]).push({by:"me",text:v,ts:Date.now()});save();render();
+ setTimeout(()=>{if((S.blocked||[]).includes(who))return;
+  (S.chat[who]=S.chat[who]||[]).push({by:who,text:"Très bien ! Continue comme ça 🇫🇷",ts:Date.now()});save();
+  if(view==="messages"&&chatPerson===who)render()},900)}
 /* ---------- dictionary + robot ---------- */
 const dnorm=s=>String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/^(le|la|les|l')\s*/,"").trim();
 function dictSearch(q){q=(q||"").trim().toLowerCase();if(!q)return{slang:[],rows:[],suggest:[]};
@@ -1272,7 +1305,7 @@ function premiumView(){return `<h1 style="font-size:24px;margin:4px 0">👑 Prem
 function termsView(){return `<button class="chip" onclick="go(termsReturn==='consent'?'home':'profile')">← Back</button>
  <section class="card" style="margin-top:12px"><h1>📖 Terms & Conditions, Privacy & Community Rules</h1>
  <p class="dim small">Version 2026-12-29-v1</p>
- ${["You are responsible for what you post.","No illegal, hate, sexual, minor-unsafe, spam or copyright posts — they are removed.","Posts can be reported; accounts can be restricted or banned by moderation.","Permissions (camera, microphone, photos, location, notifications) are asked only when you tap that feature. You may deny any of them.","Your progress, Word Basket and posts are saved on your device and, with an ID, to your account. Friend chats are end-to-end encrypted by design.","Videos are free for everyone. Premium removes ads and practice limits; it never locks videos."].map(r=>`<div class="rule">${esc(r)}</div>`).join("")}
+ ${["You are responsible for what you post.","No illegal, hate, sexual, minor-unsafe, spam or copyright posts — they are removed.","Posts can be reported; accounts can be restricted or banned by moderation.","Permissions (camera, microphone, photos, location, notifications) are asked only when you tap that feature. You may deny any of them.","Your progress, Word Basket and posts are saved on your device and, with an ID, to your account. Friend chat in this prototype stays on your device; real end-to-end encrypted messaging starts with hosted accounts. Never share passwords or codes in chat.","Videos are free for everyone. Premium removes ads and practice limits; it never locks videos."].map(r=>`<div class="rule">${esc(r)}</div>`).join("")}
  </section>`}
 /* ---------- sidebar drawer (grouped; Settings & Account closed;
    no duplicate Profile / Notifications / Settings rows) ---------- */
@@ -1307,19 +1340,19 @@ function drawerHtml(){if(!menuOpen)return "";
   </div>
   <button class="sidebtn" onclick="profileTab='posts';go('profile')"><span class="ic">🔒</span>Privacy — user ID & date of birth</button>
   <button class="sidebtn" onclick="const b=prompt('Your bio (saved to your profile):',S.bio||'');if(b!==null){S.bio=b.slice(0,300);save();toast('✏️ Bio saved to your profile');render()}"><span class="ic">✏️</span>Bio · ${S.bio?esc(S.bio.slice(0,24)):"add yours"}</button>
-  <button class="sidebtn" onclick="setPref('notifDailyWords',!S.prefs.notifDailyWords,S.prefs.notifDailyWords?'🔔 4 daily words ON':'🔕 4 daily words OFF')"><span class="ic">🔔</span>4 daily words · ${S.prefs.notifDailyWords?"ON":"OFF"}</button>
-  <button class="sidebtn" onclick="setPref('notifSundayExam',!S.prefs.notifSundayExam,S.prefs.notifSundayExam?'🎓 Sunday exam reminder ON':'🎓 Sunday exam reminder OFF')"><span class="ic">🎓</span>Sunday exam reminder · ${S.prefs.notifSundayExam?"ON":"OFF"}</button>
-  <button class="sidebtn" onclick="setPref('notifSocial',!S.prefs.notifSocial,S.prefs.notifSocial?'👥 Friends & chat notifications ON':'👥 Friends & chat notifications OFF')"><span class="ic">👥</span>Friends & chat notifications · ${S.prefs.notifSocial?"ON":"OFF"}</button>
+  <button class="sidebtn" onclick="setPref('notifDailyWords',!S.prefs.notifDailyWords,!S.prefs.notifDailyWords?'🔔 4 daily words ON':'🔕 4 daily words OFF')"><span class="ic">🔔</span>4 daily words · ${S.prefs.notifDailyWords?"ON":"OFF"}</button>
+  <button class="sidebtn" onclick="setPref('notifSundayExam',!S.prefs.notifSundayExam,!S.prefs.notifSundayExam?'🎓 Sunday exam reminder ON':'🎓 Sunday exam reminder OFF')"><span class="ic">🎓</span>Sunday exam reminder · ${S.prefs.notifSundayExam?"ON":"OFF"}</button>
+  <button class="sidebtn" onclick="setPref('notifSocial',!S.prefs.notifSocial,!S.prefs.notifSocial?'👥 Friends & chat notifications ON':'👥 Friends & chat notifications OFF')"><span class="ic">👥</span>Friends & chat notifications · ${S.prefs.notifSocial?"ON":"OFF"}</button>
   <button class="sidebtn" onclick="toast('🔐 Permissions are asked only when you tap camera, microphone, photos or notifications. You may deny any of them.')"><span class="ic">🔐</span>Permissions</button>
   <label class="sidebtn"><span class="ic">🌐</span>Language
    <select aria-label="App language" style="margin-left:auto;border:0;background:transparent;font-weight:800" onchange="S.lang=this.value;save();toast('🌐 Language saved')">
-   ${["en","fr","ne","hi","es","ar"].map(l=>`<option ${S.lang===l?"selected":""}>${l}</option>`).join("")}</select></label>
+   ${[["en","English"],["fr","Français"],["ne","नेपाली"],["hi","हिन्दी"],["pt","Português"],["es","Español"]].map(l=>`<option value="${l[0]}" ${S.lang===l[0]?"selected":""}>${l[1]}</option>`).join("")}</select></label>
   ${S.account?`<button class="sidebtn" onclick="toast('🪪 Signed in as @${esc(S.account.userId)}')"><span class="ic">🪪</span>Account · @${esc(S.account.userId)}</button>
   <button class="sidebtn" onclick="save();S.account=null;switchProfile('guest');S.account=null;save();menuOpen=false;toast('Signed out — your profile preferences stay saved');render()"><span class="ic">🚪</span>Sign out</button>`
   :`<button class="sidebtn" onclick="menuOpen=false;authOpen=true;render()"><span class="ic">🪪</span>Create ID / Sign in</button>`}
   <button class="sidebtn" onclick="exportBackup()"><span class="ic">💾</span>Export backup code</button>
   <button class="sidebtn" onclick="importBackup()"><span class="ic">📥</span>Import backup code</button>
-  <button class="sidebtn" onclick="toast('🧹 Cache cleared — progress, basket and posts kept')"><span class="ic">🧹</span>Clear cache (keeps progress)</button>
+  <button class="sidebtn" onclick="clearCache()"><span class="ic">🧹</span>Clear cache (keeps progress)</button>
   <button class="sidebtn" onclick="termsReturn='app';go('terms')"><span class="ic">📖</span>Terms, Privacy & Community Rules</button>
   <p class="dim small" style="font-weight:700;padding:8px">✅ Consent agreed ${esc(S.consent)} · version 2026-12-29-v1</p>
   <button class="sidebtn" onclick="S.consent='';save();menuOpen=false;render()"><span class="ic">↩️</span>Withdraw consent</button>
@@ -1329,11 +1362,15 @@ function drawerHtml(){if(!menuOpen)return "";
  </aside></div>`}
 function toggleGroup(g){openGroups=openGroups.includes(g)?openGroups.filter(x=>x!==g):[...openGroups,g];render()}
 function setTheme(t){S.theme=t;document.documentElement.dataset.theme=t;save();render()}
-function exportBackup(){const code=btoa(unescape(encodeURIComponent(JSON.stringify(S))));
- prompt("Copy your backup code (keep it safe):",code)}
+async function clearCache(){let n=0;try{if(window.caches){const ks=await caches.keys();for(const k of ks){if(await caches.delete(k))n++}}}catch(e){}try{sessionStorage.removeItem("f100-splash-seen")}catch(e){}toast("🧹 Cache cleared ("+n+" store"+(n===1?"":"s")+ ") — progress, basket and posts kept");render()}
+function exportBackup(){const safe=Object.assign({},S);delete safe.apiToken;delete safe.apiBase;const code=btoa(unescape(encodeURIComponent(JSON.stringify(safe))));
+ prompt("Copy your backup code (keep it private — it holds your progress, posts and chats; your sign-in token is NOT included):",code)}
 function importBackup(){const code=prompt("Paste your backup code:");if(!code)return;
  try{const data=JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
-  if(typeof data!=="object"||!("xp" in data))throw 0;S=Object.assign(S,data);save();
+   if(!data||typeof data!=="object"||Array.isArray(data)||!("xp" in data))throw 0;
+   delete data.apiToken;delete data.apiBase;S=Object.assign(S,data);
+   ["blocked","reports"].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});
+   if(!S.muted||typeof S.muted!=="object")S.muted={};save();
   document.documentElement.dataset.theme=S.theme;normalizePrefs();toast("✅ Backup imported — progress restored");render()}
  catch(e){toast("⚠️ That backup code is not valid — your progress was kept.")}}
 /* ---------- overlays: consent / auth / composer / ad / story ---------- */
@@ -1397,7 +1434,7 @@ function composerHtml(){if(!composerOpen)return "";
  <div style="display:flex;gap:10px;align-items:center;margin:12px 0"><img class="avatar" src="${avatarSrc()}" alt=""><b>${esc(author())}</b>
  <select aria-label="Who can see this post" onchange="composerPrivacy=this.value" style="font-weight:800;border-radius:999px;padding:6px 10px">
   ${["Public","Friends","Only me"].map(v=>`<option ${composerPrivacy===v?"selected":""}>${v}</option>`).join("")}</select></div>
- <textarea class="field" id="postText" aria-label="Share your French moment" placeholder="Share your French moment..." rows="4" oninput="composerText=this.value">${esc(composerText)}</textarea>
+ <textarea class="field" id="postText" aria-label="Share your French moment" placeholder="Share your French moment..." rows="4" maxlength="2000" oninput="composerText=this.value">${esc(composerText)}</textarea>
  ${composerPhoto?`<div style="position:relative"><img src="${composerPhoto}" alt="Photo to post" style="width:100%;max-height:380px;object-fit:cover;border-radius:18px">
   <button class="chip" style="position:absolute;right:10px;top:10px;background:rgba(0,0,0,.65);color:#fff" onclick="composerPhoto='';render()">✕ Remove photo</button></div>`:""}
  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
@@ -1405,11 +1442,11 @@ function composerHtml(){if(!composerOpen)return "";
  <button class="chip" onclick="go('video');composerOpen=false;render()">🎬 Video lesson</button>
  <button class="btn" style="margin-left:auto" onclick="submitPost()">Post</button></div>
  <p class="dim small">Photo only is fine too. Be kind — community rules apply. No spam or copyright posts.</p></div></div>`}
-function submitPost(){const t=(($("#postText")||{}).value||composerText||"").trim();
+let postingNow=false;function submitPost(){if(postingNow)return;const t=(($("#postText")||{}).value||composerText||"").trim().slice(0,2000);
  if(!t&&!composerPhoto){toast("Write something or add a photo first.");return}
- const now=Date.now();
+ postingNow=true;const now=Date.now();
  S.posts.unshift({id:"p"+now,ts:now,author:author(),avatar:avatarSrc(),text:t,photo:composerPhoto,privacy:composerPrivacy});
- composerOpen=false;composerPhoto="";composerText="";S.xp+=5;save();
+ composerOpen=false;composerPhoto="";composerText="";postingNow=false;S.xp+=5;save();
  go(composerReturn==="profile"?"profile":"home");toast("✅ Posted! +5 XP")}
 function adHtml(){if(!adCb)return "";
  return `<div class="overlay" role="dialog" aria-label="Advertisement"><div class="sheet" style="text-align:center">
