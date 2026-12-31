@@ -280,6 +280,13 @@ html[data-font-size="large"]{--font-scale:1.18}
 html,body{overflow:hidden}
 #app{position:fixed;top:0;left:0;width:calc(100vw/var(--font-scale));height:calc(100vh/var(--font-scale));height:calc(100dvh/var(--font-scale));transform:scale(var(--font-scale));transform-origin:0 0;overflow:hidden;background:var(--bg)}
 .shell{height:100%}
+/* Newsfeed scroll fix (31 Dec): main had margin:auto in the row flex
+   .body, so it sized to full content height (clientHeight==scrollHeight)
+   and #app overflow:hidden clipped it — nothing could scroll on mobile
+   or desktop. Pin main (and side rails) to the .body height so
+   overflow-y:auto really scrolls; keep horizontal auto margins only. */
+main{min-height:0;height:100%;margin-top:0;margin-bottom:0;touch-action:pan-y;overscroll-behavior:contain}
+aside.left,aside.right{min-height:0;height:100%}
 .bottomnav{width:100%}
 .robotpill{right:14px;bottom:calc(76px + env(safe-area-inset-bottom))}
 @media(min-width:1024px){.robotpill{bottom:28px!important}}
