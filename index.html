@@ -410,9 +410,11 @@ const DICT=[["hello", "bonjour", "phrase", "A1"], ["they are", "ils sont / elles
 const PUBLISHED=Object.keys(VIDEOS).map(Number).sort((a,b)=>a-b);
 const jsq=s=>"'"+String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;')+"'";
 const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const safeImg=u=>{u=String(u||"");return /^(data:image\/(png|jpe?g|webp|gif);|https:\/\/|assets\/)/.test(u)?u:""};
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};const dayBefore=()=>{const d=new Date();d.setDate(d.getDate()-1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 function defaultState(){return {consent:"",guestStart:"",guestDismiss:"",account:null,theme:"light",lang:"en",xp:0,done:[],saved:[],posts:[],likes:{},comments:{},friends:["Marie 🇫🇷","Lucas","Sofia"],chat:{},basket:[],notifRead:[],quizAnswered:[],feedSeen:{},plays:{},puzzleWins:0,knownWords:[],basketXp:[],premium:false,premiumUntil:"",premiumPlan:"",trialUsed:false,examHistory:[],avatar:"",cover:"",bio:"",details:{livesIn:"",residence:"",job:""},privacy:{userId:"Public",dob:"Friends"},dob:"",reminder:true,prefs:{notifDailyLesson:true,reminderTime:"19:00",notifDailyWords:true,wordTimes:["08:00","12:00","16:00","19:00"],notifSundayExam:true,notifSocial:true,goal:"",dailyMinutes:15,whyFrench:"",speakingConfidence:"",preferredPractice:"",fontSize:"small",timezone:"Europe/Paris"},apiBase:"",apiToken:"",weak:[],cefr:"",streak:1,lastActive:"",dictRequests:[],scoredPhrases:[],passHash:""}}let S=defaultState();
 try{const raw=(window.Android&&Android.getData&&Android.getData("f100v7"))||localStorage.getItem("f100v7");if(raw)S=Object.assign(S,JSON.parse(raw));}catch(e){}
+try{normalizeState()}catch(e){}
 S.privacy=Object.assign({userId:"Public",dob:"Friends",postDefault:"Public",messages:"Friends"},S.privacy||{});if(!["Public","Friends","Only me"].includes(S.privacy.postDefault))S.privacy.postDefault="Public";if(!["Everyone","Friends","No one"].includes(S.privacy.messages))S.privacy.messages="Friends";S.prefs=Object.assign({notifDailyLesson:true,reminderTime:"19:00",notifDailyWords:true,wordTimes:["08:00","12:00","16:00","19:00"],notifSundayExam:true,notifSocial:true,goal:"",dailyMinutes:15,whyFrench:"",speakingConfidence:"",preferredPractice:"",fontSize:"small",timezone:"Europe/Paris"},S.prefs||{});if(typeof S.bio!=="string")S.bio="";S.details=Object.assign({livesIn:"",residence:"",job:""},S.details||{});if(!["small","normal","large"].includes(S.prefs.fontSize))S.prefs.fontSize="small";if(!S.prefs.fontSizeChosen&&S.prefs.fontSize==="normal")S.prefs.fontSize="small";
 ["done","saved","posts","friends","basket","notifRead","quizAnswered","weak","dictRequests","scoredPhrases","knownWords","basketXp","blocked","reports","examHistory"].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});
 ["likes","comments","chat","feedSeen","plays","muted"].forEach(k=>{if(!S[k]||typeof S[k]!=="object")S[k]={}});
@@ -461,7 +463,7 @@ function applySync(b){if(!b)return;const pr=b.profile||{},pf=b.preferences||{},p
  if(Array.isArray(b.word_basket)&&b.word_basket.length){const have=new Set((S.basket||[]).map(x=>(x.en||x.english||"").toLowerCase()));
   b.word_basket.forEach(w=>{if(!have.has((w.english||"").toLowerCase()))S.basket.push({en:w.english,fr:w.french,learned:!!w.learned,known:!!w.learned})})}
  if(Array.isArray(b.friends))S.friends=[...new Set([...(S.friends||[]),...b.friends])];
- document.documentElement.dataset.theme=S.theme}
+ normalizeState();document.documentElement.dataset.theme=S.theme}
 function setPref(k,v,label){S.prefs[k]=v;save();toast(label);render()}
 function fontSize(){return ["small","normal","large"].includes(S.prefs&&S.prefs.fontSize)?S.prefs.fontSize:"small"}
 function applyFontSize(){const v=fontSize();document.documentElement.dataset.fontSize=v;document.documentElement.style.setProperty("--font-scale",v==="large"?"1.18":v==="normal"?"1":".92")}
@@ -475,16 +477,16 @@ function normalizeState(){S.privacy=Object.assign({userId:"Public",dob:"Friends"
  ["likes","comments","chat","feedSeen","plays","muted"].forEach(k=>{if(!S[k]||typeof S[k]!=="object"||Array.isArray(S[k]))S[k]={}});
  S.friends=[...new Set(S.friends.filter(f=>typeof f==="string"&&f.trim()).map(f=>f.trim().slice(0,40)))];
  S.blocked=[...new Set(S.blocked.filter(f=>typeof f==="string"&&f.trim()))];
- S.posts=S.posts.filter(x=>x&&typeof x==="object"&&x.id).map(x=>({id:String(x.id),ts:x.ts,author:String(x.author||"Guest learner").slice(0,60),avatar:typeof x.avatar==="string"?x.avatar:"",text:String(x.text||"").slice(0,2000),photo:typeof x.photo==="string"?x.photo:"",privacy:["Public","Friends","Only me"].includes(x.privacy)?x.privacy:"Public",edited:x.edited||0}));
+ S.posts=S.posts.filter(x=>x&&typeof x==="object"&&x.id).map((x,xi)=>({id:String(x.id).replace(/[^A-Za-z0-9_-]/g,"").slice(0,40)||("p"+xi),ts:x.ts,author:String(x.author||"Guest learner").slice(0,60),avatar:safeImg(x.avatar),text:String(x.text||"").slice(0,2000),photo:safeImg(x.photo),privacy:["Public","Friends","Only me"].includes(x.privacy)?x.privacy:"Public",edited:x.edited||0}));
  Object.keys(S.chat).forEach(k=>{S.chat[k]=Array.isArray(S.chat[k])?S.chat[k].filter(m=>m&&typeof m==="object"&&typeof m.text==="string").map(m=>({by:String(m.by||k),text:m.text.slice(0,1000),ts:m.ts||0})):[]});
  Object.keys(S.comments).forEach(k=>{S.comments[k]=Array.isArray(S.comments[k])?S.comments[k].filter(c=>c&&typeof c==="object"&&typeof c.text==="string").map(c=>({by:String(c.by||"Guest learner").slice(0,60),text:c.text.slice(0,500),ts:c.ts||0})):[]});
  if(typeof S.xp!=="number"||!isFinite(S.xp)||S.xp<0)S.xp=0;if(typeof S.streak!=="number"||!isFinite(S.streak)||S.streak<0)S.streak=0;
  if(S.account&&typeof S.account==="object"){S.account={name:String(S.account.name||"").slice(0,60),userId:String(S.account.userId||"").slice(0,30),email:String(S.account.email||"").slice(0,120)};if(!S.account.userId)S.account=null}else S.account=null;
  if(typeof S.dob!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(S.dob)||S.dob>today())S.dob="";
-  S.examHistory=S.examHistory.filter(x=>x&&typeof x==="object"&&["A1","A2","B1","B2","C1","C2"].includes(x.lv)&&isFinite(x.score)&&isFinite(x.total)).map(x=>({lv:x.lv,score:Math.max(0,Math.floor(x.score)),total:Math.max(1,Math.floor(x.total)),pass:!!x.pass,date:String(x.date||"").slice(0,10)})).slice(-20);
+  S.examHistory=S.examHistory.filter(x=>x&&typeof x==="object"&&["A1","A2","B1","B2","C1","C2"].includes(x.lv)&&isFinite(x.score)&&isFinite(x.total)).map(x=>({lv:x.lv,score:Math.max(0,Math.floor(x.score)),total:Math.max(1,Math.floor(x.total)),pass:!!x.pass,kind:x.kind==="sunday"?"sunday":"practice",date:String(x.date||"").slice(0,10)})).slice(-20);
   Object.keys(S.plays).forEach(k=>{if(typeof S.plays[k]!=="number"||!isFinite(S.plays[k])||S.plays[k]<0)delete S.plays[k]});
   if(typeof S.premiumUntil!=="string"||(S.premiumUntil&&isNaN(Date.parse(S.premiumUntil))))S.premiumUntil="";
-  if(typeof S.passHash!=="string")S.passHash="";S.passHash=S.passHash.slice(0,80);if(typeof S.premiumPlan!=="string")S.premiumPlan="";S.premiumPlan=S.premiumPlan.slice(0,40);S.trialUsed=!!S.trialUsed;
+  if(typeof S.passHash!=="string")S.passHash="";S.passHash=S.passHash.slice(0,80);if(typeof S.premiumPlan!=="string")S.premiumPlan="";S.premiumPlan=S.premiumPlan.slice(0,40);S.trialUsed=!!S.trialUsed;if(!["light","dark"].includes(S.theme))S.theme="light";if(!["en","fr","ne","hi","pt","es"].includes(S.lang))S.lang="en";if(!["A1","A2","B1","B2","C1","C2"].includes(S.cefr))S.cefr="A1";S.avatar=safeImg(S.avatar);S.cover=safeImg(S.cover);S.reminder=!!S.reminder;if(typeof S.puzzleWins!=="number"||!isFinite(S.puzzleWins)||S.puzzleWins<0)S.puzzleWins=0;S.puzzleWins=Math.floor(S.puzzleWins);["notifDailyLesson","notifDailyWords","notifSundayExam","notifSocial"].forEach(k=>S.prefs[k]=!!S.prefs[k]);if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(S.prefs.reminderTime||""))S.prefs.reminderTime="19:00";S.prefs.wordTimes=(Array.isArray(S.prefs.wordTimes)?S.prefs.wordTimes:[]).filter(t=>/^([01]\d|2[0-3]):[0-5]\d$/.test(t)).slice(0,4);if(!S.prefs.wordTimes.length)S.prefs.wordTimes=["08:00","12:00","16:00","19:00"];S.prefs.dailyMinutes=Math.min(240,Math.max(5,Number(S.prefs.dailyMinutes)||15));["goal","whyFrench","speakingConfidence","preferredPractice","timezone"].forEach(k=>S.prefs[k]=String(S.prefs[k]||"").slice(0,80));
   if(S.premiumUntil&&Date.now()>Date.parse(S.premiumUntil)){S.premium=false;S.premiumPlan=""}
   const _strs=(k,cap)=>{S[k]=[...new Set(S[k].filter(x=>typeof x==="string"&&x.trim()).map(x=>x.slice(0,200)))].slice(-cap)};
   _strs("weak",60);_strs("knownWords",500);_strs("saved",500);_strs("basketXp",1000);_strs("dictRequests",200);_strs("scoredPhrases",1000);_strs("notifRead",120);
@@ -569,7 +571,7 @@ window.addEventListener("popstate",()=>{applyRoute(location.pathname);menuOpen=f
 let pageAnim=true;function go(v){view=v;pageAnim=true;menuOpen=false;syncUrl();render();const m=$("main");if(m)m.scrollTop=0;if(window.Android&&Android.setUiState)try{Android.setUiState(!!chatPerson,v)}catch(e){}}
 let guestDay=0,guestExpired=false;function refreshGuest(){guestDay=S.guestStart?Math.max(1,Math.floor((new Date(today())-new Date(S.guestStart))/864e5)+1):0;guestExpired=guestDay>7&&!S.account}refreshGuest();
 const author=()=>S.account?S.account.name:"Guest learner";
-const avatarSrc=()=>S.avatar||"assets/avatar-mascot.webp";
+const avatarSrc=()=>esc(safeImg(S.avatar)||"assets/avatar-mascot.webp");
 /* Reliable French TTS (31 Dec fix): native Android TTS first, else fr-FR
    speechSynthesis. iOS/webview fixes: utterance kept alive (no GC drop),
    resume() if paused, cancel-then-delay so iOS does not kill the new voice,
@@ -743,7 +745,7 @@ const NEWS_TODAY={date:"2026-12-31",items:[
 ["Santé : la grippe ralentit en France","Health: flu is slowing down in France","🤧","L'épidémie de grippe ralentit et le Covid recule aussi. Les médecins voient moins de malades cette semaine.",["grippe","malade","médecin"],"Santé publique France via franceinfo, 30 déc. 2026"],
 ["Internet : les sites de l'Assemblée nationale piratés","Internet: National Assembly websites hacked","💻","Des pirates ont attaqué les sites de l'Assemblée nationale pendant la nuit. La police a ouvert une enquête.",["pirate","site","enquête"],"franceinfo, 30 déc. 2026"],
 ["Nouvel An : une trêve de 48 heures en Ukraine","New Year: a 48-hour truce in Ukraine","🕊️","Une trêve de 48 heures a commencé entre la Russie et l'Ukraine pour le Nouvel An. Elle dure jusqu'au 1er janvier.",["trêve","Nouvel An","durer"],"France 24 / Le Parisien, 31 déc. 2026"]]};
-function parisParts(d){d=d||new Date();try{const o={};new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Paris",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",hour12:false}).formatToParts(d).forEach(x=>o[x.type]=x.value);return{y:+o.year,m:+o.month,d:+o.day,h:(+o.hour)%24}}catch(e){return{y:d.getFullYear(),m:d.getMonth()+1,d:d.getDate(),h:d.getHours()}}}
+function parisParts(d){d=d||new Date();try{const o={};new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Paris",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",hour12:false,weekday:"short"}).formatToParts(d).forEach(x=>o[x.type]=x.value);return{y:+o.year,m:+o.month,d:+o.day,h:(+o.hour)%24,wd:o.weekday}}catch(e){return{y:d.getFullYear(),m:d.getMonth()+1,d:d.getDate(),h:d.getHours(),wd:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][d.getDay()]}}}
 function newsDay(){const p=parisParts();let t=Date.UTC(p.y,p.m-1,p.d);if(p.h<8)t-=864e5;return new Date(t)}
 function newsDayKey(){return newsDay().toISOString().slice(0,10)}
 function newsDateLabel(){return newsDay().toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"})}
@@ -852,7 +854,7 @@ function postCard(p){const liked=S.likes[p.id];const cs=S.comments[p.id]||[];con
  <button class="iconbtn" aria-label="Change who can see this post" title="Who can see this post" onclick="changePostPrivacy('${p.id}')">${privacyIcon(p.privacy)}</button>
  <button class="iconbtn" aria-label="Edit post" title="Edit post" onclick="editPost('${p.id}')">✏️</button>
  <button class="iconbtn" aria-label="Delete post" title="Delete post" onclick="deletePost('${p.id}')">🗑️</button></div>
- ${p.text?`<p style="font-weight:700">${esc(p.text)}</p>`:""}${p.photo?`<img src="${esc(p.photo)}" alt="Post photo" style="width:100%;max-height:520px;object-fit:cover;border-radius:18px">`:""}
+ ${p.text?`<p style="font-weight:700">${esc(p.text)}</p>`:""}${p.photo?`<img src="${esc(safeImg(p.photo))}" alt="Post photo" style="width:100%;max-height:520px;object-fit:cover;border-radius:18px">`:""}
  <div style="display:flex;gap:8px;margin-top:10px">
  <button class="chip" aria-label="Like post" onclick="likePost('${p.id}')">${liked?"❤️":"🤍"} Like${liked?" · 1":""}</button>
  <button class="chip" aria-label="Comment on post" onclick="commentPost('${p.id}')">💬 Comment${cs.length?" · "+cs.length:""}</button>
@@ -872,9 +874,10 @@ function commentPost(id){if(needId("comment"))return;const t=prompt("Write a com
  (S.comments[id]=S.comments[id]||[]).push({by:author(),text:v,ts:Date.now()});save();render()}
 function deleteComment(id,ci){const cs=S.comments[id];if(!cs||!cs[ci]||cs[ci].by!==author())return;
  if(!confirm("Delete your comment?"))return;cs.splice(ci,1);save();render();toast("🗑️ Comment deleted")}
-function sharePost(t){if(navigator.share)navigator.share({title:"French in 100 Days",text:t}).catch(()=>{});
- else if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t+" — French in 100 Days").then(()=>toast("🔗 Link copied — share your French moment!")).catch(()=>toast("🔗 Share your French moment!"));
- else toast("🔗 Share your French moment!")}
+function sharePost(t){const url=location.origin+location.pathname;const text=t+" — French in 100 Days · Zero to Master level French";
+ if(navigator.share)navigator.share({title:"French in 100 Days",text,url}).catch(()=>{});
+ else if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text+" "+url).then(()=>toast("🔗 Copied — paste it anywhere to share your French moment!")).catch(()=>toast("🔗 Share your French moment: "+url));
+ else toast("🔗 Share your French moment: "+url)}
 function homeView(){const obj=OBJECTS[(new Date().getDate()+feedSeed)%OBJECTS.length];
  const STORY_IMG={1:"friends",2:"speaking",3:"book",4:"house",5:"cheese",6:"classroom",7:"cafe",8:"croissant",9:"market",10:"exam",11:"hotel",12:"paris",13:"sun",14:"family",15:"flower",16:"beach",17:"supermarket",18:"gare",19:"car",20:"pharmacy",21:"work",22:"cat",23:"moon",24:"writing",25:"mountain",26:"tree",27:"speaking",28:"school",29:"flower",30:"paris"};
 const storyImg=d=>`assets/photos/${STORY_IMG[d]||"paris"}.webp`;
@@ -936,9 +939,9 @@ function openVideo(d){if(!VIDEOS[d]){toast("🔒 Day "+d+" is coming soon — it
 function markDone(d){d=Number(d);if(!VIDEOS[d]){toast("🔒 Day "+d+" is coming soon — it unlocks when its Reel publishes.");return}if(S.done.includes(d)){toast("✅ Day "+d+" is already done — keep going!");return}S.done.push(d);S.xp+=20;save();toast("✅ Day "+d+" done! +20 XP");render()}
 /* ---------- puzzle / speaking / writing ---------- */
 function premiumActive(){if(!S.premium)return false;if(S.premiumUntil&&Date.now()>Date.parse(S.premiumUntil)){S.premium=false;S.premiumPlan="";save();return false}return true}
-function choosePremium(plan,days){const base=S.premiumUntil&&Date.parse(S.premiumUntil)>Date.now()?Date.parse(S.premiumUntil):Date.now();S.premium=true;S.premiumPlan=plan;S.premiumUntil=new Date(base+days*864e5).toISOString();save();toast("👑 Premium active until "+new Date(S.premiumUntil).toLocaleDateString("en-GB")+" (demo — no payment taken)");render()}
-function startTrial(){if(S.trialUsed){toast("👑 Free trial already used on this device — choose a plan to continue.");return}S.trialUsed=true;choosePremium("Free trial",3)}
-function cancelPremium(){S.premium=false;S.premiumPlan="";S.premiumUntil="";save();toast("Premium cancelled on this device. Videos stay free.");render()}
+function choosePremium(plan,days){if(![3,30,90,180,365].includes(days)){toast("👑 Choose a Premium plan below.");return}plan=String(plan||"Premium").slice(0,40);const base=S.premiumUntil&&Date.parse(S.premiumUntil)>Date.now()?Date.parse(S.premiumUntil):Date.now();S.premium=true;S.premiumPlan=plan;S.premiumUntil=new Date(base+days*864e5).toISOString();save();toast("👑 Premium active until "+new Date(S.premiumUntil).toLocaleDateString("en-GB")+" (demo — no payment taken)");render()}
+function startTrial(){if(premiumActive()){toast("👑 Premium is already active — no trial needed.");return}if(S.trialUsed){toast("👑 Free trial already used on this device — choose a plan to continue.");return}S.trialUsed=true;choosePremium("Free trial",3)}
+function cancelPremium(){if(!confirm("Cancel Premium on this device? Your videos and progress stay free."))return;S.premium=false;S.premiumPlan="";S.premiumUntil="";save();toast("Premium cancelled on this device. Videos stay free.");render()}
 function restorePremium(){toast(premiumActive()?"👑 Premium restored — active"+(S.premiumUntil?" until "+new Date(S.premiumUntil).toLocaleDateString("en-GB"):""):"No active Premium found on this device.");render()}
 function playsToday(mode){mode=mode||"puzzle";const k=today()+":"+mode;if(typeof S.plays[k]==="number")return S.plays[k];if(mode==="puzzle"&&typeof S.plays[today()]==="number")return S.plays[today()];return 0}
 function setPlays(mode,n){S.plays[today()+":"+mode]=n;if(mode==="puzzle")delete S.plays[today()]}
@@ -1118,21 +1121,21 @@ function practiceView(kind){const lv=LEVELS[levelIdx],idx=kind==="speaking"?spea
 function addAccent(c){const el=$("#writeIn");if(el){el.value+=c;el.focus()}}
 function norm(s){return String(s||"").toLowerCase().replace(/œ/g,"oe").replace(/æ/g,"ae").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/['’\-]/g," ").replace(/[^a-z ]/g,"").replace(/\s+/g," ").trim()}
 function checkSpeak(){const p=LEVELS[levelIdx][1][speakIdx%LEVELS[levelIdx][1].length];
- const got=($("#speakIn")||{}).value||"";if(!got.trim()){$("#practiceResult").textContent="🎤 Say it or type it first, then check.";return}const ok=norm(got)===norm(p[0]);const key="s:"+p[0];
+ const got=($("#speakIn")||{}).value||"";const _pr=$("#practiceResult");if(!_pr)return;if(!got.trim()){_pr.textContent="🎤 Say it or type it first, then check.";return}const ok=norm(got)===norm(p[0]);const key="s:"+p[0];
  const fresh=ok&&!S.scoredPhrases.includes(key);
- $("#practiceResult").textContent=ok?(fresh?"✅ Bravo ! Perfect French +10 XP":"✅ Bravo ! Already scored — tap Next phrase"):"💪 Try again — listen, then say: "+p[0];
+ _pr.textContent=ok?(fresh?"✅ Bravo ! Perfect French +10 XP":"✅ Bravo ! Already scored — tap Next phrase"):"💪 Try again — listen, then say: "+p[0];
  if(fresh){S.scoredPhrases.push(key);S.xp+=10;confetti();save()}}
 function checkWrite(){const p=LEVELS[levelIdx][1][writeIdx%LEVELS[levelIdx][1].length];
- const got=($("#writeIn")||{}).value||"";if(!got.trim()){$("#practiceResult").textContent="✍️ Write the French first, then check.";return}const ok=norm(got)===norm(p[0]);const key="w:"+p[0];
+ const got=($("#writeIn")||{}).value||"";const _pr2=$("#practiceResult");if(!_pr2)return;if(!got.trim()){_pr2.textContent="✍️ Write the French first, then check.";return}const ok=norm(got)===norm(p[0]);const key="w:"+p[0];
  const fresh=ok&&!S.scoredPhrases.includes(key);
- $("#practiceResult").textContent=ok?(fresh?"✅ Bravo ! Correct writing +10 XP":"✅ Bravo ! Already scored — tap Next phrase"):"💪 Correct answer: "+p[0];
+ _pr2.textContent=ok?(fresh?"✅ Bravo ! Correct writing +10 XP":"✅ Bravo ! Already scored — tap Next phrase"):"💪 Correct answer: "+p[0];
  if(fresh){S.scoredPhrases.push(key);S.xp+=10;confetti();save()}}
 function nextPhrase(kind){gatePlay(()=>{if(kind==="speaking")speakIdx++;else writeIdx++;render()},kind)}
 function startMic(){if(window.Android&&Android.startSpeech){try{Android.startSpeech();return}catch(e){}}
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!SR){toast("🎤 Microphone speech is not available here — type what you said below.");return}
  const r=new SR();r.lang="fr-FR";r.onresult=e=>{const t=e.results[0][0].transcript;const el=$("#speakIn");if(el)el.value=t;checkSpeak()};
- r.onerror=()=>toast("🎤 Could not hear you — try again or type it.");r.start();toast("🎤 Listening… speak French")}
+ r.onerror=()=>toast("🎤 Could not hear you — try again or type it.");try{if(window._sr)window._sr.stop()}catch(e){}window._sr=r;try{r.start();toast("🎤 Listening… speak French")}catch(e){toast("🎤 Microphone is busy — wait a moment, then tap again.")}}
 window.onSpeechResult=t=>{const el=$("#speakIn");if(el)el.value=t;checkSpeak()};
 window.onSpeechError=()=>toast("🎤 Could not hear you — try again or type it.");
 /* ---------- notifications + word basket ---------- */
@@ -1145,15 +1148,16 @@ function toggleKnown(en,fr){const i=S.knownWords.indexOf(en);
   if(!S.basket.some(b=>b.en===en))S.basket.push({en,fr,learned:true,known:true});
   else S.basket.forEach(b=>{if(b.en===en){b.learned=true;b.known=true}})}
  save();render()}
-function nextSunday(){const d=new Date();d.setDate(d.getDate()+((7-d.getDay())%7||7));
- return d.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})}
+function sundayExamOpen(){const p=parisParts();return p.wd==="Sun"&&p.h>=10}
+function nextSundayDate(){const p=parisParts();const idx=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].indexOf(p.wd);const add=idx<=0?0:7-idx;return new Date(Date.UTC(p.y,p.m-1,p.d+add))}
+function nextSunday(){const d=nextSundayDate();const label=d.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",timeZone:"UTC"});return parisParts().wd==="Sun"?"Today, "+label:label}
 function notifs(){const items=[];
  if(!S.account)items.push({id:"guest-"+today(),icon:"👤",cat:"account",when:"Account",title:"Guest mode day "+Math.max(1,guestDay)+"/7",body:"Create a free ID to keep progress, score and certificates. Guest ends after 7 days.",go:"auth"});
  if(S.prefs.notifDailyWords)items.push({id:"words-"+today(),icon:"🔔",cat:"learning",when:"Today",title:"Today's 4 French words",body:dailyWords().map(w=>w[1]).join(" · ")+" — at "+(S.prefs.wordTimes||[]).join(", ")+". Never repeat.",go:"notifications"});
  if(S.reminder)items.push({id:"reminder-"+today(),icon:"⏰",cat:"learning",when:"Today",title:"Daily lesson reminder "+(S.prefs.reminderTime||"19:00"),body:"Your evening French reminder is ON.",go:"video"});
  const _latest=PUBLISHED[PUBLISHED.length-1];items.push({id:"newvideo-day"+_latest,icon:"🎬",cat:"learning",when:"Today",title:"New video: Day "+_latest+" — "+(TOPICS[_latest-1]||"French lesson"),body:"Day 1–"+_latest+" unlocked. Day "+(_latest+1)+"–100 coming soon.",go:"video"});
  items.push({id:"quiz-"+today(),icon:"🧩",cat:"learning",when:"Today",title:"Quick quiz waiting",body:"Answer today's feed quiz. Answered quizzes never repeat.",go:"home"});
- if(S.prefs.notifSundayExam)items.push({id:"exam-"+nextSunday(),icon:"📝",cat:"learning",when:"This week",title:"Sunday exam 10:00 Paris",body:"Next: "+nextSunday()+". 40 mixed questions, Word Basket words included. Free, never Premium-locked.",go:"profile"});
+ if(S.prefs.notifSundayExam)items.push({id:"exam-"+nextSunday(),icon:"📝",cat:"learning",when:"This week",title:"Sunday exam 10:00 Paris",body:(sundayExamOpen()?"OPEN NOW until midnight Paris time — pass your level to move up! ":"Next: "+nextSunday()+". ")+"40 mixed questions, Word Basket words included. Free, never Premium-locked.",go:"profile"});
  items.push({id:"basket-"+S.basket.length,icon:"🧺",cat:"learning",when:"This week",title:"Word Basket",body:S.basket.length?S.basket.length+" word(s) saved — listen, review, mark I know this word.":"Save words with 🧺 and they collect here.",go:"notifications"});
  const likes=Object.values(S.likes||{}).filter(Boolean).length,cm=Object.values(S.comments||{}).reduce((a,c)=>a+(c?c.length:0),0);
  if(S.prefs.notifSocial&&(likes||cm))items.push({id:"social-"+likes+"-"+cm,icon:"👥",cat:"social",when:"Social",title:"Likes & comments",body:likes+" like(s), "+cm+" comment(s) on your French moments.",go:"profile"});
@@ -1237,7 +1241,7 @@ function profileView(){const myPosts=S.posts;
  videos:`<section class="card"><h2 style="margin-top:0">🎬 My videos</h2><p class="dim" style="font-weight:700">✅ ${S.done.length} lesson(s) done · Day 1–30 unlocked</p>
   <button class="btn" onclick="go('video')">Watch lessons</button></section>`,
  photos:`<section class="card"><h2 style="margin-top:0">🖼️ My photos</h2>
-  ${myPosts.filter(p=>p.photo).length?`<div class="basketgrid">${myPosts.filter(p=>p.photo).map(p=>`<figure style="margin:0"><img src="${esc(p.photo)}" alt="Post photo" style="width:100%;height:180px;object-fit:cover;border-radius:16px"><figcaption class="dim small" style="font-weight:700">${esc(relativeTime(postTs(p)))}${p.text?" · "+esc(p.text.slice(0,40)):""}</figcaption></figure>`).join("")}</div>`:`<p class="dim" style="font-weight:700">Photos from your posts will appear here.</p><button class="btn" onclick="openComposer()">🖼️ Post a photo</button>`}</section>`,
+  ${myPosts.filter(p=>p.photo).length?`<div class="basketgrid">${myPosts.filter(p=>p.photo).map(p=>`<figure style="margin:0"><img src="${esc(safeImg(p.photo))}" alt="Post photo" style="width:100%;height:180px;object-fit:cover;border-radius:16px"><figcaption class="dim small" style="font-weight:700">${esc(relativeTime(postTs(p)))}${p.text?" · "+esc(p.text.slice(0,40)):""}</figcaption></figure>`).join("")}</div>`:`<p class="dim" style="font-weight:700">Photos from your posts will appear here.</p><button class="btn" onclick="openComposer()">🖼️ Post a photo</button>`}</section>`,
  friends:`<section class="card"><h2 style="margin-top:0">👥 Friends (${S.friends.length})</h2>
   ${S.friends.map(f=>`<div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--border)">
    <img class="avatar" src="assets/avatar-mascot.webp" alt=""><b style="flex:1">${esc(f)}</b>
@@ -1247,7 +1251,7 @@ function profileView(){const myPosts=S.posts;
   <div style="display:flex;gap:8px;margin-top:12px"><input class="field" id="friendIn" aria-label="Friend name or user ID" placeholder="Friend name or @user ID" style="margin:0">
   <button class="btn" onclick="addFriend()">Add friend</button></div></section>`}[profileTab];
  return `<section class="card" style="padding:0;overflow:hidden">
-  <div style="position:relative"><img src="${esc(S.cover||"assets/scene-paris.webp")}" alt="Profile cover — Eiffel Tower, Paris" style="width:100%;height:190px;object-fit:cover;display:block">
+  <div style="position:relative"><img src="${esc(safeImg(S.cover)||"assets/scene-paris.webp")}" alt="Profile cover — Eiffel Tower, Paris" style="width:100%;height:190px;object-fit:cover;display:block">
   <button class="chip" style="position:absolute;right:12px;bottom:12px;background:rgba(0,0,0,.6);color:#fff" onclick="changeCover()">📷 Change cover</button></div>
   <div style="padding:0 18px 18px;text-align:center">
   <button aria-label="Change profile picture" onclick="changeAvatar()" style="margin-top:-46px;position:relative">
@@ -1427,7 +1431,7 @@ function dashboardView(){return `<h1 style="font-size:24px;margin:4px 0">📊 Da
  <div><b style="font-size:28px">🧺 ${S.basket.length}</b><div class="dim small">Basket words</div></div></div>
  <p class="dim" style="font-weight:700">CEFR level: <b>${esc(S.cefr||"A1 (starting level)")}</b> · Official exam every Sunday 10:00 Paris time · Free B2/C1/C2 app certificates.</p></section>
  ${examHistoryHtml()}
- ${exam?examHtml():`<section class="card"><h2 style="margin-top:0">🎓 CEFR exam practice</h2><p class="dim" style="font-weight:700">40 mixed questions: vocabulary, listening 🔊, le/la, missing word, true/false + your Word Basket. 70% passes, with skill breakdown and mistake review. C1/C2 practice uses the hardest B2/B1 words while the C1/C2 dictionary grows.</p>
+ ${exam?examHtml():`<section class="card"><h2 style="margin-top:0">${sundayExamOpen()?"🎓 Sunday exam OPEN now — until midnight Paris time":"🎓 CEFR exam practice"}</h2>${sundayExamOpen()?`<p class="dim" style="font-weight:800">Pass your current level (${esc(S.cefr||"A1")}) with 70% to move up one CEFR level. Other levels are practice.</p>`:""}<p class="dim" style="font-weight:700">40 mixed questions: vocabulary, listening 🔊, le/la, missing word, true/false + your Word Basket. 70% passes, with skill breakdown and mistake review. C1/C2 practice uses the hardest B2/B1 words while the C1/C2 dictionary grows.</p>
  ${["A1","A2","B1","B2","C1","C2"].map(l=>`<button class="opt" onclick="startExam('${l}')">${l} exam · 40 questions</button>`).join("")}</section>`}`}
 function startExam(lv){const pool=DICT.filter(e=>e[3]===lv&&!/\(|\//.test(e[0]+e[1]));
  const src=pool.length>60?pool:DICT.filter(e=>(e[3]==="B2"||e[3]==="B1")&&!/\(|\//.test(e[0]+e[1]));
@@ -1455,14 +1459,14 @@ function startExam(lv){const pool=DICT.filter(e=>e[3]===lv&&!/\(|\//.test(e[0]+e
   else if(kind==="reverse")qs.push({kind,q:"« "+e[1]+" » means…",a:e[0],fr:e[1],opts:dictOpts(e,0)});
   else{const fake=Math.random()<.5;let shown=e[0];if(fake){const valid=new Set(DICT.filter(x=>x[1]===e[1]).map(x=>x[0]));let g2=0;while(valid.has(shown)&&g2++<60)shown=rnd(src)[0]}
    qs.push({kind,q:"✅ True or False? « "+e[1]+" » = “"+shown+"”",a:String(!fake),fr:e[1],opts:["true","false"]})}}
- exam={lv,qs,i:0,score:0,answered:false,lastGot:"",mistakes:[],skills:{},started:Date.now(),celebrated:false};render()}
+ exam={lv,qs,i:0,score:0,answered:false,lastGot:"",mistakes:[],skills:{},started:Date.now(),celebrated:false,official:sundayExamOpen()&&lv===(S.cefr||"A1")&&!(S.examHistory||[]).some(x=>x.kind==="sunday"&&x.date===today())};render()}
 function examHtml(){if(exam.i>=exam.qs.length){const pass=exam.score>=Math.ceil(exam.qs.length*.7);
   const mins=Math.max(1,Math.round((Date.now()-exam.started)/60000));
   if(pass&&!exam.celebrated){exam.celebrated=true;confetti()}
   const skillRows=Object.entries(exam.skills).map(([k,v])=>`<div style="display:flex;justify-content:space-between;border-top:1px solid var(--border);padding:8px 0"><span style="font-weight:800">${esc(k)}</span><b>${v[0]}/${v[1]}</b></div>`).join("");
   return `<section class="card"><div class="stars" style="text-align:center">${pass?"⭐⭐⭐":"⭐☆☆"}</div>
   <h2 style="text-align:center">${pass?"🎉":"💪"} ${exam.lv} result: ${exam.score}/${exam.qs.length} (${Math.round(exam.score/exam.qs.length*100)}%)</h2>
-  <p style="font-weight:800;text-align:center">${pass?"You passed this practice exam! Your official CEFR level changes with the Sunday exam and regular study.":"70% passes. Review your mistakes below — they joined your weak words."} · ⏱️ ${mins} min</p>
+  <p style="font-weight:800;text-align:center">${exam.levelUp?"🎉 Sunday exam passed — your official CEFR level is now "+exam.levelUp+"!":pass&&exam.official?"You passed the Sunday exam!":pass?"You passed this practice exam! Your official CEFR level changes with the Sunday exam (Sundays 10:00–midnight Paris) and regular study.":exam.official?"70% passes the Sunday exam. Review your mistakes below — they joined your weak words. Try again next Sunday.":"70% passes. Review your mistakes below — they joined your weak words."} · ⏱️ ${mins} min</p>
   ${pass&&["B2","C1","C2"].includes(exam.lv)?`<section class="card" style="text-align:center;background:var(--surface2)"><div style="font-size:34px">🏅</div><h3 style="margin:4px 0">${exam.lv} App Certificate</h3><p style="font-weight:800">${esc((S.account&&S.account.name)||"Guest learner")} · ${exam.score}/${exam.qs.length} · ${today()}</p><p class="dim small" style="font-weight:700">App certificate only — not an official DELF/DALF diploma.</p><button class="btn" onclick="downloadCertificate()">⬇ Download certificate</button></section>`:""}
  <h3>Skill breakdown</h3>${skillRows}
   ${exam.mistakes.length?`<h3>Review mistakes</h3>${exam.mistakes.map(m=>`<div style="display:flex;gap:8px;align-items:center;border-top:1px solid var(--border);padding:8px 0">
@@ -1486,7 +1490,7 @@ function answerExam(o){if(exam.answered)return;exam.answered=true;exam.lastGot=o
  else{exam.mistakes.push({fr:q.fr,a:q.a,got:o});if(q.fr&&!S.weak.includes(q.fr))S.weak.push(q.fr);S.weak=S.weak.slice(-60);save()}
  render()}
 function nextExam(){exam.i++;exam.answered=false;exam.lastGot="";
- if(exam.i>=exam.qs.length&&!exam.recorded){exam.recorded=true;S.examHistory=[...(S.examHistory||[]),{lv:exam.lv,score:exam.score,total:exam.qs.length,pass:exam.score>=Math.ceil(exam.qs.length*.7),date:today()}].slice(-20);save()}render()}
+ if(exam.i>=exam.qs.length&&!exam.recorded){exam.recorded=true;const _pass=exam.score>=Math.ceil(exam.qs.length*.7);S.examHistory=[...(S.examHistory||[]),{lv:exam.lv,score:exam.score,total:exam.qs.length,pass:_pass,kind:exam.official?"sunday":"practice",date:today()}].slice(-20);if(exam.official&&_pass){const _lv=["A1","A2","B1","B2","C1","C2"],_i=_lv.indexOf(S.cefr||"A1");if(_i>=0&&_i<5){S.cefr=_lv[_i+1];exam.levelUp=S.cefr}}save()}render()}
 function downloadCertificate(){if(!exam)return;try{const name=(S.account&&S.account.name)||"Guest learner";
  const html="<!DOCTYPE html><html><head><meta charset='utf-8'><title>French in 100 Days "+exam.lv+" certificate</title></head><body style='font-family:Georgia,serif;text-align:center;padding:60px;color:#0a3d91'><h1>French in 100 Days</h1><p>Zero to Master level French</p><h2>App Certificate — "+exam.lv+"</h2><p>Awarded to</p><h2>"+esc(name)+"</h2><p>Score "+exam.score+"/"+exam.qs.length+" · "+today()+"</p><p style='color:#666'>App certificate only — not an official DELF/DALF diploma.</p></body></html>";
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([html],{type:"text/html"}));a.download="french-in-100-days-"+exam.lv+"-certificate.html";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
@@ -1565,7 +1569,7 @@ function drawerHtml(){if(!menuOpen)return "";
  Keyboard: <span class="kbd">/</span> dictionary · <span class="kbd">R</span> refresh<br>App version 10 · progress is saved on this device</p>
  </aside></div>`}
 function toggleGroup(g){openGroups=openGroups.includes(g)?openGroups.filter(x=>x!==g):[...openGroups,g];render()}
-function setTheme(t){S.theme=t;document.documentElement.dataset.theme=t;save();render()}
+function setTheme(t){if(!["light","dark"].includes(t))t="light";S.theme=t;document.documentElement.dataset.theme=t;save();render()}
 async function clearCache(){let n=0;try{if(window.caches){const ks=await caches.keys();for(const k of ks){if(await caches.delete(k))n++}}}catch(e){}try{sessionStorage.removeItem("f100-splash-seen")}catch(e){}toast("🧹 Cache cleared ("+n+" store"+(n===1?"":"s")+ ") — progress, basket and posts kept");render()}
 function exportBackup(){const safe=Object.assign({},S);delete safe.apiToken;delete safe.apiBase;delete safe.passHash;const code=btoa(unescape(encodeURIComponent(JSON.stringify(safe))));
  prompt("Copy your backup code (keep it private — it holds your progress, posts and chats; your sign-in token and password are NOT included):",code)}
@@ -1683,7 +1687,7 @@ function composerHtml(){if(!composerOpen)return "";
  <select aria-label="Who can see this post" onchange="composerPrivacy=this.value" style="font-weight:800;border-radius:999px;padding:6px 10px">
   ${["Public","Friends","Only me"].map(v=>`<option ${composerPrivacy===v?"selected":""}>${v}</option>`).join("")}</select></div>
  <textarea class="field" id="postText" aria-label="Share your French moment" placeholder="Share your French moment..." rows="4" maxlength="2000" oninput="composerText=this.value">${esc(composerText)}</textarea>
- ${composerPhoto?`<div style="position:relative"><img src="${composerPhoto}" alt="Photo to post" style="width:100%;max-height:380px;object-fit:cover;border-radius:18px">
+ ${composerPhoto?`<div style="position:relative"><img src="${esc(safeImg(composerPhoto))}" alt="Photo to post" style="width:100%;max-height:380px;object-fit:cover;border-radius:18px">
   <button class="chip" style="position:absolute;right:10px;top:10px;background:rgba(0,0,0,.65);color:#fff" onclick="composerPhoto='';render()">✕ Remove photo</button></div>`:""}
  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
  <button class="chip" onclick="pickImage(d=>{composerPhoto=d;render();toast('🖼️ Photo added — tap Post')})">🖼️ Photo</button>
