@@ -297,6 +297,67 @@ html[data-font-size="large"]{--font-scale:1.12}
 .feedback{font-weight:900;border-radius:14px;padding:10px 12px;margin:10px 0;animation:f100-pop .45s both}
 .feedback.ok{background:#d9f5e5;color:#147a4b}.feedback.no{background:#ffe1e4;color:#b3001b}
 @media (prefers-reduced-motion:reduce){.memcard,.combo,.stars,.feedback{animation:none;transition:none}}
+
+/* notifications professional layout (31 Dec) */
+.notifhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0 12px}
+.notifhead h1{font-size:24px;margin:0;flex:1}
+.unreadpill{background:var(--rouge);color:#fff;font-weight:900;border-radius:999px;padding:4px 12px;font-size:13px}
+.notiffilters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.notiffilters .chip.on{background:var(--rouge);color:#fff;border-color:var(--rouge)}
+.notifgroup{font-size:13px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin:18px 2px 8px}
+.notifrow{width:100%;text-align:left;display:flex;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:12px 14px;margin-bottom:8px;box-shadow:0 2px 8px rgba(10,42,107,.06);transition:transform .18s,box-shadow .18s}
+.notifrow:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(10,42,107,.12)}
+.notifrow.read{opacity:.62}
+.notifrow.unread{border-left:5px solid var(--rouge)}
+.notificon{width:46px;height:46px;flex:0 0 46px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:22px;background:linear-gradient(135deg,#eaf1ff,#ffe9ec)}
+.notiftitle{font-weight:900;color:var(--text)}
+.notifbody{color:var(--dim);font-size:13px;font-weight:700;display:block;margin-top:2px;line-height:1.4}
+.notifmeta{color:var(--dim);font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:.06em}
+.notifdot{width:11px;height:11px;flex:0 0 11px;border-radius:999px;background:var(--rouge)}
+.wordgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.wordcard{border:1px solid var(--border);border-radius:16px;padding:12px;background:var(--surface2)}
+.timepill{background:var(--bleu);color:#fff;font-weight:900;border-radius:999px;padding:3px 10px;font-size:12px}
+.basketgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px}
+
+/* ===== professional polish, all sections (31 Dec) ===== */
+main>h1,main .notifhead h1{font-family:"Baloo 2",system-ui,sans-serif;letter-spacing:-.01em}
+main h2{font-family:"Baloo 2",system-ui,sans-serif}
+.card{border:1px solid var(--border);border-radius:18px;box-shadow:0 1px 3px rgba(10,42,107,.06),0 8px 24px rgba(10,42,107,.07)}
+html[data-theme=dark] .card{box-shadow:0 1px 3px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35)}
+.tabs{display:flex;gap:6px;background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:5px;margin-bottom:14px;box-shadow:0 2px 10px rgba(10,42,107,.07)}
+.tabs button{flex:1;border-radius:999px;padding:10px 6px;font-weight:900;color:var(--dim);transition:background .2s,color .2s,transform .16s}
+.tabs button.on{background:linear-gradient(135deg,#0a3d91,#1450b4);color:#fff;box-shadow:0 4px 14px rgba(10,61,145,.35)}
+.opt{border:2px solid var(--border);border-radius:16px;background:var(--surface);font-weight:800}
+.opt:hover{border-color:var(--bleu);background:var(--surface2)}
+.field{border:2px solid var(--border);border-radius:16px;padding:12px 14px;width:100%;font-weight:700;margin:8px 0;transition:border-color .2s,box-shadow .2s}
+.field:focus{outline:0;border-color:var(--bleu);box-shadow:0 0 0 4px rgba(10,61,145,.15)}
+.chip{border:2px solid var(--border);background:var(--surface)}
+.avatar{border-radius:999px;object-fit:cover}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:center}
+.grid2>div{background:var(--surface2);border-radius:16px;padding:14px 8px}
+.sheet{border-radius:26px 26px 0 0;box-shadow:0 -12px 44px rgba(10,42,107,.28)}
+@media(min-width:720px){.sheet{border-radius:26px}}
+.toast{border-radius:999px;box-shadow:0 10px 30px rgba(10,42,107,.35);font-weight:900}
+::selection{background:#ffd9de;color:#0a2a6b}
+main{scrollbar-color:rgba(10,61,145,.35) transparent}
+.vrow{border-radius:16px}
+.vrow:hover{background:var(--surface2)}
+.story{border-radius:16px;overflow:hidden;box-shadow:0 4px 16px rgba(10,42,107,.16)}
+.actionrow{border-top:1px solid var(--border);margin-top:10px;padding-top:6px}
+.actionrow button{border-radius:12px;font-weight:900;color:var(--dim)}
+.actionrow button:hover{background:var(--surface2);color:var(--text)}
+@media(max-width:480px){.memgrid{grid-template-columns:repeat(3,1fr)}.wordgrid,.basketgrid{grid-template-columns:1fr}}
+
+/* profile about + trophies (31 Dec) */
+.aboutrow{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--border);font-weight:800}
+.abouticon{width:42px;height:42px;flex:0 0 42px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:20px;background:linear-gradient(135deg,#eaf1ff,#ffe9ec)}
+.trophygrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.trophy{border:1px solid var(--border);border-radius:16px;padding:14px 10px;text-align:center;background:var(--surface2)}
+.trophy .ticon{font-size:36px;display:block}
+.trophy.earned{background:linear-gradient(160deg,#fff7dd,#ffe9ec);border-color:#ffc53d}
+html[data-theme=dark] .trophy.earned{background:linear-gradient(160deg,#4a3a08,#5c1a24)}
+.trophy.locked{opacity:.55;filter:grayscale(.6)}
+.trophy b{display:block;margin:6px 0 2px}
 </style></head><body>
 <div id="app"></div>
 <button id="splash" type="button" aria-label="Welcome animation — tap to enter French in 100 Days" onclick="dismissSplash()">
@@ -328,9 +389,9 @@ const PUBLISHED=Object.keys(VIDEOS).map(Number).sort((a,b)=>a-b);
 const jsq=s=>"'"+String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;')+"'";
 const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today=()=>new Date().toISOString().slice(0,10);
-let S={consent:"",guestStart:"",guestDismiss:"",account:null,theme:"light",lang:"en",xp:0,done:[],saved:[],posts:[],likes:{},comments:{},friends:["Marie 🇫🇷","Lucas","Sofia"],chat:{},basket:[],notifRead:[],quizAnswered:[],feedSeen:{},plays:{},puzzleWins:0,knownWords:[],premium:false,avatar:"",cover:"",bio:"",privacy:{userId:"Public",dob:"Friends"},dob:"",reminder:true,prefs:{notifDailyLesson:true,reminderTime:"19:00",notifDailyWords:true,wordTimes:["08:00","12:00","16:00","19:00"],notifSundayExam:true,notifSocial:true,goal:"",dailyMinutes:15,whyFrench:"",speakingConfidence:"",preferredPractice:"",fontSize:"small",timezone:"Europe/Paris"},apiBase:"",apiToken:"",weak:[],cefr:"",streak:1,lastActive:"",dictRequests:[],scoredPhrases:[]};
+let S={consent:"",guestStart:"",guestDismiss:"",account:null,theme:"light",lang:"en",xp:0,done:[],saved:[],posts:[],likes:{},comments:{},friends:["Marie 🇫🇷","Lucas","Sofia"],chat:{},basket:[],notifRead:[],quizAnswered:[],feedSeen:{},plays:{},puzzleWins:0,knownWords:[],premium:false,avatar:"",cover:"",bio:"",details:{livesIn:"",residence:"",job:""},privacy:{userId:"Public",dob:"Friends"},dob:"",reminder:true,prefs:{notifDailyLesson:true,reminderTime:"19:00",notifDailyWords:true,wordTimes:["08:00","12:00","16:00","19:00"],notifSundayExam:true,notifSocial:true,goal:"",dailyMinutes:15,whyFrench:"",speakingConfidence:"",preferredPractice:"",fontSize:"small",timezone:"Europe/Paris"},apiBase:"",apiToken:"",weak:[],cefr:"",streak:1,lastActive:"",dictRequests:[],scoredPhrases:[]};
 try{const raw=(window.Android&&Android.getData&&Android.getData("f100v7"))||localStorage.getItem("f100v7");if(raw)S=Object.assign(S,JSON.parse(raw));}catch(e){}
-S.privacy=Object.assign({userId:"Public",dob:"Friends"},S.privacy||{});S.prefs=Object.assign({notifDailyLesson:true,reminderTime:"19:00",notifDailyWords:true,wordTimes:["08:00","12:00","16:00","19:00"],notifSundayExam:true,notifSocial:true,goal:"",dailyMinutes:15,whyFrench:"",speakingConfidence:"",preferredPractice:"",fontSize:"small",timezone:"Europe/Paris"},S.prefs||{});if(typeof S.bio!=="string")S.bio="";if(!["small","normal","large"].includes(S.prefs.fontSize))S.prefs.fontSize="small";if(!S.prefs.fontSizeChosen&&S.prefs.fontSize==="normal")S.prefs.fontSize="small";
+S.privacy=Object.assign({userId:"Public",dob:"Friends"},S.privacy||{});S.prefs=Object.assign({notifDailyLesson:true,reminderTime:"19:00",notifDailyWords:true,wordTimes:["08:00","12:00","16:00","19:00"],notifSundayExam:true,notifSocial:true,goal:"",dailyMinutes:15,whyFrench:"",speakingConfidence:"",preferredPractice:"",fontSize:"small",timezone:"Europe/Paris"},S.prefs||{});if(typeof S.bio!=="string")S.bio="";S.details=Object.assign({livesIn:"",residence:"",job:""},S.details||{});if(!["small","normal","large"].includes(S.prefs.fontSize))S.prefs.fontSize="small";if(!S.prefs.fontSizeChosen&&S.prefs.fontSize==="normal")S.prefs.fontSize="small";
 ["done","saved","posts","friends","basket","notifRead","quizAnswered","weak","dictRequests","scoredPhrases","knownWords"].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});
 ["likes","comments","chat","feedSeen","plays"].forEach(k=>{if(!S[k]||typeof S[k]!=="object")S[k]={}});
 (function(){const td=today();if(S.lastActive!==td){const y=new Date(Date.now()-864e5).toISOString().slice(0,10);
@@ -344,7 +405,7 @@ function storeGet(k){try{return (window.Android&&Android.getData&&Android.getDat
 function save(){try{const v=JSON.stringify(S);storeSet("f100v7",v);storeSet("f100v7:"+profileId(),v);}catch(e){} queueSync()}
 let syncT=null;function queueSync(){if(!S.account||!S.apiBase||!S.apiToken)return;clearTimeout(syncT);syncT=setTimeout(syncProfile,1500)}
 function vis(v){return v==="Public"?"public":v==="Friends"?"friends":"private"}
-function syncPayload(){return {profile:{name:S.account?S.account.name:undefined,bio:S.bio||null,avatar_url:(S.avatar&&S.avatar.length<480)?S.avatar:null,cover_url:(S.cover&&S.cover.length<480)?S.cover:null,dob:S.dob||null,language:S.lang,dob_visibility:vis(S.privacy.dob),id_visibility:vis(S.privacy.userId)},
+function syncPayload(){return {profile:{name:S.account?S.account.name:undefined,bio:S.bio||null,lives_in:(S.details||{}).livesIn||null,residence:(S.details||{}).residence||null,job:(S.details||{}).job||null,avatar_url:(S.avatar&&S.avatar.length<480)?S.avatar:null,cover_url:(S.cover&&S.cover.length<480)?S.cover:null,dob:S.dob||null,language:S.lang,dob_visibility:vis(S.privacy.dob),id_visibility:vis(S.privacy.userId)},
  preferences:{theme:S.theme,font_size:["small","normal","large"].includes(S.prefs.fontSize)?S.prefs.fontSize:"small",language:S.lang,timezone:S.prefs.timezone,notif_daily_lesson:!!S.reminder,daily_reminder_time:S.prefs.reminderTime,notif_daily_words:!!S.prefs.notifDailyWords,daily_word_times:S.prefs.wordTimes,notif_sunday_exam:!!S.prefs.notifSundayExam,notif_social:!!S.prefs.notifSocial,goal:S.prefs.goal||"",daily_minutes:S.prefs.dailyMinutes||15,why_french:S.prefs.whyFrench||"",speaking_confidence:S.prefs.speakingConfidence||"",preferred_practice:S.prefs.preferredPractice||"",streak:S.streak||0,last_active_date:S.lastActive||null,
  extra:{puzzleWins:S.puzzleWins||0,knownWords:S.knownWords||[],saved:S.saved,weak:S.weak,friends:S.friends,quizAnswered:S.quizAnswered,feedSeen:S.feedSeen,notifRead:S.notifRead,plays:S.plays,premium:!!S.premium}},
  xp:S.xp||0,cefr_level:["A1","A2","B1","B2","C1","C2"].includes(S.cefr)?S.cefr:undefined,done_days:(S.done||[]).filter(n=>Number.isInteger(n)),
@@ -356,7 +417,7 @@ async function pullProfile(){if(!S.account||!S.apiBase||!S.apiToken)return false
  try{const r=await fetch(S.apiBase.replace(/\/$/,"")+"/me/sync",{headers:{Authorization:"Bearer "+S.apiToken}});
  if(r.ok){applySync(await r.json());save();render();return true}}catch(e){} return false}
 function applySync(b){if(!b)return;const pr=b.profile||{},pf=b.preferences||{},pg=b.progress||{};
- if(pr.bio!=null)S.bio=pr.bio; if(pr.avatar_url)S.avatar=pr.avatar_url; if(pr.cover_url)S.cover=pr.cover_url;
+ if(pr.bio!=null)S.bio=pr.bio; S.details=S.details||{}; if(pr.lives_in!=null)S.details.livesIn=pr.lives_in; if(pr.residence!=null)S.details.residence=pr.residence; if(pr.job!=null)S.details.job=pr.job; if(pr.avatar_url)S.avatar=pr.avatar_url; if(pr.cover_url)S.cover=pr.cover_url;
  if(pr.dob)S.dob=pr.dob; if(pr.language)S.lang=pr.language;
  if(pr.dob_visibility)S.privacy.dob=pr.dob_visibility==="public"?"Public":pr.dob_visibility==="friends"?"Friends":"Only me";
  if(pr.id_visibility)S.privacy.userId=pr.id_visibility==="public"?"Public":pr.id_visibility==="friends"?"Friends":"Only me";
@@ -527,20 +588,37 @@ function feedStream(){
 }
 function loadMoreFeed(){feedLimit+=12;render()}
 
-function postCard(p){const liked=S.likes[p.id];const cs=S.comments[p.id]||[];
+function postTs(p){if(p&&p.ts)return p.ts;const m=/^p(\d{10,})$/.exec((p&&p.id)||"");return m?Number(m[1]):0}
+function relativeTime(ts){if(!ts)return "Today";const d=Date.now()-ts;
+ if(d<60000)return "Just now";const min=Math.floor(d/60000);if(min<60)return min+"m";
+ const hr=Math.floor(min/60);const time=new Date(ts).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
+ if(hr<24)return hr+"h";
+ const days=Math.floor(hr/24);if(days===1)return "Yesterday at "+time;
+ if(days<7)return days+"d";
+ return new Date(ts).toLocaleDateString("en-GB",{day:"numeric",month:"long",year:new Date(ts).getFullYear()!==new Date().getFullYear()?"numeric":undefined})+" at "+time}
+function privacyIcon(v){return v==="Friends"?"👥 Friends":v==="Only me"?"🔒 Only me":"🌍 Public"}
+function postCard(p){const liked=S.likes[p.id];const cs=S.comments[p.id]||[];const ts=postTs(p);
  return `<article class="card"><div style="display:flex;gap:10px;align-items:center"><img class="avatar" src="${esc(p.avatar||avatarSrc())}" alt="">
- <div><b>${esc(p.author)}</b><div class="dim small">${esc(p.when||"Today")} · 🌍 Public</div></div></div>
- <p style="font-weight:700">${esc(p.text)}</p>${p.photo?`<img src="${esc(p.photo)}" alt="" style="width:100%;border-radius:18px">`:""}
+ <div style="flex:1"><b>${esc(p.author)}</b><div class="dim small" title="${ts?esc(new Date(ts).toLocaleString("en-GB")):""}">${esc(relativeTime(ts))} · ${privacyIcon(p.privacy)}</div></div>
+ <button class="iconbtn" aria-label="Edit post" title="Edit post" onclick="editPost('${p.id}')">✏️</button>
+ <button class="iconbtn" aria-label="Delete post" title="Delete post" onclick="deletePost('${p.id}')">🗑️</button></div>
+ ${p.text?`<p style="font-weight:700">${esc(p.text)}</p>`:""}${p.photo?`<img src="${esc(p.photo)}" alt="Post photo" style="width:100%;max-height:520px;object-fit:cover;border-radius:18px">`:""}
  <div style="display:flex;gap:8px;margin-top:10px">
  <button class="chip" aria-label="Like post" onclick="likePost('${p.id}')">${liked?"❤️":"🤍"} Like${liked?" · 1":""}</button>
  <button class="chip" aria-label="Comment on post" onclick="commentPost('${p.id}')">💬 Comment${cs.length?" · "+cs.length:""}</button>
- <button class="chip" aria-label="Share post" onclick="sharePost(${jsq(p.text.slice(0,60))})">↗ Share</button></div>
- ${cs.map(c=>`<p class="small" style="background:var(--surface2);border-radius:12px;padding:8px 12px"><b>${esc(c.by)}</b> ${esc(c.text)}</p>`).join("")}
+ <button class="chip" aria-label="Share post" onclick="sharePost(${jsq((p.text||"My French moment").slice(0,60))})">↗ Share</button></div>
+ ${cs.map(c=>`<p class="small" style="background:var(--surface2);border-radius:12px;padding:8px 12px"><b>${esc(c.by)}</b> ${esc(c.text)}${c.ts?` <span class="dim">· ${esc(relativeTime(c.ts))}</span>`:""}</p>`).join("")}
  </article>`}
+function editPost(id){const p=S.posts.find(x=>x.id===id);if(!p)return;
+ const t=prompt("Edit your post:",p.text||"");if(t===null)return;p.text=t.trim();p.edited=Date.now();save();render();toast("✏️ Post updated")}
+function deletePost(id){if(!confirm("Delete this post?"))return;
+ S.posts=S.posts.filter(x=>x.id!==id);delete S.likes[id];delete S.comments[id];save();render();toast("🗑️ Post deleted")}
 function likePost(id){S.likes[id]=!S.likes[id];save();render()}
 function commentPost(id){if(needId("comment"))return;const t=prompt("Write a comment in French or English:");if(!t)return;
- (S.comments[id]=S.comments[id]||[]).push({by:author(),text:t});save();render()}
-function sharePost(t){if(navigator.share)navigator.share({title:"French in 100 Days",text:t}).catch(()=>{});else toast("🔗 Link copied — share your French moment!")}
+ (S.comments[id]=S.comments[id]||[]).push({by:author(),text:t,ts:Date.now()});save();render()}
+function sharePost(t){if(navigator.share)navigator.share({title:"French in 100 Days",text:t}).catch(()=>{});
+ else if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t+" — French in 100 Days").then(()=>toast("🔗 Link copied — share your French moment!")).catch(()=>toast("🔗 Share your French moment!"));
+ else toast("🔗 Share your French moment!")}
 function homeView(){const obj=OBJECTS[(new Date().getDate()+feedSeed)%OBJECTS.length];
  const STORY_IMG={1:"friends",2:"speaking",3:"book",4:"house",5:"cheese",6:"classroom",7:"cafe",8:"croissant",9:"market",10:"exam",11:"hotel",12:"paris",13:"sun",14:"family",15:"flower",16:"beach",17:"supermarket",18:"gare",19:"car",20:"pharmacy",21:"work",22:"cat",23:"moon",24:"writing",25:"mountain",26:"tree",27:"speaking",28:"school",29:"flower",30:"paris"};
 const storyImg=d=>`assets/photos/${STORY_IMG[d]||"paris"}.webp`;
@@ -576,7 +654,7 @@ const stories=`<div class="stories" aria-label="Stories">
   <a class="chip" href="https://www.instagram.com/frenchin100days" target="_blank" rel="noopener">📸 Instagram</a>
   <a class="chip" href="https://www.tiktok.com/@frenchin100days" target="_blank" rel="noopener">🎵 TikTok</a></div></section>`}
 function openStory(d){storyDay=d;render()}
-function openComposer(){if(needId("post"))return;composerOpen=true;render()}
+function openComposer(){if(needId("post"))return;composerReturn=view;composerOpen=true;render()}
 /* ---------- video ---------- */
 function videoView(){return `<h1 style="font-size:24px;margin:4px 0">🎬 Video · Day 1–100</h1>
  <p class="dim" style="font-weight:700">Day 1–30 unlocked · Day 31–100 coming soon.</p>
@@ -605,63 +683,155 @@ function playsToday(){return S.plays[today()]||0}
 function gatePlay(cb){if(S.premium||playsToday()<3){S.plays[today()]=playsToday()+1;save();cb()}
  else{adCb=cb;adSec=5;render();const t=setInterval(()=>{adSec--;if(adSec<=0){clearInterval(t)}render()},1000)}}
 function closeAd(){const cb=adCb;adCb=null;S.plays[today()]=0;save();if(cb)cb();else render()}
+const GAME_TIERS=[["quiz","❓ Quiz — choose the meaning"],["listen","👂 Listen & choose"],["match","🃏 Match the pairs"]];
+const GAME_MORE=[["dictation","🎧 Dictation — type what you hear"],["memory","🧠 Memory pairs — flip & match"],["picture","🖼️ Picture match — photo to French"],["speed","⚡ Speed round — 30 seconds"],["spell","🔗 Spell it — letter tiles"],["scramble","🔤 Scramble — build the phrase"],["gender","⚖️ Le or La? — gender"],["missing","🧩 Missing word"],["truefalse","✅ True or False?"]];
+const PIC_POOL=[["cafe","le café","the coffee"],["gare","la gare","the train station"],["boulangerie","la boulangerie","the bakery"],["croissant","le croissant","the croissant"],["hotel","l'hôtel","the hotel"],["market","le marché","the market"],["supermarket","le supermarché","the supermarket"],["pharmacy","la pharmacie","the pharmacy"],["school","l'école","the school"],["family","la famille","the family"],["paris","Paris","Paris"],["flower","la fleur","the flower"]];
+let gameTimer=null;
+function shuffle(a){return a.map(x=>[Math.random(),x]).sort((x,y)=>x[0]-y[0]).map(x=>x[1])}
 function puzzleView(){const tabs=`<div class="tabs tabs3" role="tablist" aria-label="Puzzle, speaking and writing">
- ${[["puzzle","🧩 Puzzle"],["speaking","🎤 Speaking"],["writing","✍️ Writing"]].map(t=>`<button role="tab" aria-selected="${puzzleTab===t[0]}" class="${puzzleTab===t[0]?"on":""}" onclick="puzzleTab='${t[0]}';game=null;render()">${t[1]}</button>`).join("")}</div>`;
+ ${[["puzzle","🧩 Puzzle"],["speaking","🎤 Speaking"],["writing","✍️ Writing"]].map(t=>`<button role="tab" aria-selected="${puzzleTab===t[0]}" class="${puzzleTab===t[0]?"on":""}" onclick="puzzleTab='${t[0]}';stopGameTimer();game=null;render()">${t[1]}</button>`).join("")}</div>`;
  if(puzzleTab==="speaking")return tabs+practiceView("speaking");
  if(puzzleTab==="writing")return tabs+practiceView("writing");
+ const unlocked=(S.puzzleWins||0)>=3;
  return tabs+`<h1 style="font-size:24px;margin:4px 0">🧩 Puzzle</h1>
- <p class="dim" style="font-weight:700">${S.premium?"👑 Premium — unlimited plays, instant hints":`Free plays today: ${Math.max(0,3-playsToday())}/3 · then watch an ad for 3 more, or go Premium`} · Score is in Profile</p>
- <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${LEVELS.map((l,i)=>`<button class="chip" style="${i===levelIdx?"background:var(--rouge);color:#fff":""}" onclick="levelIdx=${i};game=null;render()">${esc(l[0])}</button>`).join("")}</div>
+ <p class="dim" style="font-weight:700">${S.premium?"👑 Premium — unlimited plays, instant hints":`Free plays today: ${Math.max(0,3-playsToday())}/3 · then watch an ad for 3 more, or go Premium`} · ❤️ 3 hearts · 🔥 combo bonus · Score is in Profile</p>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${LEVELS.map((l,i)=>`<button class="chip" style="${i===levelIdx?"background:var(--rouge);color:#fff":""}" onclick="levelIdx=${i};stopGameTimer();game=null;render()">${esc(l[0])}</button>`).join("")}</div>
  ${game?gameHtml():`<section class="card"><h2 style="margin-top:0">Choose a game · ${esc(LEVELS[levelIdx][0])}</h2>
-  <p class="small" style="font-weight:900">⭐ 3 most popular — free</p>
-  ${[["quiz","❓ Quiz — choose the meaning"],["listen","👂 Listen & choose"],["match","🃏 Match the pairs"]].map(g=>
-  `<button class="opt" onclick="startGame('${g[0]}')">${g[1]}</button>`).join("")}
-  <p class="small" style="font-weight:900">🔓 More puzzles — unlock after level up (win 3 rounds · ${Math.min(3,S.puzzleWins||0)}/3)</p>
-  ${[["scramble","🔤 Scramble — build the phrase"],["gender","⚖️ Le or La? — gender"],["missing","🧩 Missing word"],["truefalse","✅ True or False?"]].map(g=>(S.puzzleWins||0)>=3?
-  `<button class="opt" onclick="startGame('${g[0]}')">${g[1]}</button>`:
-  `<button class="opt" style="opacity:.6" onclick="toast('🔒 Win ${3-(S.puzzleWins||0)} more round(s) to level up and unlock this puzzle')">🔒 ${g[1]}</button>`).join("")}
-  <p class="dim small">Speaking and Writing are inside this Puzzle tab above. Stuck? Hint = one short ad, Premium = instant hint, no ad.</p></section>`}`}
-function startGame(type){gatePlay(()=>{const ph=LEVELS[levelIdx][1];const i=Math.floor(Math.random()*ph.length);
- game={type,i,answered:false,score:0,round:1,hint:false,picked:[]};render()})}
-function gameHtml(){const ph=LEVELS[levelIdx][1],p=ph[game.i];
- const others=ph.filter((_,j)=>j!==game.i).slice(0,3);
- const head=`<section class="card"><p class="small dim" style="font-weight:900">${game.type.toUpperCase()} · ROUND ${game.round}</p>`;
- const foot=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+  <p class="small" style="font-weight:900">⭐ 3 most popular — free · 10 rounds each</p>
+  ${GAME_TIERS.map(g=>`<button class="opt" onclick="startGame('${g[0]}')">${g[1]}</button>`).join("")}
+  <p class="small" style="font-weight:900">${unlocked?"🔓":"🔒"} More games ${unlocked?"— unlocked!":"— unlock after level up (win 3 rounds · "+Math.min(3,S.puzzleWins||0)+"/3)"}</p>
+  ${GAME_MORE.map(g=>unlocked?`<button class="opt" onclick="startGame('${g[0]}')">${g[1]}</button>`:
+  `<button class="opt" style="opacity:.6" onclick="toast('🔒 Win ${3-(S.puzzleWins||0)} more round(s) to level up and unlock this game')">🔒 ${g[1]}</button>`).join("")}
+  <p class="dim small">Speaking and Writing are inside this Puzzle tab above. Wrong answers come back as weak-word review. Stuck? Hint = one short ad, Premium = instant hint, no ad.</p></section>`}`}
+function stopGameTimer(){if(gameTimer){clearInterval(gameTimer);gameTimer=null}}
+function startGame(type){gatePlay(()=>{stopGameTimer();
+ game={type,i:0,answered:false,score:0,correct:0,round:1,total:type==="memory"?1:10,hearts:3,combo:0,bestCombo:0,hint:false,picked:[],feedback:"",finished:false,timeLeft:30,moves:0,flipped:[],matched:[],cards:[]};
+ if(type==="memory"){const ph=shuffle(LEVELS[levelIdx][1]).slice(0,6);
+  game.cards=shuffle(ph.flatMap((p,j)=>[{id:j+"f",pair:j,text:p[0]},{id:j+"e",pair:j,text:p[1]}]))}
+ setupRound();render();
+ if(type==="speed"){gameTimer=setInterval(()=>{if(!game||game.type!=="speed"||game.finished){stopGameTimer();return}
+   game.timeLeft--;const el=document.getElementById("speedTime"),bar=document.getElementById("speedBar");
+   if(el)el.textContent="⏱️ "+Math.max(0,game.timeLeft)+"s";if(bar)bar.style.width=Math.max(0,game.timeLeft/30*100)+"%";
+   if(game.timeLeft<=0){stopGameTimer();game.finished=true;finishGame();render()}},1000)}})}
+function setupRound(){const ph=LEVELS[levelIdx][1];let i=Math.floor(Math.random()*ph.length);
+ if(game.round>1&&ph.length>1){let guard=0;while(i===game.i&&guard++<9)i=Math.floor(Math.random()*ph.length)}
+ game.i=i;game.answered=false;game.hint=false;game.picked=[];game.feedback="";
+ const p=ph[i],others=shuffle(ph.filter((_,j)=>j!==i)).slice(0,3);game.others=others;
+ game.opts=shuffle([p,...others]);
+ if(game.type==="gender"){const pool=OBJECTS.filter(o=>/^(le|la) /.test(o[0]));game.obj=pool[Math.floor(Math.random()*pool.length)]}
+ if(game.type==="picture"){game.pic=PIC_POOL[Math.floor(Math.random()*PIC_POOL.length)];
+  game.picOpts=shuffle([game.pic,...shuffle(PIC_POOL.filter(x=>x!==game.pic)).slice(0,3)])}
+ if(game.type==="missing"){const words=p[0].replace(/[.!?]/g,"").split(" ");game.wi=words.length>2?1:0;game.want=words[game.wi];
+  game.shown=words.map((w,j)=>j===game.wi?"_____":w).join(" ");
+  game.missOpts=shuffle([game.want,...others.map(x=>x[0].replace(/[.!?]/g,"").split(" ")[0])])}
+ if(game.type==="spell"){const words=p[0].replace(/[^A-Za-zÀ-ÿ' ]/g,"").split(" ").filter(w=>w.length>=3);
+  game.want=(words[0]||p[0]).toLowerCase();game.tiles=shuffle(game.want.split("").map((c,j)=>c+"#"+j))}
+ if(game.type==="truefalse"){game.fake=Math.random()<.5;game.shown=game.fake?others[0][1]:p[1]}}
+function gameHead(){const pct=game.type==="memory"?Math.round(game.matched.length/6*100):Math.round((game.round-1)/game.total*100);
+ return `<section class="card"><p class="small dim" style="font-weight:900">${game.type.toUpperCase()}${game.type==="memory"?"":" · ROUND "+game.round+"/"+game.total}
+  <span class="hearts" aria-label="${game.hearts} hearts">${"❤️".repeat(Math.max(0,game.hearts))}${"🤍".repeat(Math.max(0,3-game.hearts))}</span>
+  ${game.combo>=2?`<span class="combo">🔥 x${game.combo} combo</span>`:""}</p>
+  <div class="gamebar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>`}
+function gameFoot(p){return `${game.feedback?`<div class="feedback ${game.lastOk?"ok":"no"}">${esc(game.feedback)}</div>`:""}
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
   ${game.hint?`<span class="chip">💡 Hint: ${esc(p[1])}</span>`:`<button class="chip" onclick="hintAd()">💡 Hint ${S.premium?"(Premium, instant)":"(watch ad)"}</button>`}
-  ${game.answered?`<button class="btn" onclick="nextRound()">Next →</button>`:""}
-  <button class="btn-soft" onclick="game=null;render()">← Games</button></div></section>`;
+  ${game.answered&&!game.finished?`<button class="btn" onclick="nextRound()">${game.round>=game.total||game.hearts<=0?"See result 🏆":"Next →"}</button>`:""}
+  <button class="btn-soft" onclick="stopGameTimer();game=null;render()">← Games</button></div></section>`}
+function optBtn(label,got,want,correctLabel){const cls=game.answered?(label===correctLabel?"right":(label===got?"wrong shake":"")):"";
+ return `<button class="opt ${cls}" ${game.answered?"disabled":""} onclick="answerGame(${jsq(got)},${jsq(want)})">${esc(label)}</button>`}
+function gameHtml(){const ph=LEVELS[levelIdx][1],p=ph[game.i];
+ if(game.finished){const acc=game.type==="memory"?100:Math.round(game.correct/Math.max(1,game.round-(game.answered?0:1))*100);
+  const stars=acc>=90?"⭐⭐⭐":acc>=70?"⭐⭐☆":acc>=40?"⭐☆☆":"☆☆☆";
+  return `<section class="card" style="text-align:center"><div class="stars">${stars}</div>
+   <h2>${game.hearts<=0&&game.type!=="memory"?"💪 Out of hearts — good try!":"🎉 Game complete!"}</h2>
+   <p style="font-weight:900">✅ ${game.correct} correct · 🔥 best combo x${game.bestCombo} · ⭐ +${game.score} XP${game.type==="memory"?" · 🃏 "+game.moves+" moves":""}</p>
+   <p class="dim" style="font-weight:700">Score and XP are saved in your Profile. Weak words will come back for review.</p>
+   <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+   <button class="btn" onclick="startGame('${game.type}')">▶ Play again</button>
+   <button class="btn-soft" onclick="game=null;render()">← Games</button></div></section>`}
+ const head=gameHead(),foot=gameFoot(p);
+ if(game.type==="memory")return head+`<h2>🧠 Match French ↔ English</h2>
+  <p class="dim" style="font-weight:700">Pairs: ${game.matched.length}/6 · Moves: ${game.moves}</p>
+  <div class="memgrid">${game.cards.map((c,j)=>{const open=game.flipped.includes(j)||game.matched.includes(c.pair);
+   return `<button class="memcard ${open?"open":""} ${game.matched.includes(c.pair)?"done":""}" aria-label="${open?esc(c.text):"Hidden card"}" onclick="flipMem(${j})">${open?esc(c.text):"🇫🇷"}</button>`}).join("")}</div>`+foot;
+ if(game.type==="speed")return head+`<h2>⚡ Speed round <span id="speedTime">⏱️ ${game.timeLeft}s</span></h2>
+  <div class="timerbar"><i id="speedBar" style="width:${game.timeLeft/30*100}%"></i></div>
+  <p style="font-size:20px;font-weight:900">« ${esc(p[0])} » means…</p>${listenBtn(p[0])}
+  ${game.opts.map(o=>`<button class="opt" onclick="answerSpeed(${jsq(o[1])},${jsq(p[1])})">${esc(o[1])}</button>`).join("")}`+foot;
+ if(game.type==="dictation")return head+`<h2>🎧 Dictation — type what you hear</h2>
+  <div style="display:flex;gap:8px">${listenBtn(p[0])}${slowBtn(p[0])}</div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px">${"àâéèêëîïôöùûüçœ".split("").map(c=>`<button class="chip" aria-label="Insert ${c}" onclick="addAccent('${c}')">${c}</button>`).join("")}</div>
+  <input class="field" id="writeIn" aria-label="Type the French you hear" placeholder="Écrivez ce que vous entendez…" autocomplete="off">
+  ${game.answered?"":`<button class="btn-blue" onclick="checkDictation()">Check</button>`}`+foot;
+ if(game.type==="picture"){const pic=game.pic;return head+`<h2>🖼️ What is this in French?</h2>
+  <img src="assets/photos/${pic[0]}.webp" alt="Photo to name in French" style="width:100%;max-height:300px;object-fit:cover;border-radius:18px" onerror="this.remove()">
+  ${game.picOpts.map(o=>optBtn(o[1],o[1],pic[1],pic[1])).join("")}
+  ${game.answered?listenBtn(pic[1]):""}`+foot}
+ if(game.type==="spell")return head+`<h2>🔗 Spell it: “${esc(p[1])}”</h2>${listenBtn(p[0])}
+  <p style="font-size:26px;font-weight:900;letter-spacing:3px;min-height:36px">${esc(game.picked.map(x=>x.split("#")[0]).join("")||"…")}</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">${game.tiles.map(t=>`<button class="chip tile" ${game.picked.includes(t)?"disabled":""} onclick="pickTile(${jsq(t)})">${esc(t.split("#")[0])}</button>`).join("")}</div>
+  <div style="display:flex;gap:8px;margin-top:12px">${game.answered?"":`<button class="btn" onclick="checkSpell()">Check</button>`}
+  <button class="btn-soft" onclick="game.picked=[];render()">Clear</button></div>`+foot;
  if(game.type==="quiz")return head+`<h2>What does « ${esc(p[0])} » mean?</h2>${listenBtn(p[0])}
-  ${[p,...others].sort(()=>Math.random()-.5).map(o=>`<button class="opt ${game.answered?(o[1]===p[1]?"right":"wrong"):""}" ${game.answered?"disabled":""} onclick="answerGame(${jsq(o[1])},${jsq(p[1])})">${esc(o[1])}</button>`).join("")}`+foot;
- if(game.type==="listen")return head+`<h2>👂 Listen, then choose what you heard</h2>${listenBtn(p[0])} ${slowBtn(p[0])}
-  ${[p,...others].sort(()=>Math.random()-.5).map(o=>`<button class="opt ${game.answered?(o[0]===p[0]?"right":"wrong"):""}" ${game.answered?"disabled":""} onclick="answerGame(${jsq(o[0])},${jsq(p[0])})">${esc(o[0])}</button>`).join("")}`+foot;
+  ${game.opts.map(o=>optBtn(o[1],o[1],p[1],p[1])).join("")}`+foot;
+ if(game.type==="listen")return head+`<h2>👂 Listen, then choose what you heard</h2>
+  <div style="display:flex;gap:8px">${listenBtn(p[0])}${slowBtn(p[0])}</div>
+  ${game.opts.map(o=>optBtn(o[0],o[0],p[0],p[0])).join("")}`+foot;
  if(game.type==="scramble"){const words=p[0].replace(/[.!?]/g,"").split(" ");
-  return head+`<h2>🔤 Build: “${esc(p[1])}”</h2><p style="font-size:22px;font-weight:900;min-height:32px">${esc(game.picked.join(" ")||"…")}</p>
-  <div style="display:flex;gap:8px;flex-wrap:wrap">${words.map((w,j)=>`<button class="chip" ${game.picked.includes(w+"#"+j)?"disabled":""} onclick="pickWord(${jsq(w+"#"+j)})">${esc(w)}</button>`).join("")}</div>
-  <div style="display:flex;gap:8px;margin-top:12px"><button class="btn" onclick="checkScramble()">Check</button>
-  <button class="btn-soft" onclick="game.picked=[];render()">Clear</button></div>
-  ${game.answered?`<p style="font-weight:900">${game.score?"✅":"💪"} ${esc(p[0])}</p>`:""}`+foot}
- if(game.type==="gender"){const pool=OBJECTS.filter(o=>/^(le|la) /.test(o[0]));const o=pool[game.i%pool.length];const art=o[0].split(" ")[0],noun=o[0].slice(art.length+1);
-  return head+`<h2>⚖️ Le or La?</h2><p style="font-size:22px;font-weight:900">___ ${esc(noun)} <span class="dim small">(${esc(o[1])})</span></p>${listenBtn(o[0])}
-  ${["le","la"].map(a=>`<button class="opt ${game.answered?(a===art?"right":"wrong"):""}" ${game.answered?"disabled":""} onclick="answerGame('${a}','${art}')">${a} ${esc(noun)}</button>`).join("")}`+foot}
- if(game.type==="missing"){const words=p[0].replace(/[.!?]/g,"").split(" ");const wi=words.length>2?1:0;const want=words[wi];
-  const shown=words.map((w,j)=>j===wi?"_____":w).join(" ");
-  const opts=[want,...ph.filter((_,j)=>j!==game.i).map(x=>x[0].replace(/[.!?]/g,"").split(" ")[0])].slice(0,4);
-  return head+`<h2>🧩 Missing word</h2><p class="dim" style="font-weight:800">“${esc(p[1])}”</p><p style="font-size:20px;font-weight:900">${esc(shown)}</p>${listenBtn(p[0])}
-  ${opts.sort(()=>Math.random()-.5).map(o=>`<button class="opt ${game.answered?(o===want?"right":"wrong"):""}" ${game.answered?"disabled":""} onclick="answerGame(${jsq(o)},${jsq(want)})">${esc(o)}</button>`).join("")}`+foot}
- if(game.type==="truefalse"){const fake=game.i%2===1;const shown=fake?others[0][1]:p[1];
-  return head+`<h2>✅ True or False?</h2><p style="font-size:20px;font-weight:900">« ${esc(p[0])} » = “${esc(shown)}”</p>${listenBtn(p[0])}
-  ${[["true","✅ True"],["false","❌ False"]].map(o=>`<button class="opt ${game.answered?(o[0]===String(!fake)?"right":"wrong"):""}" ${game.answered?"disabled":""} onclick="answerGame('${o[0]}','${!fake}')">${o[1]}</button>`).join("")}`+foot}
+  if(!game.tiles)game.tiles=shuffle(words.map((w,j)=>w+"#"+j));
+  return head+`<h2>🔤 Build: “${esc(p[1])}”</h2><p style="font-size:22px;font-weight:900;min-height:32px">${esc(game.picked.map(x=>x.split("#")[0]).join(" ")||"…")}</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">${game.tiles.map(t=>`<button class="chip" ${game.picked.includes(t)?"disabled":""} onclick="pickWord(${jsq(t)})">${esc(t.split("#")[0])}</button>`).join("")}</div>
+  <div style="display:flex;gap:8px;margin-top:12px">${game.answered?"":`<button class="btn" onclick="checkScramble()">Check</button>`}
+  <button class="btn-soft" onclick="game.picked=[];render()">Clear</button></div>`+foot}
+ if(game.type==="gender"){const o=game.obj,art=o[0].split(" ")[0],noun=o[0].slice(art.length+1);
+  return head+`<h2>⚖️ Le or La?</h2><p style="font-size:22px;font-weight:900">___ ${esc(noun)} <span class="dim small">(${esc(o[1])})</span></p>
+  ${game.answered?listenBtn(o[0]):""}
+  ${["le","la"].map(a=>optBtn(a+" "+noun,a,art,art+" "+noun)).join("")}`+foot}
+ if(game.type==="missing")return head+`<h2>🧩 Missing word</h2><p class="dim" style="font-weight:800">“${esc(p[1])}”</p>
+  <p style="font-size:20px;font-weight:900">${esc(game.shown)}</p>${listenBtn(p[0])}
+  ${game.missOpts.map(o=>optBtn(o,o,game.want,game.want)).join("")}`+foot;
+ if(game.type==="truefalse")return head+`<h2>✅ True or False?</h2>
+  <p style="font-size:20px;font-weight:900">« ${esc(p[0])} » = “${esc(game.shown)}”</p>${listenBtn(p[0])}
+  ${[["true","✅ True"],["false","❌ False"]].map(o=>optBtn(o[1],o[0],String(!game.fake),game.fake?"❌ False":"✅ True")).join("")}`+foot;
  return head+`<h2>🃏 Tap the French for “${esc(p[1])}”</h2>
-  ${[p,...others].sort(()=>Math.random()-.5).map(o=>`<button class="opt ${game.answered?(o[0]===p[0]?"right":"wrong"):""}" ${game.answered?"disabled":""} onclick="answerGame(${jsq(o[0])},${jsq(p[0])})">${esc(o[0])} <span class="dim small">· ${esc(o[1])}</span></button>`).join("")}`+foot}
-function answerGame(got,want){if(game.answered)return;game.answered=true;
- if(got===want){game.score+=10;S.xp+=10;S.puzzleWins=(S.puzzleWins||0)+1;confetti();toast("✅ Correct! +10 XP")}else{S.weak.push(want);toast("💪 Correct answer: "+want)}save();render()}
+  ${game.opts.map(o=>optBtn(o[0],o[0],p[0],p[0])).join("")}`+foot}
+function scoreAnswer(ok,want){game.lastOk=ok;
+ if(ok){game.combo++;game.bestCombo=Math.max(game.bestCombo,game.combo);game.correct++;
+  const xp=10+Math.min(10,(game.combo-1)*2);game.score+=xp;S.xp+=xp;S.puzzleWins=(S.puzzleWins||0)+1;
+  game.feedback="✅ Correct! +"+xp+" XP"+(game.combo>=2?" · 🔥 x"+game.combo+" combo":"");
+  if(game.combo===3||game.combo===5)confetti()}
+ else{game.combo=0;game.hearts--;if(want&&!S.weak.includes(want))S.weak.push(want);
+  game.feedback="💪 Correct answer: "+want}
+ save()}
+function finishGame(){if(game.score>0&&game.correct>=7)confetti();save()}
+function answerGame(got,want){if(game.answered)return;game.answered=true;game.lastGot=got;
+ scoreAnswer(got===want,want);render()}
+function answerSpeed(got,want){if(game.finished)return;const ok=got===want;
+ if(ok){game.combo++;game.bestCombo=Math.max(game.bestCombo,game.combo);game.correct++;game.score+=10;S.xp+=10;S.puzzleWins=(S.puzzleWins||0)+1}
+ else{game.combo=0;if(!S.weak.includes(want))S.weak.push(want)}
+ game.round++;save();setupRound();render()}
+function flipMem(j){if(game.finished||game.flipped.includes(j)||game.matched.includes(game.cards[j].pair))return;
+ game.flipped.push(j);
+ if(game.flipped.length===2){game.moves++;const[a,b]=game.flipped.map(x=>game.cards[x]);
+  if(a.pair===b.pair){game.matched.push(a.pair);game.correct++;game.score+=10;S.xp+=10;S.puzzleWins=(S.puzzleWins||0)+1;
+   game.feedback="✅ Pair matched! +10 XP";game.lastOk=true;game.flipped=[];
+   if(game.matched.length>=6){game.finished=true;game.hearts=3;finishGame()}}
+  else{game.feedback="💪 Not a pair — remember the cards!";game.lastOk=false;
+   const f=game.flipped.slice();setTimeout(()=>{if(game&&game.type==="memory"){game.flipped=game.flipped.filter(x=>!f.includes(x));render()}},750)}}
+ save();render()}
+function checkDictation(){if(game.answered)return;const p=LEVELS[levelIdx][1][game.i];
+ const got=($("#writeIn")||{}).value||"";game.answered=true;
+ scoreAnswer(norm(got)===norm(p[0]),p[0]);render()}
+function pickTile(t){game.picked.push(t);render()}
+function checkSpell(){if(game.answered)return;game.answered=true;
+ scoreAnswer(game.picked.map(x=>x.split("#")[0]).join("")===game.want,game.want);render()}
 function pickWord(w){game.picked.push(w);render()}
-function checkScramble(){const p=LEVELS[levelIdx][1][game.i];
+function checkScramble(){if(game.answered)return;const p=LEVELS[levelIdx][1][game.i];
  const got=game.picked.map(x=>x.split("#")[0]).join(" ").toLowerCase();
  const want=p[0].replace(/[.!?]/g,"").toLowerCase();game.answered=true;
- if(got===want){game.score+=10;S.xp+=10;S.puzzleWins=(S.puzzleWins||0)+1;confetti();toast("✅ Perfect sentence! +10 XP")}else{S.weak.push(p[0]);toast("💪 Correct: "+p[0])}save();render()}
-function nextRound(){const ph=LEVELS[levelIdx][1];let i;do{i=Math.floor(Math.random()*ph.length)}while(i===game.i&&ph.length>1);
- game={...game,i,answered:false,round:game.round+1,hint:false,picked:[]};render()}
+ scoreAnswer(got===want,p[0]);render()}
+function nextRound(){if(game.round>=game.total||game.hearts<=0){game.finished=true;finishGame();render();return}
+ game.round++;game.tiles=null;setupRound();render()}
 function hintAd(){if(S.premium){if(game)game.hint=true;render();return}adCb=()=>{if(game)game.hint=true;render()};adSec=5;render();
  const t=setInterval(()=>{adSec--;if(adSec<=0)clearInterval(t);render()},1000)}
 function practiceView(kind){const lv=LEVELS[levelIdx],idx=kind==="speaking"?speakIdx:writeIdx;
@@ -713,48 +883,94 @@ function toggleKnown(en,fr){const i=S.knownWords.indexOf(en);
 function nextSunday(){const d=new Date();d.setDate(d.getDate()+((7-d.getDay())%7||7));
  return d.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})}
 function notifs(){const items=[];
- if(!S.account)items.push({id:"guest",icon:"👤",title:"Guest mode day "+Math.max(1,guestDay)+"/7",body:"Create a free ID to keep progress, score and certificates. Guest ends after 7 days.",go:"auth"});
- if(S.prefs.notifDailyWords)items.push({id:"words-"+today(),icon:"🔔",title:"Today's 4 French words",body:dailyWords().map(w=>w[1]).join(" · ")+" — at "+(S.prefs.wordTimes||[]).join(", ")+". Never repeat.",go:"notifications"});
- if(S.reminder)items.push({id:"reminder",icon:"⏰",title:"Daily lesson reminder "+(S.prefs.reminderTime||"19:00"),body:"Your evening French reminder is ON.",go:"video"});
- items.push({id:"newvideo",icon:"🎬",title:"New video: Day 28 — Son vs Sont",body:"Day 1–30 unlocked. Day 31–100 coming soon.",go:"video"});
- if(S.prefs.notifSundayExam)items.push({id:"exam",icon:"📝",title:"Sunday exam 10:00 Paris",body:"Next: "+nextSunday()+". 40 questions, Word Basket words included. Free, never Premium-locked.",go:"profile"});
+ if(!S.account)items.push({id:"guest",icon:"👤",cat:"account",when:"Account",title:"Guest mode day "+Math.max(1,guestDay)+"/7",body:"Create a free ID to keep progress, score and certificates. Guest ends after 7 days.",go:"auth"});
+ if(S.prefs.notifDailyWords)items.push({id:"words-"+today(),icon:"🔔",cat:"learning",when:"Today",title:"Today's 4 French words",body:dailyWords().map(w=>w[1]).join(" · ")+" — at "+(S.prefs.wordTimes||[]).join(", ")+". Never repeat.",go:"notifications"});
+ if(S.reminder)items.push({id:"reminder",icon:"⏰",cat:"learning",when:"Today",title:"Daily lesson reminder "+(S.prefs.reminderTime||"19:00"),body:"Your evening French reminder is ON.",go:"video"});
+ items.push({id:"newvideo",icon:"🎬",cat:"learning",when:"Today",title:"New video: Day 28 — Son vs Sont",body:"Day 1–30 unlocked. Day 31–100 coming soon.",go:"video"});
+ items.push({id:"quiz",icon:"🧩",cat:"learning",when:"Today",title:"Quick quiz waiting",body:"Answer today's feed quiz. Answered quizzes never repeat.",go:"home"});
+ if(S.prefs.notifSundayExam)items.push({id:"exam",icon:"📝",cat:"learning",when:"This week",title:"Sunday exam 10:00 Paris",body:"Next: "+nextSunday()+". 40 mixed questions, Word Basket words included. Free, never Premium-locked.",go:"profile"});
+ items.push({id:"basket",icon:"🧺",cat:"learning",when:"This week",title:"Word Basket",body:S.basket.length?S.basket.length+" word(s) saved — listen, review, mark I know this word.":"Save words with 🧺 and they collect here.",go:"notifications"});
  const likes=Object.values(S.likes||{}).filter(Boolean).length,cm=Object.values(S.comments||{}).reduce((a,c)=>a+(c?c.length:0),0);
- if(S.prefs.notifSocial&&(likes||cm))items.push({id:"social",icon:"👥",title:"Likes & comments",body:likes+" like(s), "+cm+" comment(s) on your French moments.",go:"profile"});
- items.push({id:"basket",icon:"🧺",title:"Word Basket",body:S.basket.length?S.basket.length+" word(s) saved — listen, review, mark I know this word.":"Save words with 🧺 and they collect here.",go:"notifications"});
- items.push({id:"quiz",icon:"🧩",title:"Quick quiz waiting",body:"Answer today's feed quiz. Answered quizzes never repeat.",go:"home"});
- items.push({id:"premium",icon:"👑",title:"Premium plans",body:"€3 / €6 / €10 / €18 — unlimited practice, videos always free.",go:"premium"});
+ if(S.prefs.notifSocial&&(likes||cm))items.push({id:"social",icon:"👥",cat:"social",when:"Social",title:"Likes & comments",body:likes+" like(s), "+cm+" comment(s) on your French moments.",go:"profile"});
+ items.push({id:"premium",icon:"👑",cat:"account",when:"Account",title:"Premium plans",body:"€3 / €6 / €10 / €18 — unlimited practice, videos always free.",go:"premium"});
  return items}
 const unread=()=>notifs().filter(n=>!S.notifRead.includes(n.id)).length;
-function notifView(){const dw=dailyWords();return `<h1 style="font-size:24px;margin:4px 0">🔔 Notifications</h1>
+let notifFilter="all";
+function notifView(){const dw=dailyWords(),all=notifs(),un=unread();
+ const shown=all.filter(n=>notifFilter==="all"||n.cat===notifFilter);
+ const groups=["Today","This week","Social","Account"].map(g=>[g,shown.filter(n=>n.when===g)]).filter(x=>x[1].length);
+ const weak=[...new Set(S.weak||[])].slice(-8);
+ return `<div class="notifhead"><h1>🔔 Notifications</h1>
+  ${un?`<span class="unreadpill">${un} new</span><button class="chip" onclick="S.notifRead=notifs().map(n=>n.id);save();render()">Mark all read</button>`:`<span class="dim small" style="font-weight:800">All caught up ✅</span>`}</div>
+ <div class="notiffilters" role="tablist" aria-label="Notification filters">
+  ${[["all","All"],["learning","📚 Learning"],["social","👥 Social"],["account","👤 Account"]].map(f=>
+   `<button role="tab" aria-selected="${notifFilter===f[0]}" class="chip ${notifFilter===f[0]?"on":""}" onclick="notifFilter='${f[0]}';render()">${f[1]}</button>`).join("")}</div>
  <section class="card" aria-label="Today's four words"><h2 style="margin-top:0">🔔 Today's 4 words · never repeat</h2>
- <p class="dim small" style="font-weight:700">Sent ${(S.prefs.wordTimes||["08:00","12:00","16:00","19:00"]).join(" · ")} · saved in your Word Basket · Sunday exam asks these words</p>
- ${dw.map((w,i)=>`<div style="display:flex;gap:8px;align-items:center;border-top:1px solid var(--border);padding:10px 0">
-  <span class="chip">${(S.prefs.wordTimes||[])[i]||""}</span>
-  <div style="flex:1"><b>${esc(w[1])}</b><div class="dim small">${esc(w[0])} · ${esc(w[3])}</div></div>${listenBtn(w[1])}
-  <button class="chip" onclick="saveWord(${jsq(w[1])},${jsq(w[0])})">🧺</button>
-  <button class="chip" style="${S.knownWords.includes(w[0])?"background:var(--bleu);color:#fff":""}" onclick="toggleKnown(${jsq(w[0])},${jsq(w[1])})">${S.knownWords.includes(w[0])?"✅ I know this":"I know this word"}</button></div>`).join("")}</section>
+ <p class="dim small" style="font-weight:700">Sent ${(S.prefs.wordTimes||["08:00","12:00","16:00","19:00"]).join(" · ")} · Sunday exam asks these words</p>
+ <div class="wordgrid">${dw.map((w,i)=>`<div class="wordcard">
+   <span class="timepill">${(S.prefs.wordTimes||[])[i]||""}</span>
+   <div style="font-size:20px;font-weight:900;margin:8px 0 2px">${esc(w[1])}</div>
+   <div class="dim small" style="font-weight:700">${esc(w[0])} · ${esc(w[3])}</div>
+   <div style="display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap">${listenBtn(w[1])}${slowBtn(w[1])}
+   <button class="chip" aria-label="Save ${esc(w[1])} to Word Basket" onclick="saveWord(${jsq(w[1])},${jsq(w[0])})">🧺</button>
+   <button class="chip" style="${S.knownWords.includes(w[0])?"background:var(--bleu);color:#fff":""}" onclick="toggleKnown(${jsq(w[0])},${jsq(w[1])})">${S.knownWords.includes(w[0])?"✅ Known":"I know this"}</button></div></div>`).join("")}</div></section>
  <section class="card" aria-label="Word Basket"><h2 style="margin-top:0">🧺 Word Basket (${S.basket.length})</h2>
- ${S.basket.length?S.basket.map(w=>`<div style="display:flex;gap:8px;align-items:center;border-top:1px solid var(--border);padding:10px 0">
-  <div style="flex:1"><b>${esc(w.fr)}</b><div class="dim small">${esc(w.en)}${w.learned||w.known?" · ✅ known":""}</div></div>${listenBtn(w.fr)}
-  <button class="chip" aria-label="Remove ${esc(w.fr)} from basket" onclick="saveWord(${jsq(w.fr)},${jsq(w.en)})">✕</button></div>`).join("")
+ ${S.basket.length?`<div class="basketgrid">${S.basket.map(w=>`<div class="wordcard">
+   <b>${esc(w.fr)}</b><div class="dim small" style="font-weight:700">${esc(w.en)}${w.learned||w.known?" · ✅ known":""}</div>
+   <div style="display:flex;gap:8px;align-items:center;margin-top:8px">${listenBtn(w.fr)}${slowBtn(w.fr)}
+   <button class="chip" aria-label="Remove ${esc(w.fr)} from basket" onclick="saveWord(${jsq(w.fr)},${jsq(w.en)})">✕</button></div></div>`).join("")}</div>`
  :`<p class="dim" style="font-weight:700">Your basket is empty. Tap 🧺 on any word or phrase to save it here.</p>
    <button class="btn" onclick="openDict('')">📖 Find words in the dictionary</button>`}
- ${S.weak.length?`<p class="small" style="font-weight:800">💪 Weak words to review: ${esc([...new Set(S.weak)].slice(-8).join(" · "))}</p>`:""}</section>
- <div style="display:flex;justify-content:space-between;align-items:center"><h2>All notifications</h2>
- <button class="chip" onclick="S.notifRead=notifs().map(n=>n.id);save();render()">Mark all read</button></div>
- ${notifs().map(n=>`<button class="card" style="width:100%;text-align:left;display:flex;gap:12px;align-items:center;${S.notifRead.includes(n.id)?"opacity:.65":""}" onclick="openNotif('${n.id}','${n.go}')">
-  <span style="font-size:22px">${n.icon}</span><span style="flex:1"><b>${esc(n.title)}</b>
-  <span class="dim small" style="display:block;font-weight:700">${esc(n.body)}</span></span>
-  ${S.notifRead.includes(n.id)?"":'<span style="width:12px;height:12px;border-radius:999px;background:var(--rouge)"></span>'}</button>`).join("")}`}
+ ${weak.length?`<h3>💪 Weak words to review</h3><div style="display:flex;gap:8px;flex-wrap:wrap">${weak.map(w=>
+   `<span class="chip" style="display:inline-flex;gap:6px;align-items:center">${esc(w)} ${listenBtn(w)}</span>`).join("")}</div>`:""}</section>
+ ${groups.length?groups.map(([g,items])=>`<div class="notifgroup">${g}</div>
+  ${items.map(n=>{const read=S.notifRead.includes(n.id);return `<button class="notifrow ${read?"read":"unread"}" onclick="openNotif('${n.id}','${n.go}')">
+   <span class="notificon" aria-hidden="true">${n.icon}</span>
+   <span style="flex:1;min-width:0"><span class="notifmeta">${esc(n.when)} · ${esc(n.cat)}</span>
+   <span class="notiftitle" style="display:block">${esc(n.title)}</span>
+   <span class="notifbody">${esc(n.body)}</span></span>
+   ${read?"":'<span class="notifdot" aria-label="Unread"></span>'}<span aria-hidden="true" style="font-weight:900;color:var(--dim)">›</span></button>`}).join("")}`).join("")
+ :`<section class="card" style="text-align:center"><div style="font-size:40px">🔔</div><p style="font-weight:900">Nothing here yet</p><p class="dim" style="font-weight:700">New learning, social and account updates will appear here.</p></section>`}`}
 function openNotif(id,goTo){if(!S.notifRead.includes(id))S.notifRead.push(id);save();
  if(goTo==="auth"){authOpen=true;render()}else go(goTo)}
 /* ---------- profile / friends / chat ---------- */
+function trophies(){const d=S.details||{};
+ return [["🏆","First steps","Earn 100 XP",S.xp>=100,Math.min(100,S.xp)+"/100 XP"],
+ ["⭐","XP star","Earn 500 XP",S.xp>=500,Math.min(500,S.xp)+"/500 XP"],
+ ["🔥","On fire","7 day streak",(S.streak||0)>=7,(S.streak||0)+"/7 days"],
+ ["🎬","Lesson hero","Finish 10 lessons",(S.done||[]).length>=10,(S.done||[]).length+"/10 lessons"],
+ ["🧩","Puzzle pro","Win 10 puzzle rounds",(S.puzzleWins||0)>=10,(S.puzzleWins||0)+"/10 wins"],
+ ["🧺","Word collector","Save 20 basket words",(S.basket||[]).length>=20,(S.basket||[]).length+"/20 words"],
+ ["✅","Word master","Know 20 words",(S.knownWords||[]).length>=20,(S.knownWords||[]).length+"/20 known"],
+ ["📝","Storyteller","Make 5 posts",(S.posts||[]).length>=5,(S.posts||[]).length+"/5 posts"],
+ ["🎓","CEFR climber","Pass an exam (A2+)",["A2","B1","B2","C1","C2"].includes(S.cefr),S.cefr||"A1"],
+ ["👑","Premium","Go Premium",!!S.premium,S.premium?"Active":"Not yet"]]}
+function saveProfileDetails(){S.details={livesIn:($("#dLives")||{}).value.trim(),residence:($("#dResidence")||{}).value.trim(),job:($("#dJob")||{}).value.trim()};
+ S.bio=($("#dBio")||{}).value.trim();save();render();toast("✅ Profile details saved")}
+function aboutHtml(){const d=S.details||{};const rows=[
+ ["📍","Lives in",d.livesIn],["🏠","Residence / from",d.residence],["💼","Job",d.job],
+ ["🎓","French level",S.cefr||"A1 (starting level)"],["⭐","XP",String(S.xp)],["🔥","Day streak",String(S.streak||0)]];
+ const tr=trophies(),earned=tr.filter(t=>t[3]).length;
+ return `<section class="card" aria-label="About"><h2 style="margin-top:0">👤 About</h2>
+ ${S.bio?`<p style="font-weight:800">“${esc(S.bio)}”</p>`:""}
+ ${rows.map(r=>`<div class="aboutrow"><span class="abouticon">${r[0]}</span><span class="dim" style="flex:1">${r[1]}</span><b>${esc(r[2]||"Add below")}</b></div>`).join("")}
+ <h3>✏️ Edit details</h3>
+ <label style="font-weight:800">📍 Living place (city, country)<input class="field" id="dLives" value="${esc(d.livesIn)}" placeholder="e.g. Paris, France"></label>
+ <label style="font-weight:800">🏠 Residence / home town<input class="field" id="dResidence" value="${esc(d.residence)}" placeholder="e.g. Pokhara, Nepal"></label>
+ <label style="font-weight:800">💼 Job<input class="field" id="dJob" value="${esc(d.job)}" placeholder="e.g. Personnel office"></label>
+ <label style="font-weight:800">💬 Bio<input class="field" id="dBio" value="${esc(S.bio)}" placeholder="Bonjour • Namaste — learning French every day"></label>
+ <button class="btn" onclick="saveProfileDetails()">Save details</button></section>
+ <section class="card" aria-label="Trophies"><h2 style="margin-top:0">🏆 Trophies (${earned}/${tr.length})</h2>
+ <div class="gamebar"><i style="width:${Math.round(earned/tr.length*100)}%"></i></div>
+ <div class="trophygrid">${tr.map(t=>`<div class="trophy ${t[3]?"earned":"locked"}">
+  <span class="ticon">${t[3]?t[0]:"🔒"}</span><b>${t[1]}</b>
+  <span class="dim small" style="font-weight:700">${t[2]}<br>${esc(t[4])}${t[3]?" · ✅ Earned":""}</span></div>`).join("")}</div></section>`}
 function profileView(){const myPosts=S.posts;
  const tabBody={posts:myPosts.length?myPosts.map(postCard).join(""):`<section class="card"><p class="dim" style="font-weight:700">No posts yet. Share your first French moment!</p><button class="btn" onclick="openComposer()">＋ Create post</button></section>`,
  videos:`<section class="card"><h2 style="margin-top:0">🎬 My videos</h2><p class="dim" style="font-weight:700">✅ ${S.done.length} lesson(s) done · Day 1–30 unlocked</p>
   <button class="btn" onclick="go('video')">Watch lessons</button></section>`,
  photos:`<section class="card"><h2 style="margin-top:0">🖼️ My photos</h2>
-  ${myPosts.filter(p=>p.photo).length?myPosts.filter(p=>p.photo).map(p=>`<img src="${esc(p.photo)}" alt="" style="width:48%;border-radius:16px;margin:1%">`).join(""):`<p class="dim" style="font-weight:700">Photos from your posts will appear here.</p>`}</section>`,
+  ${myPosts.filter(p=>p.photo).length?`<div class="basketgrid">${myPosts.filter(p=>p.photo).map(p=>`<figure style="margin:0"><img src="${esc(p.photo)}" alt="Post photo" style="width:100%;height:180px;object-fit:cover;border-radius:16px"><figcaption class="dim small" style="font-weight:700">${esc(relativeTime(postTs(p)))}${p.text?" · "+esc(p.text.slice(0,40)):""}</figcaption></figure>`).join("")}</div>`:`<p class="dim" style="font-weight:700">Photos from your posts will appear here.</p><button class="btn" onclick="openComposer()">🖼️ Post a photo</button>`}</section>`,
  friends:`<section class="card"><h2 style="margin-top:0">👥 Friends (${S.friends.length})</h2>
   ${S.friends.map(f=>`<div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--border)">
    <img class="avatar" src="assets/avatar-mascot.webp" alt=""><b style="flex:1">${esc(f)}</b>
@@ -770,11 +986,12 @@ function profileView(){const myPosts=S.posts;
    <span style="position:absolute;right:2px;bottom:6px;background:var(--navy);color:#fff;border-radius:999px;width:32px;height:32px;display:flex;align-items:center;justify-content:center">📷</span></button>
   <h1 style="margin:6px 0 2px;font-size:30px">${esc(author())}</h1>
   <p class="dim" style="font-weight:800;margin:0">${S.account?"@"+esc(S.account.userId):"Guest mode — 1 free week"} · ⭐ ${S.xp} XP · 🔥 ${S.streak} day streak${S.cefr?" · 🎓 "+esc(S.cefr):""}</p>
-  <p class="dim small">Zero to Master level French 🇫🇷</p>
+  <p class="dim small">Zero to Master level French 🇫🇷${(S.details||{}).livesIn?" · 📍 "+esc(S.details.livesIn):""}${(S.details||{}).job?" · 💼 "+esc(S.details.job):""}</p>
   <div class="grid2"><button class="btn" onclick="openComposer()">＋ Create</button>
   <button class="btn-soft" onclick="go('dashboard')">📊 Dashboard · Exams</button></div>
   ${!S.account?`<button class="btn-blue" style="margin-top:10px;width:100%" onclick="authOpen=true;render()">🪪 Create my ID — save progress anywhere</button>`:""}
   </div></section>
+ ${aboutHtml()}
  <section class="card" aria-label="Privacy"><h2 style="margin-top:0">🔒 Privacy</h2>
   ${[["userId","User ID visibility"],["dob","Date of birth visibility"]].map(r=>`
   <label style="display:flex;justify-content:space-between;align-items:center;font-weight:800;padding:8px 0">${r[1]}
@@ -787,7 +1004,15 @@ function profileView(){const myPosts=S.posts;
  `<button role="tab" aria-selected="${profileTab===t[0]}" class="${profileTab===t[0]?"on":""}" onclick="profileTab='${t[0]}';render()">${t[1]}</button>`).join("")}</div>
  ${tabBody}`}
 function pickImage(cb){const i=document.createElement("input");i.type="file";i.accept="image/*";
- i.onchange=()=>{const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>cb(r.result);r.readAsDataURL(f)};i.click()}
+ i.onchange=()=>{const f=i.files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{const img=new Image();
+   img.onload=()=>{try{const max=1280,sc=Math.min(1,max/Math.max(img.width,img.height));
+     const c=document.createElement("canvas");c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);
+     c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+     cb(c.toDataURL("image/jpeg",0.82))}catch(e){cb(r.result)}};
+   img.onerror=()=>toast("⚠️ That photo format could not be read — try a JPG or PNG photo.");
+   img.src=r.result};
+  r.readAsDataURL(f)};i.click()}
 function changeAvatar(){pickImage(d=>{S.avatar=d;save();toast(S.account?"📷 Profile picture saved":"🖼️ Picture chosen. Create your ID to save it to your account.");render()})}
 function changeCover(){const c=prompt("Cover: type paris, beach (nature) or cafe (boulangerie) — or cancel to upload your own photo:");
  if(c===null){pickImage(d=>{S.cover=d;save();render()});return}
@@ -887,24 +1112,65 @@ function dashboardView(){return `<h1 style="font-size:24px;margin:4px 0">📊 Da
  <div><b style="font-size:28px">🔥 ${S.streak}</b><div class="dim small">Day streak</div></div>
  <div><b style="font-size:28px">🧺 ${S.basket.length}</b><div class="dim small">Basket words</div></div></div>
  <p class="dim" style="font-weight:700">CEFR level: <b>${esc(S.cefr||"A1 (starting level)")}</b> · Official exam every Sunday 10:00 Paris time · Free B2/C1/C2 app certificates.</p></section>
- ${exam?examHtml():`<section class="card"><h2 style="margin-top:0">🎓 CEFR exam practice</h2>
+ ${exam?examHtml():`<section class="card"><h2 style="margin-top:0">🎓 CEFR exam practice</h2><p class="dim" style="font-weight:700">40 mixed questions: vocabulary, listening 🔊, le/la, missing word, true/false + your Word Basket. 70% passes, with skill breakdown and mistake review.</p>
  ${["A1","A2","B1","B2","C1","C2"].map(l=>`<button class="opt" onclick="startExam('${l}')">${l} exam · 40 questions</button>`).join("")}</section>`}`}
-function startExam(lv){const pool=DICT.filter(e=>e[3]===lv);const src=pool.length>60?pool:DICT;
- const qs=[];const used=new Set();
- while(qs.length<40){const e=src[Math.floor(Math.random()*src.length)];if(used.has(e[0]))continue;used.add(e[0]);
-  const opts=[e[1]];while(opts.length<4){const o=src[Math.floor(Math.random()*src.length)][1];if(!opts.includes(o))opts.push(o)}
-  qs.push({q:e[0],a:e[1],opts:opts.sort(()=>Math.random()-.5)})}
- exam={lv,qs,i:0,score:0,answered:false};render()}
-function examHtml(){if(exam.i>=exam.qs.length){const pass=exam.score>=28;
-  return `<section class="card"><h2>${pass?"🎉":"💪"} ${exam.lv} result: ${exam.score}/40</h2>
-  <p style="font-weight:800">${pass?"You passed! Your CEFR level is saved.":"Keep practising and try again — you can do it!"}</p>
-  <button class="btn" onclick="exam=null;render()">Back to Dashboard</button></section>`}
- const q=exam.qs[exam.i];
- return `<section class="card"><p class="small dim" style="font-weight:900">${exam.lv} EXAM · QUESTION ${exam.i+1}/40 · SCORE ${exam.score}</p>
- <h2>How do you say “${esc(q.q)}” in French?</h2>
- ${q.opts.map(o=>`<button class="opt ${exam.answered?(o===q.a?"right":"wrong"):""}" ${exam.answered?"disabled":""} onclick="answerExam(${jsq(o)})">${esc(o)}</button>`).join("")}
- ${exam.answered?`<button class="btn" onclick="exam.i++;exam.answered=false;if(exam.i>=40&&exam.score>=28){S.cefr=exam.lv;save()}render()">Next →</button>`:""}</section>`}
-function answerExam(o){if(exam.answered)return;exam.answered=true;if(o===exam.qs[exam.i].a){exam.score++;confetti()}render()}
+function startExam(lv){const pool=DICT.filter(e=>e[3]===lv&&!/\(|\//.test(e[0]+e[1]));
+ const src=pool.length>60?pool:DICT.filter(e=>!/\(|\//.test(e[0]+e[1]));
+ const phrases=LEVELS.flatMap(l=>l[1]);const kinds=["vocab","reverse","listen","gender","missing","truefalse"];
+ const qs=[],used=new Set();const rnd=a=>a[Math.floor(Math.random()*a.length)];
+ const dictOpts=(e,idx)=>{const o=[e[idx]];let g=0;while(o.length<4&&g++<60){const x=rnd(src)[idx];if(!o.includes(x))o.push(x)}return shuffle(o)};
+ /* Word Basket words first, as promised for the Sunday exam */
+ (S.basket||[]).slice(0,6).forEach(w=>{if(qs.length<40&&!used.has(w.en)){used.add(w.en);
+  const fake=shuffle(src).slice(0,3).map(e=>e[1]);
+  qs.push({kind:"basket",q:"🧺 Word Basket: how do you say “"+w.en+"” in French?",a:w.fr,fr:w.fr,opts:shuffle([w.fr,...fake])})}});
+ let guard=0;
+ while(qs.length<40&&guard++<900){const kind=kinds[qs.length%kinds.length];
+  if(kind==="gender"){const o=rnd(OBJECTS.filter(x=>/^(le|la) /.test(x[0])));const art=o[0].split(" ")[0],noun=o[0].slice(art.length+1);
+   const key="g:"+noun;if(used.has(key))continue;used.add(key);
+   qs.push({kind,q:"⚖️ ___ "+noun+" ("+o[1]+")",a:art,fr:o[0],opts:shuffle(["le","la","les","un"])});continue}
+  if(kind==="missing"||kind==="listen"){const p=rnd(phrases);const key=kind+":"+p[0];if(used.has(key))continue;used.add(key);
+   if(kind==="listen"){const o=shuffle(phrases).filter(x=>x[0]!==p[0]).slice(0,3).map(x=>x[0]);
+    qs.push({kind,q:"👂 Listen, then choose what you heard",a:p[0],fr:p[0],opts:shuffle([p[0],...o])})}
+   else{const words=p[0].replace(/[.!?]/g,"").split(" ");if(words.length<3)continue;
+    const wi=1,want=words[wi];const o=shuffle(phrases).map(x=>x[0].replace(/[.!?]/g,"").split(" ")[0]).filter(x=>x!==want).slice(0,3);
+    qs.push({kind,q:"🧩 "+words.map((w,j)=>j===wi?"_____":w).join(" ")+"  (“"+p[1]+"”)",a:want,fr:p[0],opts:shuffle([want,...o])})}
+   continue}
+  const e=rnd(src);if(used.has(e[0]))continue;used.add(e[0]);
+  if(kind==="vocab")qs.push({kind,q:"How do you say “"+e[0]+"” in French?",a:e[1],fr:e[1],opts:dictOpts(e,1)});
+  else if(kind==="reverse")qs.push({kind,q:"« "+e[1]+" » means…",a:e[0],fr:e[1],opts:dictOpts(e,0)});
+  else{const fake=Math.random()<.5;const shown=fake?rnd(src)[0]:e[0];
+   qs.push({kind,q:"✅ True or False? « "+e[1]+" » = “"+shown+"”",a:String(!fake),fr:e[1],opts:["true","false"]})}}
+ exam={lv,qs,i:0,score:0,answered:false,lastGot:"",mistakes:[],skills:{},started:Date.now(),celebrated:false};render()}
+function examHtml(){if(exam.i>=exam.qs.length){const pass=exam.score>=Math.ceil(exam.qs.length*.7);
+  const mins=Math.max(1,Math.round((Date.now()-exam.started)/60000));
+  if(pass&&!exam.celebrated){exam.celebrated=true;confetti()}
+  const skillRows=Object.entries(exam.skills).map(([k,v])=>`<div style="display:flex;justify-content:space-between;border-top:1px solid var(--border);padding:8px 0"><span style="font-weight:800">${esc(k)}</span><b>${v[0]}/${v[1]}</b></div>`).join("");
+  return `<section class="card"><div class="stars" style="text-align:center">${pass?"⭐⭐⭐":"⭐☆☆"}</div>
+  <h2 style="text-align:center">${pass?"🎉":"💪"} ${exam.lv} result: ${exam.score}/${exam.qs.length} (${Math.round(exam.score/exam.qs.length*100)}%)</h2>
+  <p style="font-weight:800;text-align:center">${pass?"You passed! Your CEFR level is saved. App certificate unlocked for B2/C1/C2.":"70% passes. Review your mistakes below — they joined your weak words."} · ⏱️ ${mins} min</p>
+  <h3>Skill breakdown</h3>${skillRows}
+  ${exam.mistakes.length?`<h3>Review mistakes</h3>${exam.mistakes.map(m=>`<div style="display:flex;gap:8px;align-items:center;border-top:1px solid var(--border);padding:8px 0">
+   <div style="flex:1"><b>${esc(m.fr)}</b><div class="dim small">Correct: ${esc(m.a)} · You chose: ${esc(m.got)}</div></div>${listenBtn(m.fr)}${slowBtn(m.fr)}</div>`).join("")}`:""}
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
+  <button class="btn" onclick="startExam('${exam.lv}')">↻ Try again</button>
+  <button class="btn-soft" onclick="exam=null;render()">Back to Dashboard</button></div></section>`}
+ const q=exam.qs[exam.i],pct=Math.round(exam.i/exam.qs.length*100);
+ return `<section class="card"><p class="small dim" style="font-weight:900">${exam.lv} EXAM · ${q.kind.toUpperCase()} · QUESTION ${exam.i+1}/${exam.qs.length}</p>
+ <div class="gamebar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
+ <h2>${esc(q.q)}</h2>
+ ${q.kind==="listen"?`<div style="display:flex;gap:8px">${listenBtn(q.fr)}${slowBtn(q.fr)}</div>`:""}
+ ${q.opts.map(o=>{const label=q.kind==="truefalse"?(o==="true"?"✅ True":"❌ False"):o;
+  const cls=exam.answered?(o===q.a?"right":(o===exam.lastGot?"wrong shake":"")):"";
+  return `<button class="opt ${cls}" ${exam.answered?"disabled":""} onclick="answerExam(${jsq(o)})">${esc(label)}</button>`}).join("")}
+ ${exam.answered?`<div class="feedback ${exam.lastGot===q.a?"ok":"no"}">${exam.lastGot===q.a?"✅ Correct!":"💪 Correct answer: "+esc(q.kind==="truefalse"?(q.a==="true"?"True":"False"):q.a)}</div>
+  <button class="btn" onclick="nextExam()">${exam.i+1>=exam.qs.length?"See result 🏆":"Next →"}</button>`:""}</section>`}
+function answerExam(o){if(exam.answered)return;exam.answered=true;exam.lastGot=o;const q=exam.qs[exam.i];
+ exam.skills[q.kind]=exam.skills[q.kind]||[0,0];exam.skills[q.kind][1]++;
+ if(o===q.a){exam.score++;exam.skills[q.kind][0]++}
+ else{exam.mistakes.push({fr:q.fr,a:q.a,got:o});if(q.fr&&!S.weak.includes(q.fr))S.weak.push(q.fr);save()}
+ render()}
+function nextExam(){exam.i++;exam.answered=false;exam.lastGot="";
+ if(exam.i>=exam.qs.length&&exam.score>=Math.ceil(exam.qs.length*.7)){S.cefr=exam.lv;save()}render()}
 function premiumView(){return `<h1 style="font-size:24px;margin:4px 0">👑 Premium</h1>
  <p class="dim" style="font-weight:800">Videos always stay free. Premium removes ads and the 3-free limit.</p>
  ${S.premium?`<section class="card" style="background:var(--surface2)"><b>👑 Premium is active on this device.</b></section>`:""}
@@ -1034,22 +1300,28 @@ function submitAuth(){const email=$("#authEmail").value.trim();
  if(!name||!userId||!email)return;
  const _guest=S;switchProfile(userId);if(!S.account||String(S.account.userId).toLowerCase()!==String(userId).toLowerCase()){/* new profile: guest progress merges in */["done","saved","basket","weak","quizAnswered"].forEach(k=>{S[k]=[...new Set([...(S[k]||[]),...(_guest[k]||[])])]});S.xp=Math.max(S.xp||0,_guest.xp||0)}S.account={name,userId,email};authOpen=false;save();pullProfile();
  toast(`Bienvenue, ${name}! 🇫🇷 Guest progress merged into @${userId}.`);render()}
-let composerPhoto="";
+let composerPhoto="",composerText="",composerPrivacy="Public",composerReturn="home";
 function composerHtml(){if(!composerOpen)return "";
  return `<div class="overlay" role="dialog" aria-label="Create a post"><div class="sheet">
  <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Create post</h2>
- <button class="iconbtn" aria-label="Close composer" onclick="composerOpen=false;composerPhoto='';render()">✕</button></div>
- <div style="display:flex;gap:10px;align-items:center;margin:12px 0"><img class="avatar" src="${avatarSrc()}" alt=""><b>${esc(author())}</b><span class="dim small">🌍 Public</span></div>
- <textarea class="field" id="postText" aria-label="Share your French moment" placeholder="Share your French moment..." rows="4"></textarea>
- ${composerPhoto?`<img src="${composerPhoto}" alt="" style="width:100%;border-radius:18px">`:""}
- <div style="display:flex;gap:8px;flex-wrap:wrap">
- <button class="chip" onclick="pickImage(d=>{composerPhoto=d;render()})">🖼️ Photo</button>
+ <button class="iconbtn" aria-label="Close composer" onclick="composerOpen=false;composerPhoto='';composerText='';render()">✕</button></div>
+ <div style="display:flex;gap:10px;align-items:center;margin:12px 0"><img class="avatar" src="${avatarSrc()}" alt=""><b>${esc(author())}</b>
+ <select aria-label="Who can see this post" onchange="composerPrivacy=this.value" style="font-weight:800;border-radius:999px;padding:6px 10px">
+  ${["Public","Friends","Only me"].map(v=>`<option ${composerPrivacy===v?"selected":""}>${v}</option>`).join("")}</select></div>
+ <textarea class="field" id="postText" aria-label="Share your French moment" placeholder="Share your French moment..." rows="4" oninput="composerText=this.value">${esc(composerText)}</textarea>
+ ${composerPhoto?`<div style="position:relative"><img src="${composerPhoto}" alt="Photo to post" style="width:100%;max-height:380px;object-fit:cover;border-radius:18px">
+  <button class="chip" style="position:absolute;right:10px;top:10px;background:rgba(0,0,0,.65);color:#fff" onclick="composerPhoto='';render()">✕ Remove photo</button></div>`:""}
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+ <button class="chip" onclick="pickImage(d=>{composerPhoto=d;render();toast('🖼️ Photo added — tap Post')})">🖼️ Photo</button>
  <button class="chip" onclick="go('video');composerOpen=false;render()">🎬 Video lesson</button>
  <button class="btn" style="margin-left:auto" onclick="submitPost()">Post</button></div>
- <p class="dim small">Be kind — community rules apply. No spam or copyright posts.</p></div></div>`}
-function submitPost(){const t=($("#postText")||{}).value.trim();if(!t&&!composerPhoto){toast("Write something or add a photo first.");return}
- S.posts.unshift({id:"p"+Date.now(),author:author(),avatar:avatarSrc(),text:t,photo:composerPhoto,when:"Just now"});
- composerOpen=false;composerPhoto="";S.xp+=5;save();go("home");toast("✅ Posted! +5 XP")}
+ <p class="dim small">Photo only is fine too. Be kind — community rules apply. No spam or copyright posts.</p></div></div>`}
+function submitPost(){const t=(($("#postText")||{}).value||composerText||"").trim();
+ if(!t&&!composerPhoto){toast("Write something or add a photo first.");return}
+ const now=Date.now();
+ S.posts.unshift({id:"p"+now,ts:now,author:author(),avatar:avatarSrc(),text:t,photo:composerPhoto,privacy:composerPrivacy});
+ composerOpen=false;composerPhoto="";composerText="";S.xp+=5;save();
+ go(composerReturn==="profile"?"profile":"home");toast("✅ Posted! +5 XP")}
 function adHtml(){if(!adCb)return "";
  return `<div class="overlay" role="dialog" aria-label="Advertisement"><div class="sheet" style="text-align:center">
  <p class="small dim" style="font-weight:900">SPONSORED · AD</p>
