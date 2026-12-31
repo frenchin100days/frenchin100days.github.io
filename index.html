@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
+<html lang="en" data-font-size="small"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>French in 100 Days — Zero to Master level French</title>
 <meta name="description" content="French in 100 Days: learn French free — daily video lessons Day 1-100, puzzles, speaking, writing, dictionary robot and a learning community. Zero to Master level French.">
@@ -261,7 +261,8 @@ section.card[data-feed^="obj"] h2{font-size:26px!important}
 /* --- Font size setting (31 Dec): Small / Normal / Large.
    Whole layout scales automatically with the font (cards, spacing,
    header, downbar, Ask Robot, drawer, sheets) and reflows to fit. --- */
-:root{--font-scale:1}
+:root{--font-scale:.92} /* default font: Small (31 Dec) */
+html[data-font-size="normal"]{--font-scale:1}
 html[data-font-size="small"]{--font-scale:.92}
 html[data-font-size="large"]{--font-scale:1.12}
 #app{zoom:var(--font-scale);width:calc(100%/var(--font-scale));height:calc(100%/var(--font-scale))}
@@ -273,6 +274,29 @@ html[data-font-size="large"]{--font-scale:1.12}
 .sheet{max-height:calc(92dvh/var(--font-scale))}
 .toast{left:calc(12px/var(--font-scale));right:calc(12px/var(--font-scale));bottom:calc((152px + env(safe-area-inset-bottom))/var(--font-scale))}
 .fontsize-btn{flex:1;padding:9px 4px}
+
+/* listen icon buttons + games/exam animations (31 Dec) */
+.listenbtn,.slowbtn{min-width:52px;min-height:48px;padding:8px 14px!important;font-size:22px!important;line-height:1;display:inline-flex;align-items:center;justify-content:center}
+.listenbtn.playing,.slowbtn.playing{animation:f100-pulse-ring .9s ease-out infinite;filter:brightness(1.12)}
+.gamebar{height:12px;background:var(--surface2);border-radius:999px;overflow:hidden;margin:8px 0}
+.gamebar>i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#0a3d91,#fff,#e30613);background-size:200% 100%;animation:f100-shimmer 2.2s linear infinite;transition:width .5s cubic-bezier(.22,1,.36,1)}
+.combo{display:inline-block;font-weight:900;animation:f100-pop .45s cubic-bezier(.34,1.56,.64,1) both}
+.hearts{letter-spacing:2px}
+.memgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.memcard{min-height:74px;border-radius:16px;border:2px solid #b9cdf2;background:linear-gradient(135deg,#0a3d91,#1450b4);color:#fff;font-weight:900;padding:8px;transition:transform .35s cubic-bezier(.34,1.56,.64,1),background .25s;transform-style:preserve-3d}
+.memcard.open{background:#fff;color:var(--navy);transform:rotateY(360deg)}
+.memcard.done{background:#d9f5e5;color:#147a4b;border-color:#7bd8a4;animation:f100-pop .5s both}
+.shake{animation:f100-shake .45s ease both}
+@keyframes f100-shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+.stars{font-size:42px;letter-spacing:6px;animation:f100-pop .7s cubic-bezier(.34,1.56,.64,1) both}
+.timerbar{height:10px;background:#ffe1e4;border-radius:999px;overflow:hidden;margin:8px 0}
+.timerbar>i{display:block;height:100%;background:#e30613;transition:width 1s linear}
+.tile{min-width:46px;min-height:48px;font-size:19px}
+.opt{position:relative}
+.opt:active{transform:scale(.98)}
+.feedback{font-weight:900;border-radius:14px;padding:10px 12px;margin:10px 0;animation:f100-pop .45s both}
+.feedback.ok{background:#d9f5e5;color:#147a4b}.feedback.no{background:#ffe1e4;color:#b3001b}
+@media (prefers-reduced-motion:reduce){.memcard,.combo,.stars,.feedback{animation:none;transition:none}}
 </style></head><body>
 <div id="app"></div>
 <button id="splash" type="button" aria-label="Welcome animation — tap to enter French in 100 Days" onclick="dismissSplash()">
@@ -304,9 +328,9 @@ const PUBLISHED=Object.keys(VIDEOS).map(Number).sort((a,b)=>a-b);
 const jsq=s=>"'"+String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;')+"'";
 const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today=()=>new Date().toISOString().slice(0,10);
-let S={consent:"",guestStart:"",guestDismiss:"",account:null,theme:"light",lang:"en",xp:0,done:[],saved:[],posts:[],likes:{},comments:{},friends:["Marie 🇫🇷","Lucas","Sofia"],chat:{},basket:[],notifRead:[],quizAnswered:[],feedSeen:{},plays:{},puzzleWins:0,knownWords:[],premium:false,avatar:"",cover:"",bio:"",privacy:{userId:"Public",dob:"Friends"},dob:"",reminder:true,prefs:{notifDailyLesson:true,reminderTime:"19:00",notifDailyWords:true,wordTimes:["08:00","12:00","16:00","19:00"],notifSundayExam:true,notifSocial:true,goal:"",dailyMinutes:15,whyFrench:"",speakingConfidence:"",preferredPractice:"",fontSize:"normal",timezone:"Europe/Paris"},apiBase:"",apiToken:"",weak:[],cefr:"",streak:1,lastActive:"",dictRequests:[],scoredPhrases:[]};
+let S={consent:"",guestStart:"",guestDismiss:"",account:null,theme:"light",lang:"en",xp:0,done:[],saved:[],posts:[],likes:{},comments:{},friends:["Marie 🇫🇷","Lucas","Sofia"],chat:{},basket:[],notifRead:[],quizAnswered:[],feedSeen:{},plays:{},puzzleWins:0,knownWords:[],premium:false,avatar:"",cover:"",bio:"",privacy:{userId:"Public",dob:"Friends"},dob:"",reminder:true,prefs:{notifDailyLesson:true,reminderTime:"19:00",notifDailyWords:true,wordTimes:["08:00","12:00","16:00","19:00"],notifSundayExam:true,notifSocial:true,goal:"",dailyMinutes:15,whyFrench:"",speakingConfidence:"",preferredPractice:"",fontSize:"small",timezone:"Europe/Paris"},apiBase:"",apiToken:"",weak:[],cefr:"",streak:1,lastActive:"",dictRequests:[],scoredPhrases:[]};
 try{const raw=(window.Android&&Android.getData&&Android.getData("f100v7"))||localStorage.getItem("f100v7");if(raw)S=Object.assign(S,JSON.parse(raw));}catch(e){}
-S.privacy=Object.assign({userId:"Public",dob:"Friends"},S.privacy||{});S.prefs=Object.assign({notifDailyLesson:true,reminderTime:"19:00",notifDailyWords:true,wordTimes:["08:00","12:00","16:00","19:00"],notifSundayExam:true,notifSocial:true,goal:"",dailyMinutes:15,whyFrench:"",speakingConfidence:"",preferredPractice:"",fontSize:"normal",timezone:"Europe/Paris"},S.prefs||{});if(typeof S.bio!=="string")S.bio="";if(!["small","normal","large"].includes(S.prefs.fontSize))S.prefs.fontSize="normal";
+S.privacy=Object.assign({userId:"Public",dob:"Friends"},S.privacy||{});S.prefs=Object.assign({notifDailyLesson:true,reminderTime:"19:00",notifDailyWords:true,wordTimes:["08:00","12:00","16:00","19:00"],notifSundayExam:true,notifSocial:true,goal:"",dailyMinutes:15,whyFrench:"",speakingConfidence:"",preferredPractice:"",fontSize:"small",timezone:"Europe/Paris"},S.prefs||{});if(typeof S.bio!=="string")S.bio="";if(!["small","normal","large"].includes(S.prefs.fontSize))S.prefs.fontSize="small";if(!S.prefs.fontSizeChosen&&S.prefs.fontSize==="normal")S.prefs.fontSize="small";
 ["done","saved","posts","friends","basket","notifRead","quizAnswered","weak","dictRequests","scoredPhrases","knownWords"].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});
 ["likes","comments","chat","feedSeen","plays"].forEach(k=>{if(!S[k]||typeof S[k]!=="object")S[k]={}});
 (function(){const td=today();if(S.lastActive!==td){const y=new Date(Date.now()-864e5).toISOString().slice(0,10);
@@ -321,7 +345,7 @@ function save(){try{const v=JSON.stringify(S);storeSet("f100v7",v);storeSet("f10
 let syncT=null;function queueSync(){if(!S.account||!S.apiBase||!S.apiToken)return;clearTimeout(syncT);syncT=setTimeout(syncProfile,1500)}
 function vis(v){return v==="Public"?"public":v==="Friends"?"friends":"private"}
 function syncPayload(){return {profile:{name:S.account?S.account.name:undefined,bio:S.bio||null,avatar_url:(S.avatar&&S.avatar.length<480)?S.avatar:null,cover_url:(S.cover&&S.cover.length<480)?S.cover:null,dob:S.dob||null,language:S.lang,dob_visibility:vis(S.privacy.dob),id_visibility:vis(S.privacy.userId)},
- preferences:{theme:S.theme,font_size:["small","normal","large"].includes(S.prefs.fontSize)?S.prefs.fontSize:"normal",language:S.lang,timezone:S.prefs.timezone,notif_daily_lesson:!!S.reminder,daily_reminder_time:S.prefs.reminderTime,notif_daily_words:!!S.prefs.notifDailyWords,daily_word_times:S.prefs.wordTimes,notif_sunday_exam:!!S.prefs.notifSundayExam,notif_social:!!S.prefs.notifSocial,goal:S.prefs.goal||"",daily_minutes:S.prefs.dailyMinutes||15,why_french:S.prefs.whyFrench||"",speaking_confidence:S.prefs.speakingConfidence||"",preferred_practice:S.prefs.preferredPractice||"",streak:S.streak||0,last_active_date:S.lastActive||null,
+ preferences:{theme:S.theme,font_size:["small","normal","large"].includes(S.prefs.fontSize)?S.prefs.fontSize:"small",language:S.lang,timezone:S.prefs.timezone,notif_daily_lesson:!!S.reminder,daily_reminder_time:S.prefs.reminderTime,notif_daily_words:!!S.prefs.notifDailyWords,daily_word_times:S.prefs.wordTimes,notif_sunday_exam:!!S.prefs.notifSundayExam,notif_social:!!S.prefs.notifSocial,goal:S.prefs.goal||"",daily_minutes:S.prefs.dailyMinutes||15,why_french:S.prefs.whyFrench||"",speaking_confidence:S.prefs.speakingConfidence||"",preferred_practice:S.prefs.preferredPractice||"",streak:S.streak||0,last_active_date:S.lastActive||null,
  extra:{puzzleWins:S.puzzleWins||0,knownWords:S.knownWords||[],saved:S.saved,weak:S.weak,friends:S.friends,quizAnswered:S.quizAnswered,feedSeen:S.feedSeen,notifRead:S.notifRead,plays:S.plays,premium:!!S.premium}},
  xp:S.xp||0,cefr_level:["A1","A2","B1","B2","C1","C2"].includes(S.cefr)?S.cefr:undefined,done_days:(S.done||[]).filter(n=>Number.isInteger(n)),
  basket_learned:(S.basket||[]).filter(b=>b&&(b.learned||b.known)).map(b=>b.en||b.english||"").filter(Boolean)}}
@@ -336,7 +360,7 @@ function applySync(b){if(!b)return;const pr=b.profile||{},pf=b.preferences||{},p
  if(pr.dob)S.dob=pr.dob; if(pr.language)S.lang=pr.language;
  if(pr.dob_visibility)S.privacy.dob=pr.dob_visibility==="public"?"Public":pr.dob_visibility==="friends"?"Friends":"Only me";
  if(pr.id_visibility)S.privacy.userId=pr.id_visibility==="public"?"Public":pr.id_visibility==="friends"?"Friends":"Only me";
- if(pf.theme)S.theme=pf.theme; if(["small","normal","large"].includes(pf.font_size))S.prefs.fontSize=pf.font_size; if(pf.language)S.lang=pf.language;
+ if(pf.theme)S.theme=pf.theme; if(["small","normal","large"].includes(pf.font_size)){S.prefs.fontSize=pf.font_size;S.prefs.fontSizeChosen=true} if(pf.language)S.lang=pf.language;
  if(pf.daily_reminder_time)S.prefs.reminderTime=pf.daily_reminder_time;
  if(pf.notif_daily_lesson!=null)S.reminder=!!pf.notif_daily_lesson;
  if(pf.notif_daily_words!=null)S.prefs.notifDailyWords=!!pf.notif_daily_words;
@@ -355,10 +379,10 @@ function applySync(b){if(!b)return;const pr=b.profile||{},pf=b.preferences||{},p
  if(Array.isArray(b.friends))S.friends=[...new Set([...(S.friends||[]),...b.friends])];
  document.documentElement.dataset.theme=S.theme}
 function setPref(k,v,label){S.prefs[k]=v;save();toast(label);render()}
-function fontSize(){return ["small","normal","large"].includes(S.prefs&&S.prefs.fontSize)?S.prefs.fontSize:"normal"}
+function fontSize(){return ["small","normal","large"].includes(S.prefs&&S.prefs.fontSize)?S.prefs.fontSize:"small"}
 function applyFontSize(){document.documentElement.dataset.fontSize=fontSize()}
-function setFontSize(v){if(!["small","normal","large"].includes(v))v="normal";S.prefs.fontSize=v;applyFontSize();save();toast("🔠 Font size: "+v+" — layout adjusted, saved to your profile");render()}
-function normalizePrefs(){S.prefs=Object.assign({fontSize:"normal"},S.prefs||{});if(!["small","normal","large"].includes(S.prefs.fontSize))S.prefs.fontSize="normal";applyFontSize()}
+function setFontSize(v){if(!["small","normal","large"].includes(v))v="small";S.prefs.fontSize=v;S.prefs.fontSizeChosen=true;applyFontSize();save();toast("🔠 Font size: "+v+" — layout adjusted, saved to your profile");render()}
+function normalizePrefs(){S.prefs=Object.assign({fontSize:"small"},S.prefs||{});if(!["small","normal","large"].includes(S.prefs.fontSize))S.prefs.fontSize="small";if(!S.prefs.fontSizeChosen&&S.prefs.fontSize==="normal")S.prefs.fontSize="small";applyFontSize()}
 function switchProfile(id){save();const raw=storeGet("f100v7:"+String(id||"guest").toLowerCase());
  if(raw){try{const keep={apiBase:S.apiBase,apiToken:S.apiToken};S=Object.assign(S,JSON.parse(raw));S.apiBase=keep.apiBase;S.apiToken=keep.apiToken;normalizePrefs()}catch(e){}}}
 document.addEventListener("visibilitychange",()=>{if(document.hidden)save()});
@@ -383,22 +407,50 @@ const guestDay=S.guestStart?Math.max(1,Math.floor((new Date(today())-new Date(S.
 const guestExpired=guestDay>7&&!S.account;
 const author=()=>S.account?S.account.name:"Guest learner";
 const avatarSrc=()=>S.avatar||"assets/avatar-mascot.webp";
-/* Reliable French TTS: native Android TTS first, else fr-FR speechSynthesis
-   with voice preload/scoring, cancel+resume guard, tap-again-to-stop. */
-let speaking="";
-function pickVoice(){try{const vs=speechSynthesis.getVoices().filter(v=>/^fr/i.test(v.lang));vs.sort((a,b)=>((/fr[-_]FR/i.test(b.lang)?2:0)+(/google|natural|premium/i.test(b.name)?1:0))-((/fr[-_]FR/i.test(a.lang)?2:0)+(/google|natural|premium/i.test(a.name)?1:0)));return vs[0]}catch(e){return null}}
+/* Reliable French TTS (31 Dec fix): native Android TTS first, else fr-FR
+   speechSynthesis. iOS/webview fixes: utterance kept alive (no GC drop),
+   resume() if paused, cancel-then-delay so iOS does not kill the new voice,
+   long text chunked, one retry without a chosen voice, icon-only buttons
+   restored exactly (speaker stays speaker, turtle stays turtle). */
+let speaking="",speakBtn=null,speakOrig="",speakToken=0;
+function pickVoice(){try{const vs=speechSynthesis.getVoices().filter(v=>/^fr/i.test(v.lang));vs.sort((a,b)=>((/fr[-_]FR/i.test(b.lang)?2:0)+(/google|natural|premium/i.test(b.name)?1:0)+(b.localService?1:0))-((/fr[-_]FR/i.test(a.lang)?2:0)+(/google|natural|premium/i.test(a.name)?1:0)+(a.localService?1:0)));return vs[0]}catch(e){return null}}
 if(window.speechSynthesis){speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices()}
-function speak(text,rate,btn){rate=rate||0.92;const orig=btn?btn.innerHTML:"";const done=ok=>{speaking="";if(btn)btn.innerHTML=ok?"🔊 Listen again":"⚠️ No sound — tap again"};
- if(speaking===text){try{speechSynthesis.cancel()}catch(e){}speaking="";if(btn)btn.innerHTML="🔊 Listen again";return}
- speaking=text;if(btn)btn.innerHTML="⏳ Loading…";
- if(window.Android&&Android.speak){try{Android.speak(text,rate);if(btn)btn.innerHTML="🔊 Playing… listen!";setTimeout(()=>done(true),4000);return}catch(e){}}
- try{const u=new SpeechSynthesisUtterance(text);u.lang="fr-FR";u.rate=rate;const v=pickVoice();if(v)u.voice=v;
-  u.onstart=()=>{if(btn)btn.innerHTML="🔊 Playing… listen!"};
-  u.onend=()=>done(true);u.onerror=()=>{done(false);toast("⚠️ No sound — check volume / silent switch, tap again")};
-  speechSynthesis.speak(u);setTimeout(()=>{if(speaking===text&&!speechSynthesis.speaking&&!speechSynthesis.pending)done(false)},6000);
-  const guard=setInterval(()=>{if(!speechSynthesis.speaking&&!speechSynthesis.pending){clearInterval(guard);speaking=""}else if(speechSynthesis.paused)speechSynthesis.resume()},700);
-  setTimeout(()=>clearInterval(guard),30000);
- }catch(e){toast("🔊 Sound is not available on this device yet — the French text is shown above.")}
+function cleanSpeech(t){return String(t||"").replace(/[\u2600-\u27BF\uFE0F]/g," ").replace(/\s*\/\s*/g,", ").replace(/[·•|«»"]/g," ").replace(/\s+/g," ").trim()}
+function restoreSpeakBtn(){if(speakBtn){speakBtn.innerHTML=speakOrig;speakBtn.classList.remove("playing")}speaking="";speakBtn=null}
+function speak(text,rate,btn){rate=rate||0.92;const clean=cleanSpeech(text);if(!clean)return;
+ const orig=btn?btn.innerHTML:"";
+ if(speaking===clean&&btn&&btn===speakBtn){speakToken++;try{speechSynthesis.cancel()}catch(e){}restoreSpeakBtn();return}
+ const wasSpeaking=!!speaking;if(speakBtn&&speakBtn!==btn)restoreSpeakBtn();
+ speaking=clean;speakBtn=btn||null;speakOrig=orig;const token=++speakToken;
+ if(btn){btn.innerHTML="⏳";btn.classList.add("playing")}
+ const finish=ok=>{if(token!==speakToken)return;const b=speakBtn,o=speakOrig;restoreSpeakBtn();
+  if(b&&!ok){b.innerHTML="⚠️";setTimeout(()=>{if(b.innerHTML==="⚠️")b.innerHTML=o},1800)}};
+ if(window.Android&&Android.speak){try{Android.speak(clean,rate);if(btn)btn.innerHTML=orig;
+   setTimeout(()=>finish(true),Math.min(9000,1200+clean.length*90/rate));return}catch(e){}}
+ if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){finish(false);
+   toast("⚠️ Sound is not available on this device — check volume / silent switch");return}
+ const chunks=clean.match(/[^.!?…]+[.!?…]?/g).map(x=>x.trim()).filter(Boolean);
+ const parts=[];chunks.forEach(c=>{while(c.length>170){let cut=c.lastIndexOf(" ",170);if(cut<60)cut=170;parts.push(c.slice(0,cut));c=c.slice(cut).trim()}if(c)parts.push(c)});
+ let started=false,retried=false;
+ const run=useVoice=>{
+   const utters=parts.map(part=>{const u=new SpeechSynthesisUtterance(part);u.lang="fr-FR";u.rate=rate;u.pitch=1;
+     if(useVoice){const v=pickVoice();if(v)u.voice=v}
+     u.onstart=()=>{started=true;if(token===speakToken&&btn){btn.innerHTML=orig;btn.classList.add("playing")}};
+     u.onerror=e=>{if(e&&(e.error==="interrupted"||e.error==="canceled"))return;
+       if(token===speakToken&&!started&&!retried){retried=true;run(false);return}
+       if(token===speakToken){finish(false);toast("⚠️ No sound — check volume / silent switch, tap 🔊 again")}};
+     return u});
+   window.__f100Utter=utters; /* keep alive: GC drops utterances on iOS/Chrome */
+   utters[utters.length-1].onend=()=>finish(true);
+   try{if(speechSynthesis.paused)speechSynthesis.resume()}catch(e){}
+   utters.forEach(u=>speechSynthesis.speak(u));
+   setTimeout(()=>{if(token!==speakToken||started)return;
+     if(!speechSynthesis.speaking&&!speechSynthesis.pending){
+       if(!retried){retried=true;run(false)}
+       else{finish(false);toast("⚠️ No sound — check volume / silent switch, tap 🔊 again")}}},2600);
+ };
+ if(wasSpeaking){try{speechSynthesis.cancel()}catch(e){}setTimeout(()=>{if(token===speakToken)run(true)},90)}
+ else run(true);
 }
 const I={menu:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>',
 plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
@@ -411,8 +463,8 @@ puzzle:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=
 bell:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 1 0-12 0c0 6-2 7-2 7h16s-2-1-2-7M10 20a2 2 0 0 0 4 0"/></svg>'};
 /* ---------- shared bits ---------- */
 function needId(what){if(S.account)return false;authOpen=true;toast("🪪 Create your ID to "+what+" — guests can scroll and learn for 1 week.");render();return true}
-function listenBtn(fr,label){return `<button class="btn" aria-label="Listen in French: ${esc(fr)}" onclick="speak(${jsq(fr)},0.92,this)">🔊 ${label||"Tap to listen"}</button>`}
-function slowBtn(fr){return `<button class="btn-soft" aria-label="Listen slowly: ${esc(fr)}" onclick="speak(${jsq(fr)},0.62,this)">🐢 Slow</button>`}
+function listenBtn(fr){return `<button class="btn listenbtn" aria-label="Listen in French: ${esc(fr)}" title="Listen" onclick="speak(${jsq(fr)},0.92,this)">🔊</button>`}
+function slowBtn(fr){return `<button class="btn-soft slowbtn" aria-label="Listen slowly: ${esc(fr)}" title="Slow" onclick="speak(${jsq(fr)},0.6,this)">🐢</button>`}
 function actionRow(id,text){return `<div class="actionrow"><button aria-label="Like" onclick="likePost('${id}')">♡ Like</button><button aria-label="Comment" onclick="commentPost('${id}')">💬 Comment</button><button aria-label="Say it" onclick="speak(${jsq(text)},0.85,this)">🎤 Say it</button><button aria-label="Share" onclick="sharePost(${jsq(text.slice(0,60))})">↗ Share</button></div>`}
 function postHead(badge,sub){return `<div class="posthead"><img class="avatar" src="assets/icon.webp" alt=""><div style="flex:1;min-width:0"><b>French in 100 Days · App</b> <span class="verified">✓</span> ${badge?`<span class="newsbadge">🗞️ ${badge}</span>`:""}<div class="dim small">${sub||"French news · simplified · prototype sample 29 Dec 2026"} · 🌍</div></div></div>`}
 function saveWord(fr,en){const i=S.basket.findIndex(w=>w.fr===fr);if(i>=0)S.basket.splice(i,1);else{S.basket.unshift({fr,en});S.xp+=2}save();render()}
@@ -580,7 +632,7 @@ function gameHtml(){const ph=LEVELS[levelIdx][1],p=ph[game.i];
   <button class="btn-soft" onclick="game=null;render()">← Games</button></div></section>`;
  if(game.type==="quiz")return head+`<h2>What does « ${esc(p[0])} » mean?</h2>${listenBtn(p[0])}
   ${[p,...others].sort(()=>Math.random()-.5).map(o=>`<button class="opt ${game.answered?(o[1]===p[1]?"right":"wrong"):""}" ${game.answered?"disabled":""} onclick="answerGame(${jsq(o[1])},${jsq(p[1])})">${esc(o[1])}</button>`).join("")}`+foot;
- if(game.type==="listen")return head+`<h2>👂 Listen, then choose what you heard</h2>${listenBtn(p[0],"Play sound")} ${listenBtn(p[0],"Slow")}
+ if(game.type==="listen")return head+`<h2>👂 Listen, then choose what you heard</h2>${listenBtn(p[0])} ${slowBtn(p[0])}
   ${[p,...others].sort(()=>Math.random()-.5).map(o=>`<button class="opt ${game.answered?(o[0]===p[0]?"right":"wrong"):""}" ${game.answered?"disabled":""} onclick="answerGame(${jsq(o[0])},${jsq(p[0])})">${esc(o[0])}</button>`).join("")}`+foot;
  if(game.type==="scramble"){const words=p[0].replace(/[.!?]/g,"").split(" ");
   return head+`<h2>🔤 Build: “${esc(p[1])}”</h2><p style="font-size:22px;font-weight:900;min-height:32px">${esc(game.picked.join(" ")||"…")}</p>
@@ -619,7 +671,7 @@ function practiceView(kind){const lv=LEVELS[levelIdx],idx=kind==="speaking"?spea
  <section class="card"><p class="dim" style="font-weight:800">${kind==="speaking"?"Say this in French:":"Write this in French:"} “${esc(p[1])}”</p>
  <h2 style="font-size:22px">${esc(p[0])}</h2>
  <div style="display:flex;gap:8px;flex-wrap:wrap">${listenBtn(p[0])}
- <button class="chip" onclick="speak(${jsq(p[0])},0.65)">🐢 Slow</button></div>
+ ${slowBtn(p[0])}</div>
  ${kind==="speaking"?`<div style="margin-top:14px"><button class="btn" onclick="startMic()">🎤 Tap & speak</button>
  <input class="field" id="speakIn" aria-label="Or type what you said" placeholder="…or type what you said">
  <button class="btn-blue" onclick="checkSpeak()">Check my French</button></div>`
@@ -792,7 +844,7 @@ function dictHtml(q){if(!q)return `<p class="dim" style="font-weight:700">${DICT
 function dictRow(e){return `<div style="display:flex;gap:8px;align-items:center;border-top:1px solid var(--border);padding:10px 0">
  <div style="flex:1"><b>${esc(e[1])}</b> <span class="dim small">${esc(e[2])} · ${esc(e[3])}</span>
  <div class="dim" style="font-weight:700">${esc(e[0])}${e[4]?" · also: "+esc(e[4]):""}</div></div>
- ${listenBtn(e[1])}<button class="chip" aria-label="Listen slowly: ${esc(e[1])}" onclick="speak(${jsq(e[1])},0.6)">🐢</button><button class="chip" aria-label="Save ${esc(e[1])}" onclick="saveWord(${jsq(e[1])},${jsq(e[0])})">${S.basket.some(w=>w.fr===e[1])?"🧺✓":"🧺"}</button></div>`}
+ ${listenBtn(e[1])}<button class="chip slowbtn" aria-label="Listen slowly: ${esc(e[1])}" title="Slow" onclick="speak(${jsq(e[1])},0.6,this)">🐢</button><button class="chip" aria-label="Save ${esc(e[1])}" onclick="saveWord(${jsq(e[1])},${jsq(e[0])})">${S.basket.some(w=>w.fr===e[1])?"🧺✓":"🧺"}</button></div>`}
 function openDict(q){dictQ=q||"";robotOpen=true;render();
  setTimeout(()=>{const el=$("#dictIn");if(el&&!dictQ)el.focus()},50)}
 const PHRASES={"i want to kiss you":"Je veux t'embrasser","i love you":"Je t'aime","thank you very much":"Merci beaucoup",
