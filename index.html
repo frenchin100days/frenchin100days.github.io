@@ -576,11 +576,11 @@ function normalizeState(){S.privacy=Object.assign({userId:"Public",dob:"Friends"
  ["livesIn","residence","job"].forEach(k=>{S.details[k]=String(S.details[k]||"").slice(0,80)});
  ["done","saved","posts","friends","basket","notifRead","quizAnswered","weak","dictRequests","scoredPhrases","knownWords","basketXp","blocked","reports","examHistory"].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});
  ["likes","comments","chat","feedSeen","plays","muted"].forEach(k=>{if(!S[k]||typeof S[k]!=="object"||Array.isArray(S[k]))S[k]={}});
- S.friends=[...new Set(S.friends.filter(f=>typeof f==="string"&&f.trim()).map(f=>f.trim().slice(0,40)))];
+ S.friends=[...new Set(S.friends.filter(f=>typeof f==="string"&&f.trim()).map(f=>f.trim().slice(0,40)))].slice(0,500);
  S.blocked=[...new Set(S.blocked.filter(f=>typeof f==="string"&&f.trim()))];
- S.posts=S.posts.filter(x=>x&&typeof x==="object"&&x.id).map((x,xi)=>({id:String(x.id).replace(/[^A-Za-z0-9_-]/g,"").slice(0,40)||("p"+xi),ts:(typeof x.ts==="number"&&isFinite(x.ts)&&x.ts>0)?Math.min(x.ts,Date.now()):0,author:String(x.author||"Guest learner").slice(0,60),avatar:safeImg(x.avatar),text:String(x.text||"").slice(0,2000),photo:safeImg(x.photo),privacy:["Public","Friends","Only me"].includes(x.privacy)?x.privacy:"Public",edited:(typeof x.edited==="number"&&isFinite(x.edited)&&x.edited>0)?Math.min(x.edited,Date.now()):0}));
- Object.keys(S.chat).forEach(k=>{S.chat[k]=Array.isArray(S.chat[k])?S.chat[k].filter(m=>m&&typeof m==="object"&&typeof m.text==="string").map(m=>({by:String(m.by||k),text:m.text.slice(0,1000),ts:(typeof m.ts==="number"&&isFinite(m.ts)&&m.ts>0)?Math.min(m.ts,Date.now()):0})):[]});
- Object.keys(S.comments).forEach(k=>{S.comments[k]=Array.isArray(S.comments[k])?S.comments[k].filter(c=>c&&typeof c==="object"&&typeof c.text==="string").map(c=>({by:String(c.by||"Guest learner").slice(0,60),text:c.text.slice(0,500),ts:(typeof c.ts==="number"&&isFinite(c.ts)&&c.ts>0)?Math.min(c.ts,Date.now()):0})):[]});
+ S.posts=S.posts.filter(x=>x&&typeof x==="object"&&x.id).map((x,xi)=>({id:String(x.id).replace(/[^A-Za-z0-9_-]/g,"").slice(0,40)||("p"+xi),ts:(typeof x.ts==="number"&&isFinite(x.ts)&&x.ts>0)?Math.min(x.ts,Date.now()):0,author:String(x.author||"Guest learner").slice(0,60),avatar:safeImg(x.avatar),text:String(x.text||"").slice(0,2000),photo:safeImg(x.photo),privacy:["Public","Friends","Only me"].includes(x.privacy)?x.privacy:"Public",edited:(typeof x.edited==="number"&&isFinite(x.edited)&&x.edited>0)?Math.min(x.edited,Date.now()):0})).slice(0,500);
+ Object.keys(S.chat).forEach(k=>{S.chat[k]=Array.isArray(S.chat[k])?S.chat[k].filter(m=>m&&typeof m==="object"&&typeof m.text==="string").map(m=>({by:String(m.by||k),text:m.text.slice(0,1000),ts:(typeof m.ts==="number"&&isFinite(m.ts)&&m.ts>0)?Math.min(m.ts,Date.now()):0})).slice(-200):[]});
+ Object.keys(S.comments).forEach(k=>{S.comments[k]=Array.isArray(S.comments[k])?S.comments[k].filter(c=>c&&typeof c==="object"&&typeof c.text==="string").map(c=>({by:String(c.by||"Guest learner").slice(0,60),text:c.text.slice(0,500),ts:(typeof c.ts==="number"&&isFinite(c.ts)&&c.ts>0)?Math.min(c.ts,Date.now()):0})).slice(-200):[]});
  if(typeof S.xp!=="number"||!isFinite(S.xp)||S.xp<0)S.xp=0;if(typeof S.streak!=="number"||!isFinite(S.streak)||S.streak<0)S.streak=0;
  if(S.account&&typeof S.account==="object"){S.account={name:String(S.account.name||"").slice(0,60),userId:String(S.account.userId||"").slice(0,30),email:String(S.account.email||"").slice(0,120)};if(!S.account.userId)S.account=null}else S.account=null;
  if(typeof S.dob!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(S.dob)||S.dob>today())S.dob="";
@@ -674,7 +674,7 @@ window.addEventListener("popstate",()=>{applyRoute(location.pathname);menuOpen=f
  const m=$("main");if(m)m.scrollTop=0;
  if(window.Android&&Android.setUiState)try{Android.setUiState(!!chatPerson,view)}catch(e){}});
 /* ROUTER END */
-let pageAnim=true;function go(v){if(v!=="puzzle"&&typeof stopGameTimer==="function")stopGameTimer();view=v;pageAnim=true;menuOpen=false;syncUrl();render();const m=$("main");if(m)m.scrollTop=0;if(window.Android&&Android.setUiState)try{Android.setUiState(!!chatPerson,v)}catch(e){}}
+let pageAnim=true;function go(v){if(!["home","video","puzzle","notifications","profile","messages","dashboard","premium","terms"].includes(v))v="home";if(v!=="puzzle"&&typeof stopGameTimer==="function")stopGameTimer();view=v;pageAnim=true;menuOpen=false;syncUrl();render();const m=$("main");if(m)m.scrollTop=0;if(window.Android&&Android.setUiState)try{Android.setUiState(!!chatPerson,v)}catch(e){}}
 let guestDay=0,guestExpired=false;function refreshGuest(){guestDay=S.guestStart?Math.max(1,Math.floor((new Date(today())-new Date(S.guestStart))/864e5)+1):0;guestExpired=guestDay>7&&!S.account}refreshGuest();
 const author=()=>S.account?S.account.name:"Guest learner";
 const avatarSrc=()=>esc(safeImg(S.avatar)||"assets/avatar-mascot.webp");
@@ -692,7 +692,7 @@ if(window.speechSynthesis){primeSpeech();speechSynthesis.onvoiceschanged=primeSp
  document.addEventListener("pointerdown",primeSpeech,{capture:true,passive:true});
  document.addEventListener("touchstart",primeSpeech,{capture:true,passive:true});
  document.addEventListener("visibilitychange",()=>{if(!document.hidden)primeSpeech()})}
-function cleanSpeech(t){return String(t||"").replace(/[\u2600-\u27BF\uFE0F]/g," ").replace(/\s*\/\s*/g,", ").replace(/[·•|«»"]/g," ").replace(/\s+/g," ").trim()}
+function cleanSpeech(t){return String(t||"").replace(/[\u2600-\u27BF\uFE0F\u{1F000}-\u{1FAFF}\u{200D}]/gu," ").replace(/\s*\/\s*/g,", ").replace(/[·•|«»"]/g," ").replace(/\s+/g," ").trim()}
 function restoreSpeakBtn(){if(speakBtn){speakBtn.innerHTML=speakOrig;speakBtn.classList.remove("playing");speakBtn.removeAttribute("aria-busy")}speaking="";speakBtn=null;speakUtter=null;if(speakTimer){clearTimeout(speakTimer);speakTimer=null}}
 function stopSpeak(){speakToken++;try{if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}restoreSpeakBtn()}
 function speak(text,rate,btn){rate=Math.max(0.55,Math.min(1.05,rate||0.92));const clean=cleanSpeech(text);if(!clean)return;
@@ -805,7 +805,7 @@ function pronHtml(fr,force){const g=pronGuide(fr);if(!g&&!force)return "";
  return `<div class="dim small" style="font-weight:800">🗣️ ${g.ipa?esc(g.ipa)+" · ":""}Say: ${esc(g.say)}</div>`}
 function actionRow(id,text){const liked=S.likes[id],cm=(S.comments[id]||[]).length;return `<div class="actionrow"><button aria-label="Like" onclick="likePost('${id}')">${liked?"❤️":"♡"} Like${liked?" · 1":""}</button><button aria-label="Comment" onclick="commentPost('${id}')">💬 Comment${cm?" · "+cm:""}</button><button type="button" aria-label="Say it" onclick="speak(${jsq(text)},0.85,this)">🎤 Say it</button><button aria-label="Share" onclick="sharePost(${jsq(text.slice(0,60))})">↗ Share</button></div>`}
 function postHead(badge,sub){return `<div class="posthead"><img class="avatar" src="assets/icon.webp" alt=""><div style="flex:1;min-width:0"><b>French in 100 Days · App</b> <span class="verified">✓</span> ${badge?`<span class="newsbadge">🗞️ ${badge}</span>`:""}<div class="dim small">${sub||"French news · simplified · prototype sample 29 Dec 2026"} · 🌍</div></div></div>`}
-function saveWord(fr,en){if(!fr)return;const i=S.basket.findIndex(w=>w.fr===fr);if(i>=0){S.basket.splice(i,1);toast("🧺 Removed from Word Basket")}else{S.basket.unshift({fr,en});if(!S.basketXp.includes(fr)){S.basketXp.push(fr);S.xp+=2;toast("🧺 Saved to Word Basket · +2 XP")}else toast("🧺 Saved to Word Basket")}save();render()}
+function saveWord(fr,en){fr=String(fr||"").trim().slice(0,200);en=String(en||"").trim().slice(0,200);if(!fr)return;const i=S.basket.findIndex(w=>w.fr===fr);if(i>=0){S.basket.splice(i,1);toast("🧺 Removed from Word Basket")}else{S.basket.unshift({fr,en});if(!S.basketXp.includes(fr)){S.basketXp.push(fr);S.xp+=2;toast("🧺 Saved to Word Basket · +2 XP")}else toast("🧺 Saved to Word Basket")}save();render()}
 const NEWS_POOL=[["Météo : du soleil sur Paris cette semaine","Weather: sunshine in Paris this week","🌤️","Cette semaine, il fait beau à Paris. Le ciel est bleu et il ne pleut pas. C'est parfait pour marcher dans la ville.",["soleil","ciel","marcher"]],
 ["Train : plus de trains le week-end","Train: more trains at the weekend","🚆","Le week-end, il y a plus de trains pour voyager. Les familles partent voir la mer et la campagne.",["train","voyager","famille"]],
 ["Boulangerie : la baguette reste le pain préféré","Bakery: the baguette stays the favourite bread","🥐","En France, les gens achètent une baguette presque tous les jours. Le matin, la boulangerie sent très bon.",["baguette","boulangerie","matin"]],
@@ -1077,7 +1077,7 @@ function puzzleView(){const tabs=`<div class="tabs tabs3" role="tablist" aria-la
   `<button class="opt" style="opacity:.6" onclick="toast('🔒 Win ${3-(S.puzzleWins||0)} more round(s) to level up and unlock this game')">🔒 ${g[1]}</button>`).join("")}
   <p class="dim small">Speaking and Writing are inside this Puzzle tab above. Wrong answers come back as weak-word review. Stuck? Hint = one short ad, Premium = instant hint, no ad.</p></section>`}`}
 function stopGameTimer(){if(gameTimer){clearInterval(gameTimer);gameTimer=null}}
-function startGame(type){gatePlay(()=>{stopGameTimer();
+function startGame(type){if(!GAME_TIERS.concat(GAME_MORE).some(g=>g[0]===type))return;gatePlay(()=>{stopGameTimer();
  game={type,i:0,answered:false,score:0,correct:0,round:1,total:type==="memory"?1:10,hearts:3,combo:0,bestCombo:0,hint:false,picked:[],feedback:"",finished:false,timeLeft:30,moves:0,flipped:[],matched:[],cards:[]};
  if(type==="memory"){const ph=shuffle(LEVELS[levelIdx][1]).slice(0,6);
   game.cards=shuffle(ph.flatMap((p,j)=>[{id:j+"f",pair:j,text:p[0]},{id:j+"e",pair:j,text:p[1]}]))}
@@ -1179,11 +1179,11 @@ function scoreAnswer(ok,want){game.lastOk=ok;
 function finishGame(){if(game.score>0&&game.correct>=7)confetti();save()}
 function answerGame(got,want){if(game.answered)return;game.answered=true;game.lastGot=got;
  scoreAnswer(got===want,want);render()}
-function answerSpeed(got,want){if(game.finished)return;const ok=got===want;game.answeredCount=(game.answeredCount||0)+1;
+function answerSpeed(got,want){if(!game||game.finished)return;const ok=got===want;game.answeredCount=(game.answeredCount||0)+1;
  if(ok){game.combo++;game.bestCombo=Math.max(game.bestCombo,game.combo);game.correct++;game.score+=10;S.xp+=10;S.puzzleWins=(S.puzzleWins||0)+1}
  else{game.combo=0;if(!S.weak.includes(want))S.weak.push(want);S.weak=S.weak.slice(-60)}
  game.round++;save();setupRound();render()}
-function flipMem(j){if(game.finished||game.flipped.length>=2||game.flipped.includes(j)||game.matched.includes(game.cards[j].pair))return;
+function flipMem(j){if(!game||game.finished||!game.cards[j]||game.flipped.length>=2||game.flipped.includes(j)||game.matched.includes(game.cards[j].pair))return;
  game.flipped.push(j);
  if(game.flipped.length===2){game.moves++;const[a,b]=game.flipped.map(x=>game.cards[x]);
   if(a.pair===b.pair){game.matched.push(a.pair);game.correct++;game.score+=10;S.xp+=10;S.puzzleWins=(S.puzzleWins||0)+1;
@@ -1195,7 +1195,7 @@ function flipMem(j){if(game.finished||game.flipped.length>=2||game.flipped.inclu
 function checkDictation(){if(game.answered)return;const p=LEVELS[levelIdx][1][game.i];
  const got=($("#writeIn")||{}).value||"";if(!got.trim()){toast("🎧 Type what you hear first — no heart lost.");return}game.answered=true;
  scoreAnswer(norm(got)===norm(p[0]),p[0]);render()}
-function pickTile(t){if(game.answered||game.picked.includes(t))return;game.picked.push(t);render()}
+function pickTile(t){if(!game||game.answered||game.picked.includes(t))return;game.picked.push(t);render()}
 function checkSpell(){if(game.answered)return;if(!game.picked.length){toast("🔗 Tap the letters first — no heart lost.");return}game.answered=true;
  scoreAnswer(game.picked.map(x=>x.split("#")[0]).join("")===game.want,game.want);render()}
 function pickWord(w){if(game.answered||game.picked.includes(w))return;game.picked.push(w);render()}
@@ -1412,11 +1412,11 @@ function addFriend(){const v=(($("#friendIn")||{}).value||"").trim().replace(/\s
  S.friends.push(v);save();toast("👥 "+v+" added to your friends");render()}
 function removeFriend(f){if(!confirm("Remove "+f+" from your friends? Your chat stays on this device."))return;
  S.friends=S.friends.filter(x=>x!==f);save();render();toast("👥 "+f+" removed from friends")}
-function blockFriend(f){if(!confirm("Block "+f+"? They are removed from friends and chats."))return;
+function blockFriend(f){f=String(f||"").trim();if(!f)return;if(!confirm("Block "+f+"? They are removed from friends and chats."))return;
  S.blocked=S.blocked||[];if(!S.blocked.includes(f))S.blocked.push(f);
  S.friends=S.friends.filter(x=>x!==f);if(chatPerson===f)chatPerson=null;save();render();toast("🚫 "+f+" blocked — manage in Profile → Privacy")}
 function unblockFriend(f){S.blocked=(S.blocked||[]).filter(x=>x!==f);save();render();toast("✅ "+f+" unblocked")}
-function reportPerson(f){S.reports=S.reports||[];if(S.reports.some(r=>r.who===f&&Date.now()-r.ts<864e5)){toast("🛡️ "+f+" was already reported today — moderation will review.");return}S.reports.push({who:f,ts:Date.now(),kind:"chat"});S.reports=S.reports.slice(-100);
+function reportPerson(f){f=String(f||"").trim();if(!f)return;S.reports=S.reports||[];if(S.reports.some(r=>r.who===f&&Date.now()-r.ts<864e5)){toast("🛡️ "+f+" was already reported today — moderation will review.");return}S.reports.push({who:f,ts:Date.now(),kind:"chat"});S.reports=S.reports.slice(-100);
  save();toast("🛡️ Report saved for moderation review. You can also block "+f+".");render()}
 function toggleMute(f){S.muted=S.muted||{};S.muted[f]=!S.muted[f];save();render();
  toast(S.muted[f]?"🔕 Notifications muted for "+f:"🔔 Notifications on for "+f)}
