@@ -486,11 +486,19 @@ function normalizeState(){S.privacy=Object.assign({userId:"Public",dob:"Friends"
   if(typeof S.premiumUntil!=="string"||(S.premiumUntil&&isNaN(Date.parse(S.premiumUntil))))S.premiumUntil="";
   if(typeof S.passHash!=="string")S.passHash="";S.passHash=S.passHash.slice(0,80);if(typeof S.premiumPlan!=="string")S.premiumPlan="";S.premiumPlan=S.premiumPlan.slice(0,40);S.trialUsed=!!S.trialUsed;
   if(S.premiumUntil&&Date.now()>Date.parse(S.premiumUntil)){S.premium=false;S.premiumPlan=""}
+  const _strs=(k,cap)=>{S[k]=[...new Set(S[k].filter(x=>typeof x==="string"&&x.trim()).map(x=>x.slice(0,200)))].slice(-cap)};
+  _strs("weak",60);_strs("knownWords",500);_strs("saved",500);_strs("basketXp",1000);_strs("dictRequests",200);_strs("scoredPhrases",1000);_strs("notifRead",120);
+  S.done=[...new Set(S.done.filter(n=>Number.isInteger(n)&&n>=1&&n<=100))];
+  const _bk=new Map();S.basket.forEach(w=>{if(w&&typeof w.fr==="string"&&w.fr.trim()&&!_bk.has(w.fr))_bk.set(w.fr,{fr:w.fr.slice(0,200),en:String(w.en||"").slice(0,200),learned:!!w.learned,known:!!w.known})});S.basket=[..._bk.values()].slice(0,1000);
+  Object.keys(S.likes).forEach(k=>{S.likes[k]=!!S.likes[k];if(!S.likes[k])delete S.likes[k]});
+  Object.keys(S.feedSeen).forEach(k=>{if(typeof S.feedSeen[k]!=="number"||!isFinite(S.feedSeen[k]))delete S.feedSeen[k]});
+  S.reports=S.reports.filter(r=>r&&typeof r==="object").slice(-100);
+  Object.keys(S.plays).forEach(k=>{if(!k.startsWith(today()))delete S.plays[k]});
   normalizePrefs()}
 function switchProfile(id){save();const raw=storeGet("f100v7:"+String(id||"guest").toLowerCase());
- const keep={apiBase:S.apiBase,apiToken:S.apiToken,consent:S.consent};S=defaultState();
+ const keep={apiBase:S.apiBase,consent:S.consent};S=defaultState();
  if(raw){try{S=Object.assign(S,JSON.parse(raw))}catch(e){}}
- S.apiBase=keep.apiBase;S.apiToken=keep.apiToken;if(!S.consent)S.consent=keep.consent;normalizeState()}
+ S.apiBase=S.apiBase||keep.apiBase;if(!S.consent)S.consent=keep.consent;normalizeState()}
 function signOut(){if(!S.account)return;switchProfile("guest");S.account=null;menuOpen=false;chatPerson=null;composerOpen=false;save();toast("Signed out — your profile and preferences stay saved on this device");render()}
 function deleteAccount(){if(!S.account)return;const id=profileId();
  if(prompt("Delete account @"+S.account.userId+" and its progress, posts and chats on this device? Type DELETE to confirm:")!=="DELETE"){toast("Account kept — nothing was deleted.");return}
@@ -501,7 +509,7 @@ function resetGuestData(){if(S.account)return;
  const consent=S.consent;storeRemove("f100v7:guest");S=defaultState();S.consent=consent;S.guestStart=today();menuOpen=false;chatPerson=null;composerOpen=false;save();toast("Guest data reset — fresh start at A1 🇫🇷");render()}
 document.addEventListener("visibilitychange",()=>{if(document.hidden)save()});
 window.addEventListener("pagehide",save);
-let view="home",menuOpen=false,openGroups=["learning"],toastMsg="",toastT=null,authOpen=false,composerOpen=false,robotOpen=false,dictQ="",profileTab="posts",puzzleTab="puzzle",chatPerson=null,adCb=null,adSec=0,adMode=null,feedSeed=0,feedLimit=36,sessionSeen=new Set(),quizFeedback={},newsTr={},objOpen=false,storyDay=null,videoDay=null,exam=null,game=null,speakIdx=0,writeIdx=0,levelIdx=0,termsReturn="app",consentChecked=false,authTab="create";
+let view="home",menuOpen=false,openGroups=["learning"],toastMsg="",toastT=null,authOpen=false,composerOpen=false,robotOpen=false,dictQ="",profileTab="posts",puzzleTab="puzzle",chatPerson=null,adCb=null,adSec=0,adMode=null,feedSeed=0,feedLimit=36,sessionSeen=new Set(),quizFeedback={},newsTr={},objOpen="",storyDay=null,videoDay=null,exam=null,game=null,speakIdx=0,writeIdx=0,levelIdx=0,termsReturn="app",consentChecked=false,authTab="create";
 function toast(m){toastMsg=m;render();clearTimeout(toastT);toastT=setTimeout(()=>{toastMsg="";render()},4200)}
 
 let splashDone=false;
@@ -550,7 +558,8 @@ function applyRoute(path){
  if(seg[0]==="notifications"||seg[0]==="notification"){view="notifications";return true}
  if(seg[0]==="profile"){view="profile";
   profileTab=["posts","videos","photos","friends"].includes(seg[1])?seg[1]:"posts";return true}
- if(seg[0]==="messages"||seg[0]==="messenger"){view="messages";chatPerson=seg[1]||null;return true}
+ if(seg[0]==="messages"||seg[0]==="messenger"){view="messages";const who=seg[1]||null;
+  chatPerson=who&&!(S.blocked||[]).includes(who)&&S.privacy.messages!=="No one"&&!(S.privacy.messages==="Friends"&&!S.friends.includes(who))?who:null;return true}
  if(seg[0]==="dashboard"||seg[0]==="premium"||seg[0]==="terms"){view=seg[0];return true}
  view="home";return false}
 window.addEventListener("popstate",()=>{applyRoute(location.pathname);menuOpen=false;pageAnim=true;render();
@@ -686,7 +695,7 @@ function pronGuide(fr){const k=pronKey(fr);if(PRON[k])return{ipa:PRON[k][0],say:
 function pronHtml(fr,force){const g=pronGuide(fr);if(!g&&!force)return "";
  if(!g)return `<div class="dim small" style="font-weight:800">🗣️ Pronunciation: tap 🔊, then 🐢 slowly</div>`;
  return `<div class="dim small" style="font-weight:800">🗣️ ${g.ipa?esc(g.ipa)+" · ":""}Say: ${esc(g.say)}</div>`}
-function actionRow(id,text){return `<div class="actionrow"><button aria-label="Like" onclick="likePost('${id}')">♡ Like</button><button aria-label="Comment" onclick="commentPost('${id}')">💬 Comment</button><button type="button" aria-label="Say it" onclick="speak(${jsq(text)},0.85,this)">🎤 Say it</button><button aria-label="Share" onclick="sharePost(${jsq(text.slice(0,60))})">↗ Share</button></div>`}
+function actionRow(id,text){const liked=S.likes[id],cm=(S.comments[id]||[]).length;return `<div class="actionrow"><button aria-label="Like" onclick="likePost('${id}')">${liked?"❤️":"♡"} Like${liked?" · 1":""}</button><button aria-label="Comment" onclick="commentPost('${id}')">💬 Comment${cm?" · "+cm:""}</button><button type="button" aria-label="Say it" onclick="speak(${jsq(text)},0.85,this)">🎤 Say it</button><button aria-label="Share" onclick="sharePost(${jsq(text.slice(0,60))})">↗ Share</button></div>`}
 function postHead(badge,sub){return `<div class="posthead"><img class="avatar" src="assets/icon.webp" alt=""><div style="flex:1;min-width:0"><b>French in 100 Days · App</b> <span class="verified">✓</span> ${badge?`<span class="newsbadge">🗞️ ${badge}</span>`:""}<div class="dim small">${sub||"French news · simplified · prototype sample 29 Dec 2026"} · 🌍</div></div></div>`}
 function saveWord(fr,en){if(!fr)return;const i=S.basket.findIndex(w=>w.fr===fr);if(i>=0){S.basket.splice(i,1);toast("🧺 Removed from Word Basket")}else{S.basket.unshift({fr,en});if(!S.basketXp.includes(fr)){S.basketXp.push(fr);S.xp+=2;toast("🧺 Saved to Word Basket · +2 XP")}else toast("🧺 Saved to Word Basket")}save();render()}
 const NEWS_POOL=[["Météo : du soleil sur Paris cette semaine","Weather: sunshine in Paris this week","🌤️","Cette semaine, il fait beau à Paris. Le ciel est bleu et il ne pleut pas. C'est parfait pour marcher dans la ville.",["soleil","ciel","marcher"]],
@@ -794,7 +803,7 @@ function feedStream(){
  const mission={id:"mission",html:`<section class="card" data-feed="mission" aria-label="Today mission"><p class="small dim" style="font-weight:900">🎯 TODAY’S MISSION</p><h2 style="margin:6px 0">Watch · Puzzle · Speak · Write</h2><p class="dim" style="font-weight:700">One small step each. Score stays in Profile.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="go('video')">🎬 Video</button><button class="btn-soft" onclick="go('puzzle')">🧩 Puzzle</button></div></section>`};
  cards.push({id:"newshead",html:`<h2 class="feedtitle">🗞️ French news — 5 simple headlines</h2><p class="dim small" style="font-weight:800;margin:-4px 2px 10px">🕗 Updated today 08:00 Paris · ${newsDateLabel()} · new headlines tomorrow 08:00</p>`});
  dailyNews().forEach((n,i)=>cards.push({id:"news"+i,html:`<article class="card" data-feed="news${i}">${postHead("NEWS","French news · simplified · updated 08:00 Paris · "+newsDateLabel())}<h2 style="font-size:21px;margin:14px 0 8px">${n[2]} ${esc(n[0])}</h2><p style="font-size:15px;font-weight:700;line-height:1.45;margin:0 0 16px">${esc(n[3])}</p>${newsTr[i]?`<p style="font-weight:800;color:#0a3d91">🇬🇧 ${esc(n[1])}</p>`:""}<div style="display:flex;gap:8px;flex-wrap:wrap">${listenBtn(n[3])}${slowBtn(n[3])}<button class="btn-blue" aria-label="Translate headline ${i+1}" onclick="newsTr[${i}]=!newsTr[${i}];render()">🌐 Translate</button></div><p class="vocab">VOCABULARY — TAP A WORD</p><div style="display:flex;gap:8px;flex-wrap:wrap">${n[4].map(w=>`<button class="chip" onclick="openDict(${jsq(w)})">📖 ${esc(w)}</button>`).join("")}</div><p class="dim small" style="margin-top:14px">${n[5]?"Source: "+esc(n[5])+" · simplified summary for learners.":"Daily practice headlines, simplified for learners. New 5 every morning at 08:00 Paris time."}</p>${actionRow("news"+i,n[0])}</article>`}));
- const OBJ_IMG={"le livre":"book","le café":"cafe","la maison":"house","le train":"gare","la fleur":"flower"};rot(OBJECTS,4).forEach(o=>cards.push({id:"obj"+o[0],html:`<section class="card" data-feed="obj${esc(o[0])}">${postHead("DAILY OBJECT","Daily object · le / la · prototype sample 29 Dec 2026")}${OBJ_IMG[o[0]]?`<img src="assets/photos/${OBJ_IMG[o[0]]}.webp" alt="${esc(o[1])}" style="width:100%;border-radius:18px;margin-top:12px" onerror="this.remove()">`:""}<p class="vocab">🖼️ DAILY OBJECT · LE / LA</p><h2 style="font-size:26px;margin:6px 0">${esc(o[0])}</h2><p style="font-size:18px;font-weight:800">🇬🇧 ${esc(o[1])} · ${esc(o[2])}</p>${pronHtml(o[0],true)}<div style="display:flex;gap:8px;flex-wrap:wrap">${listenBtn(o[0])}${slowBtn(o[0])}<button class="chip" onclick="saveWord(${jsq(o[0])},${jsq(o[1])})">🧺 Word Basket</button><button class="btn-blue" onclick="objOpen=!objOpen;render()">Learn More</button>${objOpen?`<p style="font-weight:800">Always learn the article with the word: <b>${esc(o[0])}</b>. Example: « Je vois ${esc(o[0])}. »</p>`:""}</div>${actionRow("obj"+o[0],o[0])}</section>`}));
+ const OBJ_IMG={"le livre":"book","le café":"cafe","la maison":"house","le train":"gare","la fleur":"flower"};rot(OBJECTS,4).forEach(o=>cards.push({id:"obj"+o[0],html:`<section class="card" data-feed="obj${esc(o[0])}">${postHead("DAILY OBJECT","Daily object · le / la · prototype sample 29 Dec 2026")}${OBJ_IMG[o[0]]?`<img src="assets/photos/${OBJ_IMG[o[0]]}.webp" alt="${esc(o[1])}" style="width:100%;border-radius:18px;margin-top:12px" onerror="this.remove()">`:""}<p class="vocab">🖼️ DAILY OBJECT · LE / LA</p><h2 style="font-size:26px;margin:6px 0">${esc(o[0])}</h2><p style="font-size:18px;font-weight:800">🇬🇧 ${esc(o[1])} · ${esc(o[2])}</p>${pronHtml(o[0],true)}<div style="display:flex;gap:8px;flex-wrap:wrap">${listenBtn(o[0])}${slowBtn(o[0])}<button class="chip" onclick="saveWord(${jsq(o[0])},${jsq(o[1])})">🧺 Word Basket</button><button class="btn-blue" onclick="objOpen=objOpen===${jsq(o[0])}?'':${jsq(o[0])};render()">Learn More</button>${objOpen===o[0]?`<p style="font-weight:800">Always learn the article with the word: <b>${esc(o[0])}</b>. Example: « Je vois ${esc(o[0])}. »</p>`:""}</div>${actionRow("obj"+o[0],o[0])}</section>`}));
  rot(ROUTINE,4).forEach(o=>cards.push({id:"routine"+o[0],html:routineCard(o)}));
  QUIZ.forEach((q,i)=>{if(!S.quizAnswered.includes(i)||quizFeedback[i])cards.push({id:"quiz"+i,html:quizCard(i)})});
  SENTENCES.forEach((x,i)=>cards.push({id:"sent"+i,html:`<article class="card" data-feed="sent${i}"><p class="small dim" style="font-weight:900">💬 SENTENCE OF THE MOMENT</p><h2 style="margin:6px 0">${esc(x[0])}</h2><p class="dim" style="font-weight:700">🇬🇧 ${esc(x[1])}</p>${pronHtml(x[0])}<div style="display:flex;gap:8px;flex-wrap:wrap">${listenBtn(x[0])}${slowBtn(x[0])}<button type="button" class="chip" onclick="saveWord(${jsq(x[0])},${jsq(x[1])})">🧺 Save phrase</button></div></article>`}));
@@ -815,7 +824,7 @@ function feedStream(){
   else if(k===1){const x=SENTENCES[(daySeed+n)%SENTENCES.length];ordered.push({id:"xsent"+n,html:`<article class="card" data-feed="xsent${n}"><p class="small dim" style="font-weight:900">💬 SAY IT IN REAL LIFE</p><h2 style="margin:6px 0">${esc(x[0])}</h2><p class="dim" style="font-weight:700">🇬🇧 ${esc(x[1])}</p>${pronHtml(x[0])}<div style="display:flex;gap:8px;flex-wrap:wrap">${listenBtn(x[0])}${slowBtn(x[0])}<button class="chip" onclick="saveWord(${jsq(x[0])},${jsq(x[1])})">🧺 Save phrase</button></div>${actionRow("xsent"+n,x[0])}</article>`})}
   else if(k===2&&Math.floor(n/7)%2===1){const o=ROUTINE[(daySeed+n)%ROUTINE.length];ordered.push({id:"xroutine"+n,html:routineCard(o)})}
   else if(k===2){const o=OBJECTS[(daySeed+n*3)%OBJECTS.length];ordered.push({id:"xobj"+n,html:`<section class="card" data-feed="xobj${n}">${postHead("DAILY OBJECT","Daily object · le / la")}<p class="vocab">🖼️ DAILY OBJECT · LE / LA</p><h2 style="margin:6px 0">${esc(o[0])}</h2><p style="font-weight:800">🇬🇧 ${esc(o[1])} · ${esc(o[2])}</p>${pronHtml(o[0],true)}<div style="display:flex;gap:8px;flex-wrap:wrap">${listenBtn(o[0])}${slowBtn(o[0])}<button class="chip" onclick="saveWord(${jsq(o[0])},${jsq(o[1])})">🧺 Word Basket</button></div>${actionRow("xobj"+n,o[0])}</section>`})}
-  else if(k===3){const opts=[w];[101,202,303,404,505,606].forEach(off=>{const c=DICT[(di+off)%DICT.length];if(opts.length<4&&!opts.some(o=>o[1]===c[1]))opts.push(c)});const rot2=n%opts.length;const shown2=opts.slice(rot2).concat(opts.slice(0,rot2));const gDone=S.quizAnswered.includes("g:"+w[0]);
+  else if(k===3){const opts=[w];[101,202,303,404,505,606].forEach(off=>{const c=DICT[(di+off)%DICT.length];if(opts.length<4&&!opts.some(o=>o[1]===c[1]||o[0]===c[0]))opts.push(c)});const rot2=n%opts.length;const shown2=opts.slice(rot2).concat(opts.slice(0,rot2));const gDone=S.quizAnswered.includes("g:"+w[0]);
    ordered.push({id:"xquiz"+n,html:`<section class="card" data-feed="xquiz${n}"><p class="small dim" style="font-weight:900">🧩 QUICK QUIZ · NEW</p><h2 style="margin:6px 0">How do you say “${esc(w[0])}” in French?</h2>${gDone?`<p style="font-weight:900;color:var(--green)">✅ Answer: ${esc(w[1])}</p><p class="dim small">Answered quizzes do not repeat for XP.</p>`:shown2.map(o=>`<button class="opt" onclick="answerGen(this,${o===w},${jsq(w[0])},${jsq(w[1])})">${esc(o[1])}</button>`).join("")}</section>`})}
   else if(k===4){const d=((daySeed+n*7)%30)+1;ordered.push({id:"xphoto"+n,html:`<article class="card" data-feed="xphoto${n}"><p class="small dim" style="font-weight:900">📸 LESSON PHOTO · DAY ${d}</p><img loading="lazy" src="assets/lessons/day${String(d).padStart(2,"0")}.webp" alt="Day ${d} photo" style="width:100%;border-radius:14px" onerror="this.src='assets/photos/${STORY_IMG_GLOBAL[d]||"paris"}.webp'"><h2 style="margin:10px 0 4px">${esc(TOPICS[d-1]||"French lesson")}</h2><button class="btn-soft" onclick="videoDay=${d};go('video')">Open lesson</button>${actionRow("xphoto"+n,TOPICS[d-1]||"French")}</article>`})}
   else if(k===5){const g=GRAMMAR[(daySeed+n)%GRAMMAR.length];ordered.push({id:"xgram"+n,html:`<article class="card" data-feed="xgram${n}">${postHead("GRAMMAR","Grammar tip · simple French")}<p class="vocab">✏️ GRAMMAR TIP</p><h2 style="margin:6px 0">${esc(g[0])}</h2><p style="font-weight:700">${esc(g[1])}</p><div style="display:flex;gap:8px;flex-wrap:wrap">${listenBtn(g[0])}<button class="chip" onclick="go('puzzle')">🧩 Practise in Puzzle</button></div>${actionRow("xgram"+n,g[0])}</article>`})}
@@ -872,7 +881,7 @@ const storyImg=d=>`assets/photos/${STORY_IMG[d]||"paris"}.webp`;
 const WORD_STORIES=[["le café","cafe","coffee"],["la boulangerie","boulangerie","bakery"],["la gare","gare","train station"],["le supermarché","supermarket","supermarket"],["l'hôtel","hotel","hotel"],["le marché","market","market"],["la pharmacie","pharmacy","pharmacy"],["l'école","school","school"]];
 const stories=`<div class="stories" aria-label="Stories">
  <button class="story your" aria-label="Your Day 1 story: Bonjour greetings" onclick="openComposer()"><img class="bg" src="${storyImg(1)}" alt="Day 1 Bonjour greetings photo"><img class="ring" src="${avatarSrc()}" alt=""><span class="plus">+</span><span class="lab">Your Day 1<small>Bonjour greetings</small></span></button>
- ${[30,29,27,26,25].map(d=>`<button class="story" aria-label="Day ${d} story: ${esc(TOPICS[d-1]||"French lesson")}" onclick="openStory(${d})"><img class="bg" src="${storyImg(d)}" alt="Day ${d}: ${esc(TOPICS[d-1]||"French lesson")} photo" onerror="this.src='assets/scene-paris.webp'"><img class="ring" src="assets/icon.webp" alt="">${d===30?'<span class="new">NEW</span>':""}<span class="lab">Day ${d}<small>${esc(TOPICS[d-1]||"French lesson")}</small></span></button>`).join("")}
+ ${PUBLISHED.slice(-5).reverse().map(d=>`<button class="story" aria-label="Day ${d} story: ${esc(TOPICS[d-1]||"French lesson")}" onclick="openStory(${d})"><img class="bg" src="${storyImg(d)}" alt="Day ${d}: ${esc(TOPICS[d-1]||"French lesson")} photo" onerror="this.src='assets/scene-paris.webp'"><img class="ring" src="assets/icon.webp" alt="">${d===PUBLISHED[PUBLISHED.length-1]?'<span class="new">NEW</span>':""}<span class="lab">Day ${d}<small>${esc(TOPICS[d-1]||"French lesson")}</small></span></button>`).join("")}
  ${WORD_STORIES.map(([fr,img,en])=>`<button class="story" aria-label="Story word: ${fr} means ${en}" onclick="openDict('${en}')"><img class="bg" src="assets/photos/${img}.webp" alt="Real photo: ${en} — ${fr}"><img class="ring" src="assets/icon.webp" alt=""><span class="lab">${fr}<small>${en}</small></span></button>`).join("")}
 </div>`;
  return `${!navigator.onLine?`<p class="card" role="status" style="background:#0a2a6b;color:#fff;text-align:center;font-weight:800">📴 Offline — lessons, dictionary and saved phrases still work.</p>`:""}
@@ -949,7 +958,7 @@ function puzzleView(){const tabs=`<div class="tabs tabs3" role="tablist" aria-la
  if(puzzleTab==="writing")return tabs+practiceView("writing");
  const unlocked=(S.puzzleWins||0)>=3;
  return tabs+`<h1 style="font-size:24px;margin:4px 0">🧩 Puzzle</h1>
- <p class="dim" style="font-weight:700">${S.premium?"👑 Premium — unlimited plays, instant hints":`Free puzzle plays today: ${Math.max(0,3-playsToday("puzzle"))}/3 · then watch an ad for 3 more, or go Premium`} · ❤️ 3 hearts · 🔥 combo bonus · Score is in Profile</p>
+ <p class="dim" style="font-weight:700">${premiumActive()?"👑 Premium — unlimited plays, instant hints":`Free puzzle plays today: ${Math.max(0,3-playsToday("puzzle"))}/3 · then watch an ad for 3 more, or go Premium`} · ❤️ 3 hearts · 🔥 combo bonus · Score is in Profile</p>
  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${LEVELS.map((l,i)=>`<button class="chip" style="${i===levelIdx?"background:var(--rouge);color:#fff":""}" onclick="levelIdx=${i};stopGameTimer();game=null;render()">${esc(l[0])}</button>`).join("")}</div>
  ${game?gameHtml():`<section class="card"><h2 style="margin-top:0">Choose a game · ${esc(LEVELS[levelIdx][0])}</h2>
   <p class="small" style="font-weight:900">⭐ 3 most popular — free · 10 rounds each</p>
@@ -973,7 +982,7 @@ function setupRound(){const ph=LEVELS[levelIdx][1];let i=Math.floor(Math.random(
  game.i=i;game.answered=false;game.hint=false;game.picked=[];game.feedback="";
  const p=ph[i],others=shuffle(ph.filter((_,j)=>j!==i)).slice(0,3);game.others=others;
  game.opts=shuffle([p,...others]);
- if(game.type==="gender"){const pool=OBJECTS.filter(o=>/^(le|la) /.test(o[0]));game.obj=pool[Math.floor(Math.random()*pool.length)]}
+ if(game.type==="gender"){const pool=OBJECTS.filter(o=>/^(le|la) /.test(o[0])&&!o[0].includes("/"));game.obj=pool[Math.floor(Math.random()*pool.length)]}
  if(game.type==="picture"){game.pic=PIC_POOL[Math.floor(Math.random()*PIC_POOL.length)];
   game.picOpts=shuffle([game.pic,...shuffle(PIC_POOL.filter(x=>x!==game.pic)).slice(0,3)])}
  if(game.type==="missing"){const words=p[0].replace(/[.!?]/g,"").split(" ");game.wi=words.length>2?1:0;game.want=words[game.wi];
@@ -983,7 +992,7 @@ function setupRound(){const ph=LEVELS[levelIdx][1];let i=Math.floor(Math.random(
   game.want=(words[0]||p[0]).toLowerCase();game.tiles=shuffle(game.want.split("").map((c,j)=>c+"#"+j))}
  if(game.type==="truefalse"){game.fake=Math.random()<.5;game.shown=game.fake?others[0][1]:p[1]}}
 function gameHead(){const pct=Math.min(100,game.type==="memory"?Math.round(game.matched.length/6*100):Math.round((game.round-1)/game.total*100));
- return `<section class="card"><p class="small dim" style="font-weight:900">${game.type.toUpperCase()}${game.type==="memory"?"":" · ROUND "+game.round+"/"+game.total}
+ return `<section class="card"><p class="small dim" style="font-weight:900">${game.type.toUpperCase()}${game.type==="memory"||game.type==="speed"?"":" · ROUND "+game.round+"/"+game.total}
   <span class="hearts" aria-label="${game.hearts} hearts">${"❤️".repeat(Math.max(0,game.hearts))}${"🤍".repeat(Math.max(0,3-game.hearts))}</span>
   ${game.combo>=2?`<span class="combo">🔥 x${game.combo} combo</span>`:""}</p>
   <div class="gamebar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>`}
@@ -995,7 +1004,7 @@ function gameFoot(p){return `${game.feedback?`<div class="feedback ${game.lastOk
 function optBtn(label,got,want,correctLabel){const cls=game.answered?(label===correctLabel?"right":(label===got?"wrong shake":"")):"";
  return `<button class="opt ${cls}" ${game.answered?"disabled":""} onclick="answerGame(${jsq(got)},${jsq(want)})">${esc(label)}</button>`}
 function gameHtml(){const ph=LEVELS[levelIdx][1],p=ph[game.i];
- if(game.finished){const acc=game.type==="memory"?100:Math.round(game.correct/Math.max(1,game.round-(game.answered?0:1))*100);
+ if(game.finished){const acc=game.type==="memory"?100:game.type==="speed"?Math.round(game.correct/Math.max(1,game.answeredCount||0)*100):Math.round(game.correct/Math.max(1,game.round-(game.answered?0:1))*100);
   const stars=acc>=90?"⭐⭐⭐":acc>=70?"⭐⭐☆":acc>=40?"⭐☆☆":"☆☆☆";
   return `<section class="card" style="text-align:center"><div class="stars">${stars}</div>
    <h2>${game.hearts<=0&&game.type!=="memory"?"💪 Out of hearts — good try!":"🎉 Game complete!"}</h2>
@@ -1061,7 +1070,7 @@ function scoreAnswer(ok,want){game.lastOk=ok;
 function finishGame(){if(game.score>0&&game.correct>=7)confetti();save()}
 function answerGame(got,want){if(game.answered)return;game.answered=true;game.lastGot=got;
  scoreAnswer(got===want,want);render()}
-function answerSpeed(got,want){if(game.finished)return;const ok=got===want;
+function answerSpeed(got,want){if(game.finished)return;const ok=got===want;game.answeredCount=(game.answeredCount||0)+1;
  if(ok){game.combo++;game.bestCombo=Math.max(game.bestCombo,game.combo);game.correct++;game.score+=10;S.xp+=10;S.puzzleWins=(S.puzzleWins||0)+1}
  else{game.combo=0;if(!S.weak.includes(want))S.weak.push(want);S.weak=S.weak.slice(-60)}
  game.round++;save();setupRound();render()}
@@ -1072,7 +1081,7 @@ function flipMem(j){if(game.finished||game.flipped.length>=2||game.flipped.inclu
    game.feedback="✅ Pair matched! +10 XP";game.lastOk=true;game.flipped=[];
    if(game.matched.length>=6){game.finished=true;game.hearts=3;finishGame()}}
   else{game.feedback="💪 Not a pair — remember the cards!";game.lastOk=false;
-   const f=game.flipped.slice();setTimeout(()=>{if(game&&game.type==="memory"){game.flipped=game.flipped.filter(x=>!f.includes(x));render()}},750)}}
+   const f=game.flipped.slice(),g0=game;setTimeout(()=>{if(game===g0&&game.type==="memory"){game.flipped=game.flipped.filter(x=>!f.includes(x));render()}},750)}}
  save();render()}
 function checkDictation(){if(game.answered)return;const p=LEVELS[levelIdx][1][game.i];
  const got=($("#writeIn")||{}).value||"";if(!got.trim()){toast("🎧 Type what you hear first — no heart lost.");return}game.answered=true;
@@ -1132,7 +1141,7 @@ function dailyWords(){const pool=DICT.filter(d=>(d[3]==="A1"||d[3]==="A2")&&d[2]
  while(out.length<4&&step<997+pool.length){const w=pool[(epoch*4+out.length*997+ (step-997))%pool.length];if(!out.some(x=>x[0]===w[0]||x[1]===w[1]))out.push(w);else step++}
  return out}
 function toggleKnown(en,fr){const i=S.knownWords.indexOf(en);
- if(i>=0)S.knownWords.splice(i,1);else{S.knownWords.push(en);
+ if(i>=0){S.knownWords.splice(i,1);S.basket.forEach(b=>{if(b.en===en){b.known=false;b.learned=false}})}else{S.knownWords.push(en);
   if(!S.basket.some(b=>b.en===en))S.basket.push({en,fr,learned:true,known:true});
   else S.basket.forEach(b=>{if(b.en===en){b.learned=true;b.known=true}})}
  save();render()}
@@ -1142,13 +1151,14 @@ function notifs(){const items=[];
  if(!S.account)items.push({id:"guest-"+today(),icon:"👤",cat:"account",when:"Account",title:"Guest mode day "+Math.max(1,guestDay)+"/7",body:"Create a free ID to keep progress, score and certificates. Guest ends after 7 days.",go:"auth"});
  if(S.prefs.notifDailyWords)items.push({id:"words-"+today(),icon:"🔔",cat:"learning",when:"Today",title:"Today's 4 French words",body:dailyWords().map(w=>w[1]).join(" · ")+" — at "+(S.prefs.wordTimes||[]).join(", ")+". Never repeat.",go:"notifications"});
  if(S.reminder)items.push({id:"reminder-"+today(),icon:"⏰",cat:"learning",when:"Today",title:"Daily lesson reminder "+(S.prefs.reminderTime||"19:00"),body:"Your evening French reminder is ON.",go:"video"});
- items.push({id:"newvideo-day28",icon:"🎬",cat:"learning",when:"Today",title:"New video: Day 28 — Son vs Sont",body:"Day 1–30 unlocked. Day 31–100 coming soon.",go:"video"});
+ const _latest=PUBLISHED[PUBLISHED.length-1];items.push({id:"newvideo-day"+_latest,icon:"🎬",cat:"learning",when:"Today",title:"New video: Day "+_latest+" — "+(TOPICS[_latest-1]||"French lesson"),body:"Day 1–"+_latest+" unlocked. Day "+(_latest+1)+"–100 coming soon.",go:"video"});
  items.push({id:"quiz-"+today(),icon:"🧩",cat:"learning",when:"Today",title:"Quick quiz waiting",body:"Answer today's feed quiz. Answered quizzes never repeat.",go:"home"});
  if(S.prefs.notifSundayExam)items.push({id:"exam-"+nextSunday(),icon:"📝",cat:"learning",when:"This week",title:"Sunday exam 10:00 Paris",body:"Next: "+nextSunday()+". 40 mixed questions, Word Basket words included. Free, never Premium-locked.",go:"profile"});
  items.push({id:"basket-"+S.basket.length,icon:"🧺",cat:"learning",when:"This week",title:"Word Basket",body:S.basket.length?S.basket.length+" word(s) saved — listen, review, mark I know this word.":"Save words with 🧺 and they collect here.",go:"notifications"});
  const likes=Object.values(S.likes||{}).filter(Boolean).length,cm=Object.values(S.comments||{}).reduce((a,c)=>a+(c?c.length:0),0);
- if(S.prefs.notifSocial&&(likes||cm))items.push({id:"social",icon:"👥",cat:"social",when:"Social",title:"Likes & comments",body:likes+" like(s), "+cm+" comment(s) on your French moments.",go:"profile"});
- items.push({id:"premium",icon:"👑",cat:"account",when:"Account",title:"Premium plans",body:"€3 / €6 / €10 / €18 — unlimited practice, videos always free.",go:"premium"});
+ if(S.prefs.notifSocial&&(likes||cm))items.push({id:"social-"+likes+"-"+cm,icon:"👥",cat:"social",when:"Social",title:"Likes & comments",body:likes+" like(s), "+cm+" comment(s) on your French moments.",go:"profile"});
+ if(premiumActive())items.push({id:"premium-active-"+(S.premiumUntil||""),icon:"👑",cat:"account",when:"Account",title:"Premium active"+(S.premiumPlan?" · "+S.premiumPlan:""),body:"Unlimited practice, no ads"+(S.premiumUntil?" · until "+new Date(S.premiumUntil).toLocaleDateString("en-GB"):"")+". Videos always free.",go:"premium"});
+ else items.push({id:"premium",icon:"👑",cat:"account",when:"Account",title:"Premium plans",body:"€3 / €6 / €10 / €18 — unlimited practice, videos always free.",go:"premium"});
  return items}
 const unread=()=>notifs().filter(n=>!S.notifRead.includes(n.id)).length;
 let notifFilter="all";
@@ -1200,7 +1210,7 @@ function trophies(){const d=S.details||{};
  ["✅","Word master","Know 20 words",(S.knownWords||[]).length>=20,(S.knownWords||[]).length+"/20 known"],
  ["📝","Storyteller","Make 5 posts",(S.posts||[]).length>=5,(S.posts||[]).length+"/5 posts"],
  ["🎓","CEFR climber","Pass an exam (A2+)",["A2","B1","B2","C1","C2"].includes(S.cefr),S.cefr||"A1"],
- ["👑","Premium","Go Premium",!!S.premium,S.premium?"Active":"Not yet"]]}
+ ["👑","Premium","Go Premium",premiumActive(),premiumActive()?"Active":"Not yet"]]}
 function saveProfileDetails(){const val=(sel,max)=>String((($(sel)||{}).value)||"").trim().replace(/\s+/g," ").slice(0,max);
  S.details={livesIn:val("#dLives",80),residence:val("#dResidence",80),job:val("#dJob",80)};
  S.bio=val("#dBio",300);save();render();toast("✅ Profile details saved")}
@@ -1295,7 +1305,7 @@ function blockFriend(f){if(!confirm("Block "+f+"? They are removed from friends 
  S.blocked=S.blocked||[];if(!S.blocked.includes(f))S.blocked.push(f);
  S.friends=S.friends.filter(x=>x!==f);if(chatPerson===f)chatPerson=null;save();render();toast("🚫 "+f+" blocked — manage in Profile → Privacy")}
 function unblockFriend(f){S.blocked=(S.blocked||[]).filter(x=>x!==f);save();render();toast("✅ "+f+" unblocked")}
-function reportPerson(f){S.reports=S.reports||[];S.reports.push({who:f,ts:Date.now(),kind:"chat"});
+function reportPerson(f){S.reports=S.reports||[];if(S.reports.some(r=>r.who===f&&Date.now()-r.ts<864e5)){toast("🛡️ "+f+" was already reported today — moderation will review.");return}S.reports.push({who:f,ts:Date.now(),kind:"chat"});S.reports=S.reports.slice(-100);
  save();toast("🛡️ Report saved for moderation review. You can also block "+f+".");render()}
 function toggleMute(f){S.muted=S.muted||{};S.muted[f]=!S.muted[f];save();render();
  toast(S.muted[f]?"🔕 Notifications muted for "+f:"🔔 Notifications on for "+f)}
@@ -1324,7 +1334,7 @@ function messagesView(){if(chatPerson){const msgs=S.chat[chatPerson]||[{by:chatP
 function sendChat(){const v=(($("#chatIn")||{}).value||"").trim().slice(0,1000);if(!v||!chatPerson)return;
  if((S.blocked||[]).includes(chatPerson)){toast("🚫 This person is blocked.");return}
  const who=chatPerson;(S.chat[who]=S.chat[who]||[]).push({by:"me",text:v,ts:Date.now()});save();render();
- setTimeout(()=>{if((S.blocked||[]).includes(who))return;
+ setTimeout(()=>{if((S.blocked||[]).includes(who)||!S.chat[who])return;
   (S.chat[who]=S.chat[who]||[]).push({by:who,text:"Très bien ! Continue comme ça 🇫🇷",ts:Date.now()});save();
   if(view==="messages"&&chatPerson===who)render()},900)}
 /* ---------- dictionary + robot ---------- */
@@ -1370,12 +1380,21 @@ const PHRASES={"i want to kiss you":"Je veux t'embrasser","i love you":"Je t'aim
 "how are you":"Comment allez-vous ?","i am fine":"Je vais bien","please speak slowly":"Parlez lentement, s'il vous plaît"};
 function translateSentence(s){const key=s.trim().toLowerCase().replace(/[.!?]+$/,"").replace(/\s+/g," ");
  if(PHRASES[key])return PHRASES[key];
- const m=key.match(/^i (want|would like) (to )?(a |an |the )?(\w+)$/);
- if(m){const e=DICT.find(x=>x[0].toLowerCase()===m[4]);
-  if(e){const head=m[1]==="want"?"Je veux ":"Je voudrais ";
-   if(m[2])return head+e[1].replace(/^(le|la|les|l')\s*/,"");
+ const bare=fr=>fr.replace(/^(le|la|les|l')\s*/,"");
+ const artOf=fr=>{const a=/^(le|la|les|l')\s*/.exec(fr);return a?a[1].trim():"le"};
+ const lookup=w=>DICT.find(x=>x[0].toLowerCase()===w&&!/\/|\(/.test(x[1]));
+ let m=key.match(/^i (want|would like|need) (to )?(a |an |the )?(.+)$/);
+ if(m){const e=lookup(m[4]);
+  if(e){if(m[2])return (m[1]==="need"?"J'ai besoin de ":m[1]==="want"?"Je veux ":"Je voudrais ")+bare(e[1]);
+   if(m[1]==="need")return "J'ai besoin "+(/^[aeiouyàâéèêëîïôöùûüh]/i.test(bare(e[1]))?"d'":"de ")+bare(e[1]);
+   const head=m[1]==="want"?"Je veux ":"Je voudrais ";
+   if(m[3]==="the ")return head+artOf(e[1])+(artOf(e[1])==="l'"?"":" ")+bare(e[1]);
    const art=/^la\s/.test(e[1])?"une ":/^les\s/.test(e[1])?"des ":/^l'/.test(e[1])?"de l'":"un ";
-   return head+art+e[1].replace(/^(le|la|les|l')\s*/,"")}}
+   return head+art+bare(e[1])}}
+ m=key.match(/^where is (the |a |an )?(.+)$/);
+ if(m){const e=lookup(m[2]);if(e)return "Où est "+artOf(e[1])+(artOf(e[1])==="l'"?"":" ")+bare(e[1])+" ?"}
+ m=key.match(/^how much is (the |a |an )?(.+)$/);
+ if(m){const e=lookup(m[2]);if(e)return "Combien coûte "+artOf(e[1])+(artOf(e[1])==="l'"?"":" ")+bare(e[1])+" ?"}
  return null}
 function robotSheet(){if(!robotOpen)return "";
  return `<div class="overlay" role="dialog" aria-label="Ask Robot dictionary">
@@ -1392,7 +1411,7 @@ function robotSheet(){if(!robotOpen)return "";
  <button class="chip" onclick="robotOpen=false;go('notifications')">🧺 Word Basket (${S.basket.length})</button></div>
  </div></div>`}
 function sentenceHtml(s){const fr=translateSentence(s);
- if(!fr)return `<p style="font-weight:800">🤖 I can't translate that whole sentence correctly yet, so I won't give you half-English. Try searching one word at a time.</p>${dictHtml(s.split(" ")[0])}`;
+ if(!fr){const words=s.trim().split(/\s+/).filter(w=>w.length>2&&!/^(the|and|you|please)$/i.test(w));return `<p style="font-weight:800">🤖 I can't translate that whole sentence correctly yet, so I won't give you half-English. Try searching one word at a time.</p>${dictHtml(words[words.length-1]||s.split(" ")[0])}`}
  return `<div class="card" style="box-shadow:none;background:var(--surface2)"><b style="font-size:20px">${esc(fr)}</b>
  <div class="dim small">Full French translation · 🇬🇧 ${esc(s)}</div>${pronHtml(fr,true)}<div style="display:flex;gap:8px;margin-top:8px">${listenBtn(fr)}
  <button class="chip" onclick="saveWord(${jsq(fr)},${jsq(s)})">🧺 Save</button></div></div>`}
@@ -1421,7 +1440,7 @@ function startExam(lv){const pool=DICT.filter(e=>e[3]===lv&&!/\(|\//.test(e[0]+e
   qs.push({kind:"basket",q:"🧺 Word Basket: how do you say “"+w.en+"” in French?",a:w.fr,fr:w.fr,opts:shuffle([w.fr,...fake])})}});
  let guard=0;
  while(qs.length<40&&guard++<900){const kind=kinds[qs.length%kinds.length];
-  if(kind==="gender"){const o=rnd(OBJECTS.filter(x=>/^(le|la) /.test(x[0])));const art=o[0].split(" ")[0],noun=o[0].slice(art.length+1);
+  if(kind==="gender"){const o=rnd(OBJECTS.filter(x=>/^(le|la) /.test(x[0])&&!x[0].includes("/")));const art=o[0].split(" ")[0],noun=o[0].slice(art.length+1);
    const key="g:"+noun;if(used.has(key))continue;used.add(key);
    qs.push({kind,q:"⚖️ ___ "+noun+" ("+o[1]+")",a:art,fr:o[0],opts:shuffle(["le","la","les","un"])});continue}
   if(kind==="missing"||kind==="listen"){const p=rnd(phrases);const key=kind+":"+p[0];if(used.has(key))continue;used.add(key);
@@ -1480,7 +1499,7 @@ function premiumView(){const active=premiumActive();return `<h1 style="font-size
  ${[["€3","1 month",30,""],["€6","3 months",90,""],["€10","6 months",180,""],["€18","12 months",365," · Best value"]].map(p=>`
  <section class="card" style="display:flex;gap:12px;align-items:center"><div style="flex:1">
  <b style="font-size:26px">${p[0]}</b> <span class="dim" style="font-weight:800">/ ${p[1]}${p[3]}</span>
- <div class="dim small">♾️ Unlimited puzzle, speaking & writing · 🚫 No ads · 🧺 Bigger Word Basket</div></div>
+ <div class="dim small">♾️ Unlimited puzzle, speaking & writing · 🚫 No ads · 💡 Instant hints</div></div>
  <button class="btn" onclick="choosePremium('${p[1]}',${p[2]})">Choose ${p[0]}</button></section>`).join("")}
  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn-soft" ${S.trialUsed?"disabled":""} onclick="startTrial()">${S.trialUsed?"Free trial already used":"Start 3-day free trial"}</button>
  ${active?"":`<button class="btn-soft" onclick="restorePremium()">Restore Premium</button>`}</div>
@@ -1553,7 +1572,7 @@ function exportBackup(){const safe=Object.assign({},S);delete safe.apiToken;dele
 function importBackup(){const code=prompt("Paste your backup code:");if(!code)return;
  try{const data=JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
    if(!data||typeof data!=="object"||Array.isArray(data)||!("xp" in data))throw 0;
-   delete data.apiToken;delete data.apiBase;delete data.passHash;const keep={apiBase:S.apiBase,apiToken:S.apiToken,passHash:S.passHash};S=Object.assign(S,data);S.apiBase=keep.apiBase;S.apiToken=keep.apiToken;S.passHash=keep.passHash;normalizeState();save();
+   delete data.apiToken;delete data.apiBase;delete data.passHash;const sameId=data.account&&S.account&&String(data.account.userId||"").toLowerCase()===String(S.account.userId||"").toLowerCase();const keep={apiBase:S.apiBase,apiToken:sameId?S.apiToken:"",passHash:sameId?S.passHash:""};S=Object.assign(S,data);S.apiBase=keep.apiBase;S.apiToken=keep.apiToken;S.passHash=keep.passHash;normalizeState();save();
   document.documentElement.dataset.theme=S.theme;normalizePrefs();toast("✅ Backup imported — progress restored");render()}
  catch(e){toast("⚠️ That backup code is not valid — your progress was kept.")}}
 /* ---------- overlays: consent / auth / composer / ad / story ---------- */
@@ -1622,6 +1641,14 @@ function forgotPassword(){const ident=prompt("Forgot password — write your ema
  storeSet("f100v7:"+found.id,JSON.stringify(found.data));
  if(S.account&&profileId()===found.id)S.passHash=found.data.passHash;
  toast("🔐 Password reset on this device — sign in with the new password.");render()}
+function mergeGuest(_guest){if(!_guest||_guest===S)return;
+ ["done","saved","weak","quizAnswered","knownWords","examHistory","friends","scoredPhrases","basketXp","notifRead","dictRequests"].forEach(k=>{S[k]=[...new Set([...(S[k]||[]),...(_guest[k]||[])])]});
+ const _bk=new Map();[...(S.basket||[]),...(_guest.basket||[])].forEach(w=>{if(w&&w.fr&&!_bk.has(w.fr))_bk.set(w.fr,w)});S.basket=[..._bk.values()];
+ const _ps=new Map();[...(S.posts||[]),...(_guest.posts||[])].forEach(x=>{if(x&&x.id&&!_ps.has(x.id))_ps.set(x.id,x)});S.posts=[..._ps.values()];
+ ["likes","comments","chat","muted"].forEach(k=>{if(_guest[k])S[k]=Object.assign({},_guest[k],S[k])});
+ S.blocked=[...new Set([...(S.blocked||[]),...(_guest.blocked||[])])];
+ S.reports=[...(S.reports||[]),...(_guest.reports||[])].slice(-100);
+ S.xp=Math.max(S.xp||0,_guest.xp||0);S.streak=Math.max(S.streak||0,_guest.streak||0)}
 function submitAuth(){const ident=$("#authEmail").value.trim();const pass=$("#authPass").value;
  const name=authTab==="create"?$("#authName").value.trim():"";
  const userId=authTab==="create"?$("#authUser").value.trim().replace(/^@/,""):"";
@@ -1630,7 +1657,7 @@ function submitAuth(){const ident=$("#authEmail").value.trim();const pass=$("#au
  if(authTab==="login"){const found=findProfile(ident);
   if(!found){authFail("🪪 No account with that email or ID on this device — create a free account first.");return}
   if(found.data.passHash&&found.data.passHash!==passHashOf(found.data.account.userId,pass)){authFail("🪪 Wrong password for @"+found.data.account.userId+". Use Forgot password if needed.");return}
-  const _guest=S;switchProfile(found.data.account.userId);
+  const _guest=S.account?null:S;switchProfile(found.data.account.userId);mergeGuest(_guest);
   if(!S.passHash)S.passHash=passHashOf(S.account.userId,pass);
   authOpen=false;save();pullProfile();
   toast("Bienvenue back, "+S.account.name+"! 🇫🇷");render();return}
@@ -1641,12 +1668,8 @@ function submitAuth(){const ident=$("#authEmail").value.trim();const pass=$("#au
  if(["guest","admin","support","moderator","system"].includes(userId.toLowerCase())){authFail("🪪 That user ID is reserved — choose another.");return}
  const existing=findProfile(userId);
  if(existing){authFail("🪪 @"+userId+" already exists on this device — use Sign in, or choose another user ID.");return}
- const _guest=S;switchProfile(userId);
- ["done","saved","weak","quizAnswered","knownWords","examHistory","friends","scoredPhrases","basketXp","notifRead","dictRequests"].forEach(k=>{S[k]=[...new Set([...(S[k]||[]),...(_guest[k]||[])])]});
- const _bk=new Map();[...(S.basket||[]),...(_guest.basket||[])].forEach(w=>{if(w&&w.fr&&!_bk.has(w.fr))_bk.set(w.fr,w)});S.basket=[..._bk.values()];
- const _ps=new Map();[...(S.posts||[]),...(_guest.posts||[])].forEach(x=>{if(x&&x.id&&!_ps.has(x.id))_ps.set(x.id,x)});S.posts=[..._ps.values()];
- ["likes","comments","chat","muted","blocked","reports"].forEach(k=>{if(_guest[k])S[k]=Object.assign({},_guest[k],S[k])});
- S.xp=Math.max(S.xp||0,_guest.xp||0);S.streak=Math.max(S.streak||0,_guest.streak||0);
+ if(findProfile(email)){authFail("🪪 That email already has an account on this device — use Sign in instead.");return}
+ const _guest=S;switchProfile(userId);mergeGuest(_guest);
  S.theme=_guest.theme||S.theme;S.lang=_guest.lang||S.lang;S.prefs=Object.assign({},S.prefs,_guest.prefs);
  S.avatar=S.avatar||_guest.avatar||"";S.cover=S.cover||_guest.cover||"";S.bio=S.bio||_guest.bio||"";
  S.account={name,userId,email};S.passHash=passHashOf(userId,pass);authOpen=false;save();pullProfile();
@@ -1671,8 +1694,10 @@ let postingNow=false;function submitPost(){if(postingNow)return;const t=(($("#po
  if(!t&&!composerPhoto){toast("Write something or add a photo first.");return}
  postingNow=true;const now=Date.now();
  S.posts.unshift({id:"p"+now+Math.random().toString(36).slice(2,7),ts:now,author:author(),avatar:avatarSrc(),text:t,photo:composerPhoto,privacy:composerPrivacy});
- composerOpen=false;composerPhoto="";composerText="";postingNow=false;S.xp+=5;save();
- go(composerReturn==="profile"?"profile":"home");toast("✅ Posted! +5 XP")}
+ composerOpen=false;composerPhoto="";composerText="";postingNow=false;
+ const _todayPosts=S.posts.filter(x=>postTs(x)&&new Date(postTs(x)).toDateString()===new Date().toDateString()).length;
+ const _xp=_todayPosts<=3?5:0;S.xp+=_xp;save();
+ go(composerReturn==="profile"?"profile":"home");toast(_xp?"✅ Posted! +5 XP":"✅ Posted! (post XP: first 3 posts each day)")}
 function adHtml(){if(!adCb)return "";
  return `<div class="overlay" role="dialog" aria-label="Advertisement"><div class="sheet" style="text-align:center">
  <p class="small dim" style="font-weight:900">SPONSORED · AD</p>
@@ -1689,7 +1714,7 @@ const STORY_IMG_GLOBAL={1:"friends",2:"speaking",3:"book",4:"house",5:"cheese",6
  <button class="btn" onclick="const d=storyDay;storyDay=null;go('video');openVideo(d)">🎬 Watch Day ${storyDay}</button>
  <button class="btn-soft" onclick="storyDay=null;render()">Close</button></div></div></div>`}
 /* ---------- shell / render ---------- */
-function headerHtml(){const un=PUBLISHED.filter(d=>!S.done.includes(d)).length;
+function headerHtml(){const un=S.done.includes(PUBLISHED[PUBLISHED.length-1])?0:1;
  return `<header><div class="hbar">
  <button class="iconbtn menubtn" aria-label="Menu" aria-expanded="${menuOpen}" onclick="openGroups=['learning'];menuOpen=!menuOpen;render()">${I.menu}</button>
  <button class="logo" aria-label="French in 100 Days — home feed" onclick="go('home')">
@@ -1722,7 +1747,7 @@ function rightRail(){return `<aside class="right" aria-label="Notifications and 
  <section class="card"><h2 style="margin-top:0">👥 Contacts</h2>
  ${S.friends.map(f=>`<button class="vrow" onclick="openChat(${jsq(f)})"><img class="avatar" src="assets/avatar-mascot.webp" alt="" style="width:38px;height:38px"><b>${esc(f)}</b></button>`).join("")}</section>
  </aside>`}
-function bottomNav(){const un=PUBLISHED.filter(d=>!S.done.includes(d)).length;
+function bottomNav(){const un=S.done.includes(PUBLISHED[PUBLISHED.length-1])?0:1;
  const b=(v,icon,label,badge)=>`<button class="${view===v?"on":""}" aria-label="${label}${badge?", "+badge+" new":""}" aria-current="${view===v}" onclick="go('${v}')">${icon}<span>${label}</span>${badge?`<span class="badge">${badge>99?"99+":badge}</span>`:""}</button>`;
  return `<nav class="bottomnav" aria-label="Main navigation">
  ${b("home",I.home,"Feed",0)}${b("video",I.video,"Video",un)}${b("puzzle",I.puzzle,"Puzzle",0)}
@@ -1756,13 +1781,15 @@ function bindPull(){const m=$("#mainScroll");if(!m)return;
   const ind=$("#pullInd");if(ind)ind.style.height=Math.min(44,Math.max(0,d/2))+"px"};
  m.ontouchend=e=>{const ind=$("#pullInd");if(ind)ind.style.height="0";
   if(pullY!==null&&e.changedTouches[0].clientY-pullY>80)refreshContent();pullY=null}}
-document.addEventListener("keydown",e=>{if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;
+document.addEventListener("keydown",e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)||document.activeElement.isContentEditable)return;
  if(e.key==="/"){e.preventDefault();openDict("")}
  if(e.key.toLowerCase()==="r")refreshContent()});
-window.addEventListener("online",()=>toast("✅ Back online — content resynced"));
+window.addEventListener("online",()=>{toast("✅ Back online — content resynced");render()});
 window.addEventListener("offline",()=>render());
 window.toggleChat=()=>{chatPerson=null;go("home")};
 setInterval(()=>{const m=document.getElementById("mainScroll");if(!m||view!=="home")return;
+ if(composerOpen||robotOpen||menuOpen||adCb||storyDay||authOpen||!S.consent)return;
+ if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;
  document.querySelectorAll("[data-feed]").forEach(el=>{const r=el.getBoundingClientRect();if(r.top<innerHeight&&r.bottom>0)sessionSeen.add(el.dataset.feed)});
  const more=document.getElementById("feedMore");if(more&&more.getBoundingClientRect().top<innerHeight+300){feedLimit+=12;const st=m.scrollTop;render();const n=document.getElementById("mainScroll");if(n)n.scrollTop=st}
 },900);
