@@ -412,7 +412,7 @@ const jsq=s=>"'"+String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/
 const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const safeImg=u=>{u=String(u||"");return /^(data:image\/(png|jpe?g|webp|gif);|https:\/\/|assets\/)/.test(u)?u:""};
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};const dayBefore=()=>{const d=new Date();d.setDate(d.getDate()-1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
-function defaultState(){return {consent:"",guestStart:"",guestDismiss:"",account:null,theme:"light",lang:"en",xp:0,done:[],saved:[],posts:[],likes:{},comments:{},friends:["Marie 🇫🇷","Lucas","Sofia"],chat:{},basket:[],notifRead:[],quizAnswered:[],feedSeen:{},plays:{},puzzleWins:0,knownWords:[],basketXp:[],premium:false,premiumUntil:"",premiumPlan:"",trialUsed:false,examHistory:[],avatar:"",cover:"",bio:"",details:{livesIn:"",residence:"",job:""},privacy:{userId:"Public",dob:"Friends"},dob:"",reminder:true,prefs:{notifDailyLesson:true,reminderTime:"19:00",notifDailyWords:true,wordTimes:["08:00","12:00","16:00","19:00"],notifSundayExam:true,notifSocial:true,goal:"",dailyMinutes:15,whyFrench:"",speakingConfidence:"",preferredPractice:"",fontSize:"small",timezone:"Europe/Paris"},apiBase:"",apiToken:"",weak:[],cefr:"",streak:1,lastActive:"",dictRequests:[],scoredPhrases:[],passHash:""}}let S=defaultState();
+function defaultState(){return {consent:"",guestStart:"",guestDismiss:"",account:null,theme:"light",lang:"en",xp:0,done:[],saved:[],posts:[],likes:{},comments:{},friends:["Marie 🇫🇷","Lucas","Sofia"],chat:{},basket:[],notifRead:[],quizAnswered:[],feedSeen:{},plays:{},puzzleWins:0,knownWords:[],basketXp:[],premium:false,premiumUntil:"",premiumPlan:"",trialUsed:false,examHistory:[],avatar:"",cover:"",bio:"",details:{livesIn:"",residence:"",job:""},privacy:{userId:"Public",dob:"Friends"},dob:"",reminder:true,prefs:{notifDailyLesson:true,reminderTime:"19:00",notifDailyWords:true,wordTimes:["08:00","12:00","16:00","19:00"],notifSundayExam:true,notifSocial:true,goal:"",dailyMinutes:15,whyFrench:"",speakingConfidence:"",preferredPractice:"",fontSize:"small",timezone:"Europe/Paris"},apiBase:"",apiToken:"",liveToken:"",liveUserId:"",liveRefresh:"",weak:[],cefr:"",streak:1,lastActive:"",dictRequests:[],scoredPhrases:[],passHash:""}}let S=defaultState();
 try{const raw=(window.Android&&Android.getData&&Android.getData("f100v7"))||localStorage.getItem("f100v7");if(raw)S=Object.assign(S,JSON.parse(raw));}catch(e){}
 try{normalizeState()}catch(e){}
 S.privacy=Object.assign({userId:"Public",dob:"Friends",postDefault:"Public",messages:"Friends"},S.privacy||{});if(!["Public","Friends","Only me"].includes(S.privacy.postDefault))S.privacy.postDefault="Public";if(!["Everyone","Friends","No one"].includes(S.privacy.messages))S.privacy.messages="Friends";S.prefs=Object.assign({notifDailyLesson:true,reminderTime:"19:00",notifDailyWords:true,wordTimes:["08:00","12:00","16:00","19:00"],notifSundayExam:true,notifSocial:true,goal:"",dailyMinutes:15,whyFrench:"",speakingConfidence:"",preferredPractice:"",fontSize:"small",timezone:"Europe/Paris"},S.prefs||{});if(typeof S.bio!=="string")S.bio="";S.details=Object.assign({livesIn:"",residence:"",job:""},S.details||{});if(!["small","normal","large"].includes(S.prefs.fontSize))S.prefs.fontSize="small";if(!S.prefs.fontSizeChosen&&S.prefs.fontSize==="normal")S.prefs.fontSize="small";
@@ -433,25 +433,38 @@ S.privacy=Object.assign({userId:"Public",dob:"Friends",postDefault:"Public",mess
 const LIVE_DB={supabaseUrl:"",supabaseAnonKey:""};
 function liveDbReady(){return !!(LIVE_DB.supabaseUrl&&LIVE_DB.supabaseAnonKey)}
 let liveUserCount=null;
-async function liveFetch(path,opts){opts=opts||{};const h=Object.assign({apikey:LIVE_DB.supabaseAnonKey,"Content-Type":"application/json"},opts.headers||{});
+async function liveFetch(path,opts,_retried){opts=opts||{};const h=Object.assign({apikey:LIVE_DB.supabaseAnonKey,"Content-Type":"application/json"},opts.headers||{});
  if(S.liveToken)h.Authorization="Bearer "+S.liveToken;
  const r=await fetch(LIVE_DB.supabaseUrl.replace(/\/$/,"")+path,Object.assign({},opts,{headers:h}));
  let body=null;try{body=await r.json()}catch(e){}
+ if(r.status===401&&!_retried&&S.liveRefresh&&!path.startsWith("/auth/")){
+  try{const rr=await fetch(LIVE_DB.supabaseUrl.replace(/\/$/,"")+"/auth/v1/token?grant_type=refresh_token",
+   {method:"POST",headers:{apikey:LIVE_DB.supabaseAnonKey,"Content-Type":"application/json"},
+    body:JSON.stringify({refresh_token:S.liveRefresh})});
+   const rb=await rr.json().catch(()=>null);
+   if(rr.ok&&rb&&rb.access_token){S.liveToken=rb.access_token;if(rb.refresh_token)S.liveRefresh=rb.refresh_token;
+    try{storeSet("f100v7",JSON.stringify(S));storeSet("f100v7:"+profileId(),JSON.stringify(S))}catch(e){}
+    return liveFetch(path,opts,true)}}catch(e){}}
  if(!r.ok)throw new Error((body&&(body.msg||body.message||body.error_description||body.error))||("Live database error "+r.status));
  return body}
+function clearLiveSession(){S.liveToken="";S.liveUserId="";S.liveRefresh=""}
+async function liveLogout(){if(!liveDbReady()||!S.liveToken)return;
+ try{await liveFetch("/auth/v1/logout",{method:"POST",body:"{}"})}catch(e){}}
+let _countTry=0;
 async function refreshUserCount(){if(!liveDbReady())return null;
+ if(Date.now()-_countTry<60000)return liveUserCount;_countTry=Date.now();
  try{const n=await liveFetch("/rest/v1/rpc/registered_user_count",{method:"POST",body:"{}"});
   if(typeof n==="number"){liveUserCount=n;const el=document.getElementById("liveUserCount");
    if(el)el.textContent="🌍 "+n.toLocaleString()+" learner"+(n===1?"":"s")+" registered live"}return n}catch(e){return null}}
 function liveStateSnapshot(){const safe=Object.assign({},S);
- delete safe.passHash;delete safe.apiToken;delete safe.liveToken;delete safe.apiBase;return safe}
+ delete safe.passHash;delete safe.apiToken;delete safe.liveToken;delete safe.liveUserId;delete safe.liveRefresh;delete safe.apiBase;return safe}
 let liveSyncT=null;
 function queueLiveSync(){if(!liveDbReady()||!S.account||!S.liveToken||!S.liveUserId)return;
  clearTimeout(liveSyncT);liveSyncT=setTimeout(pushLiveProfile,1500)}
 async function pushLiveProfile(){if(!liveDbReady()||!S.account||!S.liveToken||!S.liveUserId)return false;
- try{await liveFetch("/rest/v1/profiles?id=eq."+encodeURIComponent(S.liveUserId),{method:"PATCH",
-  headers:{Prefer:"return=minimal"},
-  body:JSON.stringify({user_id:S.account.userId,name:S.account.name,email:S.account.email||"",
+ try{await liveFetch("/rest/v1/profiles?on_conflict=id",{method:"POST",
+  headers:{Prefer:"resolution=merge-duplicates,return=minimal"},
+  body:JSON.stringify({id:S.liveUserId,user_id:S.account.userId,name:S.account.name,email:S.account.email||"",
    state:liveStateSnapshot(),xp:S.xp||0,cefr_level:S.cefr||"A1",updated_at:new Date().toISOString()})});
   return true}catch(e){return false}}
 async function pullLiveProfile(){if(!liveDbReady()||!S.liveToken||!S.liveUserId)return null;
@@ -465,11 +478,14 @@ async function submitAuthLive(ident,pass,name,userId,authFail){
    if(!/^[a-zA-Z0-9._-]{3,30}$/.test(userId)){authFail("🪪 User ID: 3–30 letters, numbers, dot, dash or underscore — no spaces.");return}
    if(!name){authFail("🪪 Please fill every box.");return}
    if(["guest","admin","support","moderator","system"].includes(userId.toLowerCase())){authFail("🪪 That user ID is reserved — choose another.");return}
-   const res=await liveFetch("/auth/v1/signup",{method:"POST",
+   try{const free=await liveFetch("/rest/v1/rpc/user_id_available",{method:"POST",
+    body:JSON.stringify({wanted:userId})});
+   if(free===false){authFail("🪪 @"+userId+" is already taken — choose another user ID.");return}}catch(e){}
+  const res=await liveFetch("/auth/v1/signup",{method:"POST",
     body:JSON.stringify({email:ident,password:pass,data:{name:name,user_id:userId}})});
    switchProfile(userId);mergeGuest(guest);
    S.account={name:name,userId:userId,email:ident};S.passHash=passHashOf(userId,pass);
-   if(res&&res.access_token){S.liveToken=res.access_token;S.liveUserId=res.user&&res.user.id}
+   if(res&&res.access_token){S.liveToken=res.access_token;S.liveUserId=res.user&&res.user.id;S.liveRefresh=res.refresh_token||""}
    authOpen=false;save();pushLiveProfile();refreshUserCount();
    toast(S.liveToken?("Bienvenue, "+name+"! 🇫🇷 Saved live — same ID on every phone.")
     :("Bienvenue, "+name+"! 🇫🇷 Check your email to verify, then sign in."));
@@ -484,11 +500,11 @@ async function submitAuthLive(ident,pass,name,userId,authFail){
   const meta=(res.user&&res.user.user_metadata)||{};
   const uid=meta.user_id||ident.split("@")[0];
   switchProfile(uid);mergeGuest(guest);
-  S.liveToken=res.access_token;S.liveUserId=res.user&&res.user.id;
+  S.liveToken=res.access_token;S.liveUserId=res.user&&res.user.id;S.liveRefresh=res.refresh_token||"";
   const row=await pullLiveProfile();
   if(row&&row.state&&typeof row.state==="object"){
-   const keep={liveToken:S.liveToken,liveUserId:S.liveUserId};
-   const remote=row.state;delete remote.passHash;delete remote.liveToken;delete remote.apiToken;
+   const keep={liveToken:S.liveToken,liveUserId:S.liveUserId,liveRefresh:S.liveRefresh};
+   const remote=row.state;delete remote.passHash;delete remote.liveToken;delete remote.liveUserId;delete remote.liveRefresh;delete remote.apiToken;
    S=Object.assign(S,remote,keep);mergeGuest(guest)}
   S.account={name:(row&&row.name)||meta.name||uid,userId:(row&&row.user_id)||uid,email:ident};
   S.passHash=passHashOf(S.account.userId,pass);
@@ -569,16 +585,21 @@ function normalizeState(){S.privacy=Object.assign({userId:"Public",dob:"Friends"
   Object.keys(S.feedSeen).forEach(k=>{if(typeof S.feedSeen[k]!=="number"||!isFinite(S.feedSeen[k]))delete S.feedSeen[k]});
   S.reports=S.reports.filter(r=>r&&typeof r==="object").slice(-100);
   Object.keys(S.plays).forEach(k=>{if(!k.startsWith(today()))delete S.plays[k]});
+  ["liveToken","liveUserId","liveRefresh"].forEach(k=>{if(typeof S[k]!=="string")S[k]="";S[k]=S[k].slice(0,2000)});
+  if(!S.account)clearLiveSession();
   normalizePrefs()}
 function switchProfile(id){save();const raw=storeGet("f100v7:"+String(id||"guest").toLowerCase());
  const keep={apiBase:S.apiBase,consent:S.consent};S=defaultState();
  if(raw){try{S=Object.assign(S,JSON.parse(raw))}catch(e){}}
  S.apiBase=S.apiBase||keep.apiBase;if(!S.consent)S.consent=keep.consent;normalizeState()}
-function signOut(){if(!S.account)return;switchProfile("guest");S.account=null;menuOpen=false;chatPerson=null;composerOpen=false;save();toast("Signed out — your profile and preferences stay saved on this device");render()}
+function signOut(){if(!S.account)return;liveLogout();clearLiveSession();save();
+ switchProfile("guest");S.account=null;clearLiveSession();menuOpen=false;chatPerson=null;composerOpen=false;save();toast("Signed out — your profile and preferences stay saved on this device");render()}
 function deleteAccount(){if(!S.account)return;const id=profileId();
- if(prompt("Delete account @"+S.account.userId+" and its progress, posts and chats on this device? Type DELETE to confirm:")!=="DELETE"){toast("Account kept — nothing was deleted.");return}
+ if(prompt("Delete account @"+S.account.userId+" and its progress, posts and chats? Type DELETE to confirm:")!=="DELETE"){toast("Account kept — nothing was deleted.");return}
+ const live=liveDbReady()&&S.liveToken&&S.liveUserId;
+ if(live){const uid=S.liveUserId;liveFetch("/rest/v1/profiles?id=eq."+encodeURIComponent(uid),{method:"DELETE",headers:{Prefer:"return=minimal"}}).catch(()=>{});liveLogout()}
  const consent=S.consent;storeRemove("f100v7:"+id);S=defaultState();S.consent=consent;S.guestStart=today();menuOpen=false;chatPerson=null;composerOpen=false;save();
- toast("🗑️ Account deleted on this device. Hosted-account deletion starts when secure accounts go live.");render()}
+ toast(live?"🗑️ Account and live profile deleted.":"🗑️ Account deleted on this device.");render()}
 function resetGuestData(){if(S.account)return;
  if(prompt("Reset guest progress, posts and chats on this device? Type RESET to confirm:")!=="RESET"){toast("Guest data kept — nothing was reset.");return}
  const consent=S.consent;storeRemove("f100v7:guest");S=defaultState();S.consent=consent;S.guestStart=today();menuOpen=false;chatPerson=null;composerOpen=false;save();toast("Guest data reset — fresh start at A1 🇫🇷");render()}
@@ -1644,12 +1665,12 @@ function drawerHtml(){if(!menuOpen)return "";
 function toggleGroup(g){openGroups=openGroups.includes(g)?openGroups.filter(x=>x!==g):[...openGroups,g];render()}
 function setTheme(t){if(!["light","dark"].includes(t))t="light";S.theme=t;document.documentElement.dataset.theme=t;save();render()}
 async function clearCache(){let n=0;try{if(window.caches){const ks=await caches.keys();for(const k of ks){if(await caches.delete(k))n++}}}catch(e){}try{sessionStorage.removeItem("f100-splash-seen")}catch(e){}toast("🧹 Cache cleared ("+n+" store"+(n===1?"":"s")+ ") — progress, basket and posts kept");render()}
-function exportBackup(){const safe=Object.assign({},S);delete safe.apiToken;delete safe.apiBase;delete safe.passHash;const code=btoa(unescape(encodeURIComponent(JSON.stringify(safe))));
+function exportBackup(){const safe=Object.assign({},S);delete safe.apiToken;delete safe.apiBase;delete safe.passHash;delete safe.liveToken;delete safe.liveUserId;delete safe.liveRefresh;const code=btoa(unescape(encodeURIComponent(JSON.stringify(safe))));
  prompt("Copy your backup code (keep it private — it holds your progress, posts and chats; your sign-in token and password are NOT included):",code)}
 function importBackup(){const code=prompt("Paste your backup code:");if(!code)return;
  try{const data=JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
    if(!data||typeof data!=="object"||Array.isArray(data)||!("xp" in data))throw 0;
-   delete data.apiToken;delete data.apiBase;delete data.passHash;const sameId=data.account&&S.account&&String(data.account.userId||"").toLowerCase()===String(S.account.userId||"").toLowerCase();const keep={apiBase:S.apiBase,apiToken:sameId?S.apiToken:"",passHash:sameId?S.passHash:""};S=Object.assign(S,data);S.apiBase=keep.apiBase;S.apiToken=keep.apiToken;S.passHash=keep.passHash;normalizeState();save();
+   delete data.apiToken;delete data.apiBase;delete data.passHash;delete data.liveToken;delete data.liveUserId;delete data.liveRefresh;const sameId=data.account&&S.account&&String(data.account.userId||"").toLowerCase()===String(S.account.userId||"").toLowerCase();const keep={apiBase:S.apiBase,apiToken:sameId?S.apiToken:"",passHash:sameId?S.passHash:"",liveToken:sameId?S.liveToken:"",liveUserId:sameId?S.liveUserId:"",liveRefresh:sameId?S.liveRefresh:""};S=Object.assign(S,data);S.apiBase=keep.apiBase;S.apiToken=keep.apiToken;S.passHash=keep.passHash;S.liveToken=keep.liveToken;S.liveUserId=keep.liveUserId;S.liveRefresh=keep.liveRefresh;normalizeState();save();
   document.documentElement.dataset.theme=S.theme;normalizePrefs();toast("✅ Backup imported — progress restored");render()}
  catch(e){toast("⚠️ That backup code is not valid — your progress was kept.")}}
 /* ---------- overlays: consent / auth / composer / ad / story ---------- */
@@ -1712,6 +1733,12 @@ function findProfile(ident){ident=String(ident||"").trim().replace(/^@/,"");if(!
  if(S.account&&String(S.account.email).toLowerCase()===ident.toLowerCase())return{id:profileId(),data:S};
  return null}
 function forgotPassword(){const ident=prompt("Forgot password — write your email or user ID:");if(!ident)return;
+ if(liveDbReady()){const email=ident.trim();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){toast("🪪 Write the email address of your live account — we will send a reset link.");return}
+  liveFetch("/auth/v1/recover",{method:"POST",body:JSON.stringify({email:email})})
+   .then(()=>toast("📧 If that email has an account, a password reset link is on its way."))
+   .catch(()=>toast("⚠️ Could not send the reset email — check connection and try again."));
+  return}
  const found=findProfile(ident);if(!found){toast("🪪 No account with that email or ID on this device. Email reset starts with hosted accounts.");return}
  const pass=prompt("New password (6+ characters) for @"+found.data.account.userId+":");
  if(!pass||pass.length<6){toast("🪪 Password needs 6+ characters — nothing changed.");return}
@@ -1727,13 +1754,15 @@ function mergeGuest(_guest){if(!_guest||_guest===S)return;
  S.blocked=[...new Set([...(S.blocked||[]),...(_guest.blocked||[])])];
  S.reports=[...(S.reports||[]),...(_guest.reports||[])].slice(-100);
  S.xp=Math.max(S.xp||0,_guest.xp||0);S.streak=Math.max(S.streak||0,_guest.streak||0)}
-function submitAuth(){const ident=$("#authEmail").value.trim();const pass=$("#authPass").value;
+let authBusy=false;
+function submitAuth(){if(authBusy)return;const ident=$("#authEmail").value.trim();const pass=$("#authPass").value;
  const name=authTab==="create"?$("#authName").value.trim():"";
  const userId=authTab==="create"?$("#authUser").value.trim().replace(/^@/,""):"";
- if(pass.length<6){toast("🪪 Password needs 6+ characters.");return}
- if(liveDbReady()){const authFail=m=>{toast(m);const put=(sel,v)=>{const el=$(sel);if(el)el.value=v};
+ const authFail=m=>{toast(m);const put=(sel,v)=>{const el=$(sel);if(el)el.value=v};
   put("#authName",name);put("#authUser",userId);put("#authEmail",ident)};
-  submitAuthLive(ident,pass,name,userId,authFail);return}
+ if(pass.length<6){authFail("🪪 Password needs 6+ characters.");return}
+ if(liveDbReady()){authBusy=true;
+  submitAuthLive(ident,pass,name,userId,authFail).finally(()=>{authBusy=false});return}
  submitAuthLocal()}
 function submitAuthLocal(){const ident=$("#authEmail").value.trim();const pass=$("#authPass").value;
  const name=authTab==="create"?$("#authName").value.trim():"";
