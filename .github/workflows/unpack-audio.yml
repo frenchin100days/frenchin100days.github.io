@@ -1,0 +1,47 @@
+name: Unpack audio
+on:
+  push:
+    paths: ['audio-pack.zip']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract audio pack
+        run: |
+          mkdir -p assets/audio /tmp/pack
+          unzip -o -q audio-pack.zip -d /tmp/pack
+          find /tmp/pack -type f ! -path '*/__MACOSX/*' ! -name '.DS_Store' | sort
+          python3 - <<'PY'
+          import shutil, pathlib
+          src=pathlib.Path('/tmp/pack')
+          dst=pathlib.Path('assets/audio')
+          files=[p for p in src.rglob('*') if p.is_file() and '__MACOSX' not in p.parts and p.name!='.DS_Store']
+          rels=[p.relative_to(src) for p in files]
+          if rels and all(len(r.parts)>1 for r in rels) and len({r.parts[0] for r in rels})==1:
+              top=rels[0].parts[0]
+              if top in ('audio','assets','audio-pack') or all(len(r.parts)>2 for r in rels):
+                  rels=[pathlib.Path(*r.parts[1:]) for r in rels]
+                  if rels and all(len(r.parts)>1 for r in rels) and len({r.parts[0] for r in rels})==1 and rels[0].parts[0]=='audio':
+                      rels=[pathlib.Path(*r.parts[1:]) for r in rels]
+          for p,r in zip(files,rels):
+              if r.parts and r.parts[0]=='audio':
+                  r=pathlib.Path(*r.parts[1:])
+              out=dst/r
+              out.parent.mkdir(parents=True,exist_ok=True)
+              shutil.copy2(p,out)
+          print('extracted',len(files))
+          PY
+          rm audio-pack.zip
+          find assets/audio -type f | wc -l
+          find assets/audio -iname '*fleur*' -print
+      - name: Commit extracted audio
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -m 'Add audio files to assets/audio'
+          git push
