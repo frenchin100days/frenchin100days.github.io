@@ -965,7 +965,8 @@ function relativeTime(ts){if(typeof ts!=="number"||!isFinite(ts)||ts<=0)return "
  if(days<7)return days+"d";
  return new Date(ts).toLocaleDateString("en-GB",{day:"numeric",month:"long",year:new Date(ts).getFullYear()!==new Date().getFullYear()?"numeric":undefined})+" at "+time}
 function privacyIcon(v){return v==="Friends"?"👥 Friends":v==="Only me"?"🔒 Only me":"🌍 Public"}
-function rankedPosts(){const now=Date.now();return S.posts.filter(x=>x.author===author()||!(S.blocked||[]).includes(x.author)).sort((a,b)=>{const score=x=>{const ageH=Math.max(0,(now-(postTs(x)||now))/36e5);return (S.likes[x.id]?18:0)+(Math.min((S.comments[x.id]||[]).length,5)*12)+(x.photo?6:0)+((S.friends||[]).includes(x.author)?20:0)+(x.privacy==="Only me"?-25:x.privacy==="Friends"?4:8)+Math.max(0,48-ageH)};return score(b)-score(a)||(postTs(b)||0)-(postTs(a)||0)})}
+function canSeePost(x){if(!x)return false;if(x.author===author())return true;if((S.blocked||[]).includes(x.author))return false;if(x.privacy==="Only me")return false;if(x.privacy==="Friends")return (S.friends||[]).includes(x.author);return true}
+function rankedPosts(){const now=Date.now();return S.posts.filter(canSeePost).sort((a,b)=>{const score=x=>{const ageH=Math.max(0,(now-(postTs(x)||now))/36e5);return (S.likes[x.id]?18:0)+(Math.min((S.comments[x.id]||[]).length,5)*12)+(x.photo?6:0)+((S.friends||[]).includes(x.author)?20:0)+(x.privacy==="Only me"?-25:x.privacy==="Friends"?4:8)+Math.max(0,48-ageH)};return score(b)-score(a)||(postTs(b)||0)-(postTs(a)||0)})}
 function postCard(p){const liked=S.likes[p.id];const cs=S.comments[p.id]||[];const ts=postTs(p);
  return `<article class="card"><div style="display:flex;gap:10px;align-items:center"><img class="avatar" src="${esc(p.avatar||avatarSrc())}" alt="">
  <div style="flex:1"><b>${esc(p.author)}</b><div class="dim small" title="${ts?esc(new Date(ts).toLocaleString("en-GB")):""}">${esc(relativeTime(ts))} · ${privacyIcon(p.privacy)}${p.edited?" · Edited":""}</div></div>
@@ -986,8 +987,8 @@ function editPost(id){const p=S.posts.find(x=>x.id===id);if(!p)return;if(p.autho
  p.text=v;p.edited=Date.now();save();render();toast("✏️ Post updated")}
 function deletePost(id){const p=S.posts.find(x=>x.id===id);if(!p)return;if(p.author!==author()){toast("🗑️ You can only delete your own posts.");return}if(!confirm("Delete this post?"))return;
  S.posts=S.posts.filter(x=>x.id!==id);delete S.likes[id];delete S.comments[id];save();render();toast("🗑️ Post deleted")}
-function likePost(id){if(needId("like posts"))return;if(!S.posts.some(p=>p.id===id))return;S.likes[id]=!S.likes[id];if(!S.likes[id])delete S.likes[id];save();render()}
-function commentPost(id){if(needId("comment"))return;if(!S.posts.some(p=>p.id===id))return;const t=prompt("Write a comment in French or English:");if(t===null)return;
+function likePost(id){if(needId("like posts"))return;if(!S.posts.some(p=>p.id===id&&canSeePost(p)))return;S.likes[id]=!S.likes[id];if(!S.likes[id])delete S.likes[id];save();render()}
+function commentPost(id){if(needId("comment"))return;if(!S.posts.some(p=>p.id===id&&canSeePost(p)))return;const t=prompt("Write a comment in French or English:");if(t===null)return;
  const v=t.trim().slice(0,500);if(!v){toast("💬 Write a comment first.");return}
  (S.comments[id]=S.comments[id]||[]).push({by:author(),text:v,ts:Date.now()});S.comments[id]=S.comments[id].slice(-200);save();render()}
 function deleteComment(id,ci){const cs=S.comments[id];if(!cs||!cs[ci]||cs[ci].by!==author())return;
@@ -1067,7 +1068,7 @@ let adTimer=null;function stopAdTimer(){if(adTimer){clearInterval(adTimer);adTim
 function startAdTimer(){stopAdTimer();adTimer=setInterval(()=>{if(!adCb){stopAdTimer();return}adSec--;if(adSec<=0){adSec=0;stopAdTimer()}render()},1000)}
 function gatePlay(cb,mode){if(!["puzzle","speaking","writing"].includes(mode))mode="puzzle";if(premiumActive()||playsToday(mode)<3){setPlays(mode,playsToday(mode)+1);save();cb()}
  else{adCb=cb;adMode=mode;adSec=5;render();startAdTimer()}}
-function closeAd(){stopAdTimer();const cb=adCb,mode=adMode;adCb=null;adMode=null;if(mode)setPlays(mode,1);save();if(cb)cb();else render()}
+function closeAd(){if(adCb&&adSec>0)return;stopAdTimer();const cb=adCb,mode=adMode;adCb=null;adMode=null;if(mode)setPlays(mode,1);save();if(cb)cb();else render()}
 const GAME_TIERS=[["quiz","❓ Quiz — choose the meaning"],["listen","👂 Listen & choose"],["match","🃏 Match the pairs"]];
 const GAME_MORE=[["dictation","🎧 Dictation — type what you hear"],["memory","🧠 Memory pairs — flip & match"],["picture","🖼️ Picture match — photo to French"],["speed","⚡ Speed round — 30 seconds"],["spell","🔗 Spell it — letter tiles"],["scramble","🔤 Scramble — build the phrase"],["gender","⚖️ Le or La? — gender"],["missing","🧩 Missing word"],["truefalse","✅ True or False?"]];
 const PIC_POOL=[["cafe","le café","the coffee"],["gare","la gare","the train station"],["boulangerie","la boulangerie","the bakery"],["croissant","le croissant","the croissant"],["hotel","l'hôtel","the hotel"],["market","le marché","the market"],["supermarket","le supermarché","the supermarket"],["pharmacy","la pharmacie","the pharmacy"],["school","l'école","the school"],["family","la famille","the family"],["paris","Paris","Paris"],["flower","la fleur","the flower"]];
@@ -1331,7 +1332,7 @@ function trophies(){const d=S.details||{};
  ["🧩","Puzzle pro","Win 10 puzzle rounds",(S.puzzleWins||0)>=10,Math.min(10,S.puzzleWins||0)+"/10 wins"],
  ["🧺","Word collector","Save 20 basket words",(S.basket||[]).length>=20,Math.min(20,(S.basket||[]).length)+"/20 words"],
  ["✅","Word master","Know 20 words",(S.knownWords||[]).length>=20,Math.min(20,(S.knownWords||[]).length)+"/20 known"],
- ["📝","Storyteller","Make 5 posts",(S.posts||[]).length>=5,Math.min(5,(S.posts||[]).length)+"/5 posts"],
+ ["📝","Storyteller","Make 5 posts",(S.posts||[]).filter(p=>p.author===author()).length>=5,Math.min(5,(S.posts||[]).filter(p=>p.author===author()).length)+"/5 posts"],
  ["🎓","CEFR climber","Pass an exam (A2+)",["A2","B1","B2","C1","C2"].includes(S.cefr),S.cefr||"A1"],
  ["👑","Premium","Go Premium",premiumActive(),premiumActive()?"Active":"Not yet"]]}
 function saveProfileDetails(){const val=(sel,max)=>String((($(sel)||{}).value)||"").trim().replace(/\s+/g," ").slice(0,max);
@@ -1355,7 +1356,7 @@ function aboutHtml(){const d=S.details||{};const rows=[
  <div class="trophygrid">${tr.map(t=>`<div class="trophy ${t[3]?"earned":"locked"}">
   <span class="ticon">${t[3]?t[0]:"🔒"}</span><b>${t[1]}</b>
   <span class="dim small" style="font-weight:700">${t[2]}<br>${esc(t[4])}${t[3]?" · ✅ Earned":""}</span></div>`).join("")}</div></section>`}
-function profileView(){const myPosts=S.posts;
+function profileView(){const myPosts=S.posts.filter(p=>p.author===author());
  const tabBody={posts:myPosts.length?myPosts.map(postCard).join(""):`<section class="card"><p class="dim" style="font-weight:700">No posts yet. Share your first French moment!</p><button class="btn" onclick="openComposer()">＋ Create post</button></section>`,
  videos:`<section class="card"><h2 style="margin-top:0">🎬 My videos</h2><p class="dim" style="font-weight:700">✅ ${S.done.length} lesson(s) done · Day 1–${PUBLISHED[PUBLISHED.length-1]} unlocked</p>
   <button class="btn" onclick="go('video')">Watch lessons</button></section>`,
@@ -1502,7 +1503,7 @@ const PHRASES={"i don't know":"Je ne sais pas","how old are you":"Quel âge as-t
 "can you help me":"Pouvez-vous m'aider ?","see you tomorrow":"À demain","good morning":"Bonjour","good night":"Bonne nuit",
 "i am hungry":"J'ai faim","i am tired":"Je suis fatigué","i live in france":"J'habite en France","i work in an office":"Je travaille dans un bureau",
 "what is your name":"Comment tu t'appelles ?","my name is":"Je m'appelle","excuse me":"Excusez-moi","i am sorry":"Je suis désolé",
-"how are you":"Comment allez-vous ?","i am fine":"Je vais bien","please speak slowly":"Parlez lentement, s'il vous plaît","i am thirsty":"J'ai soif","i am cold":"J'ai froid","i am hot":"J'ai chaud","i am right":"J'ai raison","i am wrong":"J'ai tort","we are friends":"Nous sommes amis","they are friends":"Ils sont amis","you are my friend":"Tu es mon ami","where are you from":"D'où viens-tu ?","i am from nepal":"Je viens du Népal","i am from france":"Je viens de France","nice to meet you":"C'est un plaisir de vous rencontrer","what time is it":"Quelle heure est-il ?","i am going home":"Je rentre à la maison","good luck":"Bonne chance","happy birthday":"Joyeux anniversaire","i need help":"J'ai besoin d'aide","can i sit here":"Puis-je m'asseoir ici ?","you're welcome":"De rien","see you later":"À plus tard","where is the toilet":"Où sont les toilettes ?","where are the toilets":"Où sont les toilettes ?","i am lost":"Je suis perdu","i don't speak french":"Je ne parle pas français","can i have the menu":"Puis-je avoir le menu ?","i would like to book a table":"Je voudrais réserver une table","happy new year":"Bonne année","merry christmas":"Joyeux Noël","congratulations":"Félicitations","good evening":"Bonsoir","i miss you":"Tu me manques"};
+"how are you":"Comment allez-vous ?","i am fine":"Je vais bien","please speak slowly":"Parlez lentement, s'il vous plaît","i am thirsty":"J'ai soif","i am cold":"J'ai froid","i am hot":"J'ai chaud","i am right":"J'ai raison","i am wrong":"J'ai tort","we are friends":"Nous sommes amis","they are friends":"Ils sont amis","you are my friend":"Tu es mon ami","where are you from":"D'où viens-tu ?","i am from nepal":"Je viens du Népal","i am from france":"Je viens de France","nice to meet you":"C'est un plaisir de vous rencontrer","what time is it":"Quelle heure est-il ?","i am going home":"Je rentre à la maison","good luck":"Bonne chance","happy birthday":"Joyeux anniversaire","i need help":"J'ai besoin d'aide","can i sit here":"Puis-je m'asseoir ici ?","you're welcome":"De rien","see you later":"À plus tard","where is the toilet":"Où sont les toilettes ?","where are the toilets":"Où sont les toilettes ?","i am lost":"Je suis perdu","i don't speak french":"Je ne parle pas français","can i have the menu":"Puis-je avoir le menu ?","i would like to book a table":"Je voudrais réserver une table","happy new year":"Bonne année","merry christmas":"Joyeux Noël","congratulations":"Félicitations","good evening":"Bonsoir","i understand":"Je comprends","wait a moment":"Un instant, s'il vous plaît","where do you live":"Où habitez-vous ?","let's go":"Allons-y","be careful":"Attention","of course":"Bien sûr","maybe tomorrow":"Peut-être demain","call me":"Appelle-moi","i am at home":"Je suis à la maison","i am at work":"Je suis au travail","i miss you":"Tu me manques"};
 function translateSentence(s){if(typeof s!=="string")return null;let key=s.slice(0,200).trim().toLowerCase().replace(/[.!?]+$/,"").replace(/\s+/g," ");const _pl=/\s+(please|s'il vous plaît|s'il te plaît)$/.test(key);if(_pl)key=key.replace(/\s+(please|s'il vous plaît|s'il te plaît)$/,"");const _fin=r=>r?(_pl&&!/\?$/.test(r)?r+", s'il vous plaît":r):r;
  if(PHRASES[key])return _fin(PHRASES[key]);
  if(_pl)return _fin(translateSentence(key));
@@ -1789,7 +1790,7 @@ function consentHtml(){if(S.consent)return "";
  <button style="width:100%;padding:14px;font-weight:800;color:var(--dim)" onclick="toast('You need to agree to enter the learning community.')">Decline</button>
  </div><div style="height:5px;background:linear-gradient(90deg,#2b5ea7 0 20%,#fff 20% 40%,#c8102e 40% 60%,#2e8b57 60% 80%,#f2c230 80%)"></div>
  </div></div>`}
-function agreeConsent(){S.consent=today();if(!S.guestStart&&!S.account)S.guestStart=today();save();
+function agreeConsent(){if(!S.consent)S.consent=today();if(!S.guestStart&&!S.account)S.guestStart=today();save();
  if(!S.account)authOpen=true;toast("Bienvenue ! You start at A1 — Day 1–"+PUBLISHED[PUBLISHED.length-1]+" unlocked 🇫🇷");render()}
 function authHtml(){if(!authOpen&&!guestExpired)return "";
  if(S.account)return "";
@@ -1817,7 +1818,7 @@ function authHtml(){if(!authOpen&&!guestExpired)return "";
  ${!guestExpired&&S.guestStart?`<button style="font-weight:800;color:var(--dim);padding:10px" onclick="authOpen=false;render()">Continue as guest (day ${Math.max(1,guestDay)}/7)</button>`:""}
  </div></div></div>`}
 let authKeep={};function switchAuthTab(tab){const keep=authKeep;[["#authName","name"],["#authUser","user"],["#authEmail","email"]].forEach(([sel,k])=>{const el=$(sel);if(el)keep[k]=el.value});authTab=tab;render();[["#authName","name"],["#authUser","user"],["#authEmail","email"]].forEach(([sel,k])=>{const el=$(sel);if(el&&keep[k])el.value=keep[k]})}
-function startGuest(){if(!S.guestStart)S.guestStart=today();authOpen=false;save();
+function startGuest(){refreshGuest();if(guestExpired){authOpen=true;toast("⏰ Guest week finished — create your ID to continue, progress merges.");render();return}if(!S.guestStart)S.guestStart=today();authOpen=false;save();
  toast("Welcome! You start at A1 — Day 1–"+PUBLISHED[PUBLISHED.length-1]+" unlocked 🇫🇷");render()}
 function passHashOf(userId,pass){let x=5381;const s=String(userId).toLowerCase()+"|f100|"+String(pass);
  for(let r=0;r<40;r++)for(let i=0;i<s.length;i++)x=((x*33)^s.charCodeAt(i))>>>0;
@@ -1907,7 +1908,7 @@ let postingNow=false;function submitPost(){if(postingNow)return;if(needId("post"
  postingNow=true;const now=Date.now();
  S.posts.unshift({id:"p"+now+Math.random().toString(36).slice(2,7),ts:now,author:author(),avatar:avatarSrc(),text:t,photo:composerPhoto,privacy:composerPrivacy});S.posts=S.posts.slice(0,500);
  composerOpen=false;composerPhoto="";composerText="";postingNow=false;
- const _todayPosts=S.posts.filter(x=>postTs(x)&&new Date(postTs(x)).toDateString()===new Date().toDateString()).length;
+ const _todayPosts=S.posts.filter(x=>x.author===author()&&postTs(x)&&new Date(postTs(x)).toDateString()===new Date().toDateString()).length;
  const _xp=_todayPosts<=3?5:0;S.xp+=_xp;save();
  go(composerReturn==="profile"?"profile":"home");toast(_xp?"✅ Posted! +5 XP":"✅ Posted! (post XP: first 3 posts each day)")}
 function adHtml(){if(!adCb)return "";
