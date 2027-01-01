@@ -736,7 +736,38 @@ if(window.speechSynthesis){primeSpeech();speechSynthesis.onvoiceschanged=primeSp
  document.addEventListener("visibilitychange",()=>{if(!document.hidden)primeSpeech()})}
 function cleanSpeech(t){return String(t||"").replace(/[\u2600-\u27BF\uFE0F\u{1F000}-\u{1FAFF}\u{200D}]/gu," ").replace(/\s*\/\s*/g,", ").replace(/[·•|«»"]/g," ").replace(/\s+/g," ").trim().slice(0,600)}
 function restoreSpeakBtn(){if(speakBtn){speakBtn.innerHTML=speakOrig;speakBtn.classList.remove("playing");speakBtn.removeAttribute("aria-busy")}speaking="";speakBtn=null;speakUtter=null;if(speakTimer){clearTimeout(speakTimer);speakTimer=null}}
-function stopSpeak(){speakToken++;try{if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}restoreSpeakBtn()}
+function stopSpeak(){speakToken++;try{if(window.__f100AudioEl){window.__f100AudioEl.pause();window.__f100AudioEl.currentTime=0}}catch(e){}try{if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}restoreSpeakBtn()}
+function speakTts(clean,rate,btn,orig,token,finish,fail){
+ if(window.Android&&Android.speak){try{Android.speak(clean,rate);if(btn)btn.innerHTML=orig;
+   speakTimer=setTimeout(()=>finish(true),Math.min(9000,1400+clean.length*95/rate));return}catch(e){}}
+ if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){fail();return}
+ try{if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel()}catch(e){}
+ const chunks=[];clean.match(/[^.!?…]+[.!?…]?/g).map(x=>x.trim()).filter(Boolean).forEach(c=>{
+  while(c.length>150){let cut=c.lastIndexOf(" ",150);if(cut<50)cut=150;chunks.push(c.slice(0,cut));c=c.slice(cut).trim()}
+  if(c)chunks.push(c)});
+ let idx=0,retried=false;
+ const next=useVoice=>{
+  if(token!==speakToken)return;
+  if(idx>=chunks.length){finish(true);return}
+  const u=new SpeechSynthesisUtterance(chunks[idx]);u.lang="fr-FR";u.rate=rate;u.pitch=1;u.volume=1;
+   if(useVoice==="chosen"){const v=pickVoice();if(v)u.voice=v}
+  speakUtter=u;window.__f100Utter=u;
+  let started=false;
+  u.onstart=()=>{started=true;if(token===speakToken&&btn){btn.innerHTML=orig;btn.classList.add("playing")}};
+  u.onend=()=>{if(token!==speakToken)return;idx++;next(useVoice)};
+  u.onerror=e=>{if(token!==speakToken)return;
+   if(e&&(e.error==="interrupted"||e.error==="canceled"))return;
+   if(useVoice!=="chosen"&&!retried){retried=true;next("chosen");return}fail()};
+  try{if(speechSynthesis.paused)speechSynthesis.resume()}catch(e){}
+  speechSynthesis.speak(u);
+  setTimeout(()=>{try{if(token===speakToken&&speechSynthesis.paused)speechSynthesis.resume()}catch(e){}},60);
+  if(speakTimer)clearTimeout(speakTimer);
+  speakTimer=setTimeout(()=>{if(token!==speakToken||started)return;
+   if(speechSynthesis.speaking||speechSynthesis.pending){started=true;if(btn)btn.innerHTML=orig;return}
+   if(useVoice!=="chosen"&&!retried){retried=true;next("chosen")}else fail()},1400);
+ };
+ next("system");
+}
 function speak(text,rate,btn){rate=Math.max(0.55,Math.min(1.05,rate||0.92));const clean=cleanSpeech(text);if(!clean)return;
  const orig=btn?btn.innerHTML:"🔊";
  if(speaking===clean&&btn&&btn===speakBtn){stopSpeak();return}
@@ -752,37 +783,19 @@ function speak(text,rate,btn){rate=Math.max(0.55,Math.min(1.05,rate||0.92));cons
   if(b&&!ok){b.innerHTML="⚠️";setTimeout(()=>{if(b.innerHTML==="⚠️")b.innerHTML=o},2200)}};
  const fail=()=>{finish(false);const g=typeof pronGuide==="function"?pronGuide(clean):null;
   toast("⚠️ No sound — turn volume up, silent switch OFF, tap 🔊 again"+(g?" · Say: "+g.say:""))};
- if(window.Android&&Android.speak){try{Android.speak(clean,rate);if(btn)btn.innerHTML=orig;
-   speakTimer=setTimeout(()=>finish(true),Math.min(9000,1400+clean.length*95/rate));return}catch(e){}}
- if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){fail();return}
- try{if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel()}catch(e){}
- const chunks=[];clean.match(/[^.!?…]+[.!?…]?/g).map(x=>x.trim()).filter(Boolean).forEach(c=>{
-  while(c.length>150){let cut=c.lastIndexOf(" ",150);if(cut<50)cut=150;chunks.push(c.slice(0,cut));c=c.slice(cut).trim()}
-  if(c)chunks.push(c)});
- let idx=0,retried=false;
- const next=useVoice=>{
-  if(token!==speakToken)return;
-  if(idx>=chunks.length){finish(true);return}
-  const u=new SpeechSynthesisUtterance(chunks[idx]);u.lang="fr-FR";u.rate=rate;u.pitch=1;u.volume=1;
-   if(useVoice==="chosen"){const v=pickVoice();if(v)u.voice=v}
-  speakUtter=u;window.__f100Utters=window.__f100Utters||[];window.__f100Utters.push(u);window.__f100Utters=window.__f100Utters.slice(-8);window.__f100Utter=u; /* keep alive: GC drops utterances on iOS/Chrome */
-  let started=false;
-  u.onstart=()=>{started=true;if(token===speakToken&&btn){btn.innerHTML=orig;btn.classList.add("playing")}};
-  u.onend=()=>{if(token!==speakToken)return;idx++;next(useVoice)};
-  u.onerror=e=>{if(token!==speakToken)return;
-   if(e&&(e.error==="interrupted"||e.error==="canceled"))return;
-   if(useVoice!=="chosen"&&!retried){retried=true;next("chosen");return}fail()};
-  try{if(speechSynthesis.paused)speechSynthesis.resume()}catch(e){}
-  speechSynthesis.speak(u);
-  /* Chrome sometimes starts paused after cancel(); nudge it awake. */
-  setTimeout(()=>{try{if(token===speakToken&&speechSynthesis.paused)speechSynthesis.resume()}catch(e){}},60);
-  setTimeout(()=>{try{if(token===speakToken&&speechSynthesis.paused)speechSynthesis.resume()}catch(e){}},300);
-  if(speakTimer)clearTimeout(speakTimer);
-  speakTimer=setTimeout(()=>{if(token!==speakToken||started)return;
-   if(speechSynthesis.speaking||speechSynthesis.pending){started=true;if(btn)btn.innerHTML=orig;return}
-   if(useVoice!=="chosen"&&!retried){retried=true;next("chosen")}else fail()},1400);
- };
- next("system");
+ /* Real audio file first (1 Jan fix): iPhone in-app browsers often silence
+    speechSynthesis entirely; an <audio> MP3 plays as media. Pack covers feed
+    objects/routine/sentences/news/levels/grammar; 404 -> TTS fallback below. */
+ try{let _h=5381;for(const _b of new TextEncoder().encode(clean))_h=((_h*33)+_b)>>>0;
+  const _a=new Audio("assets/audio/"+_h.toString(16).padStart(8,"0")+".mp3");
+  _a.preload="auto";_a.playbackRate=Math.max(0.5,Math.min(1.15,rate/0.92));window.__f100AudioEl=_a;
+  let _fell=false;const _fallback=()=>{if(_fell||token!==speakToken)return;_fell=true;speakTts(clean,rate,btn,orig,token,finish,fail)};
+  _a.onended=()=>finish(true);_a.onerror=_fallback;
+  const _pr=_a.play();if(_pr&&_pr.catch)_pr.catch(_fallback);
+  if(btn)btn.innerHTML=orig;
+  speakTimer=setTimeout(()=>{if(token===speakToken&&_a.paused&&_a.currentTime===0)_fallback()},2500);
+  return}catch(e){}
+ speakTts(clean,rate,btn,orig,token,finish,fail);
 }
 const I={menu:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>',
 plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
