@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://frenchin100days.github.io/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>
+  <url><loc>https://frenchin100days.github.io/video/</loc><changefreq>daily</changefreq><priority>0.9</priority></url>
+  <url><loc>https://frenchin100days.github.io/grammar/</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://frenchin100days.github.io/puzzle/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://frenchin100days.github.io/dictionary/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://frenchin100days.github.io/premium/</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://frenchin100days.github.io/terms/</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://frenchin100days.github.io/privacy/</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://frenchin100days.github.io/cookies/</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://frenchin100days.github.io/community-rules/</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://frenchin100days.github.io/legal-notice/</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://frenchin100days.github.io/premium-refunds/</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://frenchin100days.github.io/accessibility/</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
+</urlset>

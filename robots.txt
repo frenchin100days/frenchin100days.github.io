@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /profile/
+Disallow: /messages/
+Disallow: /dashboard/
+Disallow: /notifications/
+
+Sitemap: https://frenchin100days.github.io/sitemap.xml
