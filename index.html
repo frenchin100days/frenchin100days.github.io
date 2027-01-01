@@ -424,7 +424,7 @@ const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,c=
 const safeImg=u=>{u=String(u||"");return /^(data:image\/(png|jpe?g|webp|gif);|https:\/\/|assets\/)/.test(u)?u:""};
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};const dayBefore=()=>{const d=new Date();d.setDate(d.getDate()-1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 function defaultState(){return {consent:"",guestStart:"",guestDismiss:"",account:null,theme:"light",lang:"en",xp:0,done:[],saved:[],posts:[],likes:{},comments:{},friends:["Marie 🇫🇷","Lucas","Sofia"],chat:{},basket:[],notifRead:[],quizAnswered:[],feedSeen:{},plays:{},puzzleWins:0,knownWords:[],basketXp:[],premium:false,premiumUntil:"",premiumPlan:"",trialUsed:false,examHistory:[],avatar:"",cover:"",bio:"",details:{livesIn:"",residence:"",job:""},privacy:{userId:"Public",dob:"Friends"},dob:"",reminder:true,prefs:{notifDailyLesson:true,reminderTime:"19:00",notifDailyWords:true,wordTimes:["08:00","12:00","16:00","19:00"],notifSundayExam:true,notifSocial:true,goal:"",dailyMinutes:15,whyFrench:"",speakingConfidence:"",preferredPractice:"",fontSize:"small",timezone:"Europe/Paris"},apiBase:"",apiToken:"",liveToken:"",liveUserId:"",liveRefresh:"",weak:[],cefr:"",streak:1,lastActive:"",dictRequests:[],scoredPhrases:[],passHash:""}}let S=defaultState();
-try{const raw=(window.Android&&Android.getData&&Android.getData("f100v7"))||localStorage.getItem("f100v7");if(raw)S=Object.assign(S,JSON.parse(raw));}catch(e){}
+try{const raw=(window.Android&&Android.getData&&Android.getData("f100v7"))||localStorage.getItem("f100v7");if(raw){const _d=JSON.parse(raw);if(_d&&typeof _d==="object"){delete _d.__proto__;delete _d.constructor;delete _d.prototype;S=Object.assign(S,_d)}}}catch(e){}
 try{normalizeState()}catch(e){}
 S.privacy=Object.assign({userId:"Public",dob:"Friends",postDefault:"Public",messages:"Friends"},S.privacy||{});if(!["Public","Friends","Only me"].includes(S.privacy.postDefault))S.privacy.postDefault="Public";if(!["Everyone","Friends","No one"].includes(S.privacy.messages))S.privacy.messages="Friends";S.prefs=Object.assign({notifDailyLesson:true,reminderTime:"19:00",notifDailyWords:true,wordTimes:["08:00","12:00","16:00","19:00"],notifSundayExam:true,notifSocial:true,goal:"",dailyMinutes:15,whyFrench:"",speakingConfidence:"",preferredPractice:"",fontSize:"small",timezone:"Europe/Paris"},S.prefs||{});if(typeof S.bio!=="string")S.bio="";S.details=Object.assign({livesIn:"",residence:"",job:""},S.details||{});if(!["small","normal","large"].includes(S.prefs.fontSize))S.prefs.fontSize="small";if(!S.prefs.fontSizeChosen&&S.prefs.fontSize==="normal")S.prefs.fontSize="small";
 ["done","saved","posts","friends","basket","notifRead","quizAnswered","weak","dictRequests","scoredPhrases","knownWords","basketXp","blocked","reports","examHistory"].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});
@@ -599,10 +599,22 @@ function normalizeState(){S.privacy=Object.assign({userId:"Public",dob:"Friends"
   Object.keys(S.plays).forEach(k=>{if(!k.startsWith(today()))delete S.plays[k]});
   ["liveToken","liveUserId","liveRefresh"].forEach(k=>{if(typeof S[k]!=="string")S[k]="";S[k]=S[k].slice(0,2000)});
   if(!S.account)clearLiveSession();
+  ["consent","guestDismiss"].forEach(k=>{if(!validDob(S[k]))S[k]=""});
+  {const _q=String(S.lastActive||"").split("-").map(Number),_d=new Date(S.lastActive+"T12:00:00");if(!/^\d{4}-\d{2}-\d{2}$/.test(S.lastActive||"")||isNaN(_d)||_d.getFullYear()!==_q[0]||_d.getMonth()+1!==_q[1]||_d.getDate()!==_q[2])S.lastActive=""}
+  if(!validDob(S.guestStart))S.guestStart=(S.consent&&!S.account)?today():"";
+  S.premium=S.premium===true&&!!S.premiumUntil;if(!S.premium)S.premiumPlan="";
+  S.puzzleWins=Math.min(1000000,S.puzzleWins);
+  S.examHistory.forEach(x=>{x.total=Math.min(200,x.total);x.score=Math.min(x.score,x.total);x.pass=!!x.pass&&x.score>=Math.ceil(x.total*.7)});
+  S.blocked=[...new Set(S.blocked.map(f=>f.trim().slice(0,40)).filter(Boolean))].slice(0,500);
+  Object.keys(S.muted).forEach(k=>{if(!S.muted[k])delete S.muted[k]});Object.keys(S.muted).slice(500).forEach(k=>delete S.muted[k]);
+  Object.keys(S.chat).slice(500).forEach(k=>delete S.chat[k]);
+  Object.keys(S.comments).slice(500).forEach(k=>delete S.comments[k]);
+  Object.keys(S.likes).slice(2000).forEach(k=>delete S.likes[k]);
+  const _known=Object.assign(defaultState(),{blocked:1,muted:1,reports:1});Object.keys(S).forEach(k=>{if(!(k in _known))delete S[k]});
   normalizePrefs()}
 function switchProfile(id){save();const raw=storeGet("f100v7:"+String(id||"guest").toLowerCase());
  const keep={apiBase:S.apiBase,consent:S.consent};S=defaultState();
- if(raw){try{S=Object.assign(S,JSON.parse(raw))}catch(e){}}
+ if(raw){try{const _d=JSON.parse(raw);if(_d&&typeof _d==="object"){delete _d.__proto__;delete _d.constructor;delete _d.prototype;S=Object.assign(S,_d)}}catch(e){}}
  S.apiBase=S.apiBase||keep.apiBase;if(!S.consent)S.consent=keep.consent;normalizeState()}
 function signOut(){if(!S.account)return;liveLogout();clearLiveSession();save();
  switchProfile("guest");S.account=null;clearLiveSession();menuOpen=false;chatPerson=null;composerOpen=false;save();toast("Signed out — your profile and preferences stay saved on this device");render()}
@@ -980,7 +992,7 @@ function commentPost(id){if(needId("comment"))return;if(!S.posts.some(p=>p.id===
  (S.comments[id]=S.comments[id]||[]).push({by:author(),text:v,ts:Date.now()});S.comments[id]=S.comments[id].slice(-200);save();render()}
 function deleteComment(id,ci){const cs=S.comments[id];if(!cs||!cs[ci]||cs[ci].by!==author())return;
  if(!confirm("Delete your comment?"))return;cs.splice(ci,1);save();render();toast("🗑️ Comment deleted")}
-function sharePost(t){const url=location.origin+location.pathname;const text=t+" — French in 100 Days · Zero to Master level French";
+function sharePost(t){const url=location.origin+location.pathname;t=String(t||"").trim().slice(0,500)||"I am learning French";const text=t+" — French in 100 Days · Zero to Master level French";
  if(navigator.share)navigator.share({title:"French in 100 Days",text,url}).catch(()=>{});
  else if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text+" "+url).then(()=>toast("🔗 Copied — paste it anywhere to share your French moment!")).catch(()=>toast("🔗 Share your French moment: "+url));
  else toast("🔗 Share your French moment: "+url)}
@@ -1420,11 +1432,11 @@ function blockFriend(f){f=String(f||"").trim();if(!f)return;if(f===author()||(S.
 function unblockFriend(f){f=String(f||"").trim();if(!f||!(S.blocked||[]).includes(f))return;S.blocked=(S.blocked||[]).filter(x=>x!==f);save();render();toast("✅ "+f+" unblocked")}
 function reportPerson(f){f=String(f||"").trim();if(!f)return;if(f===author()||(S.account&&f===S.account.userId)){toast("🛡️ You cannot report yourself.");return}S.reports=S.reports||[];if(S.reports.some(r=>r.who===f&&Date.now()-r.ts<864e5)){toast("🛡️ "+f+" was already reported today — moderation will review.");return}S.reports.push({who:f,ts:Date.now(),kind:"chat"});S.reports=S.reports.slice(-100);
  save();toast("🛡️ Report saved for moderation review. You can also block "+f+".");render()}
-function toggleMute(f){f=String(f||"").trim();if(!f)return;S.muted=S.muted||{};S.muted[f]=!S.muted[f];save();render();
- toast(S.muted[f]?"🔕 Notifications muted for "+f:"🔔 Notifications on for "+f)}
+function toggleMute(f){f=String(f||"").trim().slice(0,40);if(!f)return;S.muted=S.muted||{};const on=!S.muted[f];if(on)S.muted[f]=true;else delete S.muted[f];save();render();
+ toast(on?"🔕 Notifications muted for "+f:"🔔 Notifications on for "+f)}
 function deleteChat(f){f=String(f||"").trim();if(!f||!S.chat[f])return;if(!confirm("Delete this chat on this device?"))return;
  delete S.chat[f];save();render();toast("🗑️ Chat deleted on this device")}
-function openChat(f){if((S.blocked||[]).includes(f)){toast("🚫 "+f+" is blocked. Unblock in Profile → Privacy.");return}if(S.privacy&&S.privacy.messages==="No one"){toast("🔒 Your privacy setting is: messages from No one. Change it in Profile → Privacy.");return}if(S.privacy&&S.privacy.messages==="Friends"&&!S.friends.includes(f)){toast("🔒 Only friends can message you. Add "+f+" as a friend first.");return}chatPerson=f;go("messages")}
+function openChat(f){f=String(f||"").trim().slice(0,40);if(!f)return;if(f===author()||(S.account&&f===S.account.userId)){toast("💬 That is you — open a friend chat to practise French.");return}if((S.blocked||[]).includes(f)){toast("🚫 "+f+" is blocked. Unblock in Profile → Privacy.");return}if(S.privacy&&S.privacy.messages==="No one"){toast("🔒 Your privacy setting is: messages from No one. Change it in Profile → Privacy.");return}if(S.privacy&&S.privacy.messages==="Friends"&&!S.friends.includes(f)){toast("🔒 Only friends can message you. Add "+f+" as a friend first.");return}chatPerson=f;go("messages")}
 function messagesView(){if(chatPerson){const msgs=S.chat[chatPerson]||[{by:chatPerson,text:"Bonjour ! On pratique le français ensemble ? 🇫🇷"}];
   return `<button class="chip" onclick="chatPerson=null;syncUrl();render()">← All chats</button>
   <section class="card chatcard" style="margin-top:12px"><h2 style="margin:0;color:#0a3d91">💬 ${esc(chatPerson)}</h2>
@@ -1490,8 +1502,8 @@ const PHRASES={"i don't know":"Je ne sais pas","how old are you":"Quel âge as-t
 "can you help me":"Pouvez-vous m'aider ?","see you tomorrow":"À demain","good morning":"Bonjour","good night":"Bonne nuit",
 "i am hungry":"J'ai faim","i am tired":"Je suis fatigué","i live in france":"J'habite en France","i work in an office":"Je travaille dans un bureau",
 "what is your name":"Comment tu t'appelles ?","my name is":"Je m'appelle","excuse me":"Excusez-moi","i am sorry":"Je suis désolé",
-"how are you":"Comment allez-vous ?","i am fine":"Je vais bien","please speak slowly":"Parlez lentement, s'il vous plaît","i am thirsty":"J'ai soif","i am cold":"J'ai froid","i am hot":"J'ai chaud","i am right":"J'ai raison","i am wrong":"J'ai tort","we are friends":"Nous sommes amis","they are friends":"Ils sont amis","you are my friend":"Tu es mon ami"};
-function translateSentence(s){let key=s.trim().toLowerCase().replace(/[.!?]+$/,"").replace(/\s+/g," ");const _pl=/\s+(please|s'il vous plaît|s'il te plaît)$/.test(key);if(_pl)key=key.replace(/\s+(please|s'il vous plaît|s'il te plaît)$/,"");const _fin=r=>r?(_pl&&!/\?$/.test(r)?r+", s'il vous plaît":r):r;
+"how are you":"Comment allez-vous ?","i am fine":"Je vais bien","please speak slowly":"Parlez lentement, s'il vous plaît","i am thirsty":"J'ai soif","i am cold":"J'ai froid","i am hot":"J'ai chaud","i am right":"J'ai raison","i am wrong":"J'ai tort","we are friends":"Nous sommes amis","they are friends":"Ils sont amis","you are my friend":"Tu es mon ami","where are you from":"D'où viens-tu ?","i am from nepal":"Je viens du Népal","i am from france":"Je viens de France","nice to meet you":"C'est un plaisir de vous rencontrer","what time is it":"Quelle heure est-il ?","i am going home":"Je rentre à la maison","good luck":"Bonne chance","happy birthday":"Joyeux anniversaire","i need help":"J'ai besoin d'aide","can i sit here":"Puis-je m'asseoir ici ?"};
+function translateSentence(s){if(typeof s!=="string")return null;let key=s.slice(0,200).trim().toLowerCase().replace(/[.!?]+$/,"").replace(/\s+/g," ");const _pl=/\s+(please|s'il vous plaît|s'il te plaît)$/.test(key);if(_pl)key=key.replace(/\s+(please|s'il vous plaît|s'il te plaît)$/,"");const _fin=r=>r?(_pl&&!/\?$/.test(r)?r+", s'il vous plaît":r):r;
  if(PHRASES[key])return _fin(PHRASES[key]);
  if(_pl)return _fin(translateSentence(key));
  const bare=fr=>fr.replace(/^(le|la|les|l')\s*/,"");
@@ -1666,7 +1678,7 @@ function answerExam(o){if(!exam||exam.answered||exam.i>=exam.qs.length)return;ex
  render()}
 function nextExam(){if(!exam||(!exam.answered&&exam.i<exam.qs.length))return;exam.i++;exam.answered=false;exam.lastGot="";
  if(exam.i>=exam.qs.length&&!exam.recorded){exam.recorded=true;const _pass=exam.score>=Math.ceil(exam.qs.length*.7);S.examHistory=[...(S.examHistory||[]),{lv:exam.lv,score:exam.score,total:exam.qs.length,pass:_pass,kind:exam.official?"sunday":"practice",date:exam.official?parisDateKey():today()}].slice(-20);if(exam.official&&_pass){const _lv=["A1","A2","B1","B2","C1","C2"],_i=_lv.indexOf(S.cefr||"A1");if(_i>=0&&_i<5){S.cefr=_lv[_i+1];exam.levelUp=S.cefr}}save()}render()}
-function downloadCertificate(){if(!exam)return;try{const name=(S.account&&S.account.name)||"Guest learner";
+function downloadCertificate(){if(!exam||!Array.isArray(exam.qs)||!exam.qs.length||exam.i<exam.qs.length||!["B2","C1","C2"].includes(exam.lv)||exam.score<Math.ceil(exam.qs.length*.7)){toast("🏅 Certificates are for a passed B2, C1 or C2 exam — finish and pass the exam first.");return}try{const name=(S.account&&S.account.name)||"Guest learner";
  const html="<!DOCTYPE html><html><head><meta charset='utf-8'><title>French in 100 Days "+exam.lv+" certificate</title></head><body style='font-family:Georgia,serif;text-align:center;padding:60px;color:#0a3d91'><h1>French in 100 Days</h1><p>Zero to Master level French</p><h2>App Certificate — "+exam.lv+"</h2><p>Awarded to</p><h2>"+esc(name)+"</h2><p>Score "+exam.score+"/"+exam.qs.length+" · "+today()+"</p><p style='color:#666'>App certificate only — not an official DELF/DALF diploma.</p></body></html>";
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([html],{type:"text/html"}));a.download="french-in-100-days-"+exam.lv+"-certificate.html";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
  catch(e){toast("Certificate download is not available here — screenshot this card.")}}
@@ -1751,10 +1763,10 @@ function setTheme(t){if(!["light","dark"].includes(t))t="light";S.theme=t;docume
 async function clearCache(){let n=0;try{if(window.caches){const ks=await caches.keys();for(const k of ks){if(await caches.delete(k))n++}}}catch(e){}try{sessionStorage.removeItem("f100-splash-seen")}catch(e){}toast("🧹 Cache cleared ("+n+" store"+(n===1?"":"s")+ ") — progress, basket and posts kept");render()}
 function exportBackup(){const safe=Object.assign({},S);delete safe.apiToken;delete safe.apiBase;delete safe.passHash;delete safe.liveToken;delete safe.liveUserId;delete safe.liveRefresh;const code=btoa(unescape(encodeURIComponent(JSON.stringify(safe))));
  prompt("Copy your backup code (keep it private — it holds your progress, posts and chats; your sign-in token and password are NOT included):",code)}
-function importBackup(){const code=prompt("Paste your backup code:");if(!code)return;
+function importBackup(){const code=prompt("Paste your backup code:");if(!code)return;if(code.length>6000000){toast("⚠️ That backup code is too big — your progress was kept.");return}
  try{const data=JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
    if(!data||typeof data!=="object"||Array.isArray(data)||!("xp" in data))throw 0;
-   delete data.apiToken;delete data.apiBase;delete data.passHash;delete data.liveToken;delete data.liveUserId;delete data.liveRefresh;const sameId=data.account&&S.account&&String(data.account.userId||"").toLowerCase()===String(S.account.userId||"").toLowerCase();const keep={apiBase:S.apiBase,apiToken:sameId?S.apiToken:"",passHash:sameId?S.passHash:"",liveToken:sameId?S.liveToken:"",liveUserId:sameId?S.liveUserId:"",liveRefresh:sameId?S.liveRefresh:""};S=Object.assign(S,data);S.apiBase=keep.apiBase;S.apiToken=keep.apiToken;S.passHash=keep.passHash;S.liveToken=keep.liveToken;S.liveUserId=keep.liveUserId;S.liveRefresh=keep.liveRefresh;normalizeState();save();
+   delete data.__proto__;delete data.constructor;delete data.prototype;delete data.apiToken;delete data.apiBase;delete data.passHash;delete data.liveToken;delete data.liveUserId;delete data.liveRefresh;const sameId=data.account&&S.account&&String(data.account.userId||"").toLowerCase()===String(S.account.userId||"").toLowerCase();const keep={apiBase:S.apiBase,apiToken:sameId?S.apiToken:"",passHash:sameId?S.passHash:"",liveToken:sameId?S.liveToken:"",liveUserId:sameId?S.liveUserId:"",liveRefresh:sameId?S.liveRefresh:""};S=Object.assign(S,data);S.apiBase=keep.apiBase;S.apiToken=keep.apiToken;S.passHash=keep.passHash;S.liveToken=keep.liveToken;S.liveUserId=keep.liveUserId;S.liveRefresh=keep.liveRefresh;normalizeState();save();
   document.documentElement.dataset.theme=S.theme;normalizePrefs();toast("✅ Backup imported — progress restored");render()}
  catch(e){toast("⚠️ That backup code is not valid — your progress was kept.")}}
 /* ---------- overlays: consent / auth / composer / ad / story ---------- */
