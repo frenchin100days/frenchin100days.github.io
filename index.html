@@ -1057,16 +1057,16 @@ function phraseRows(day){const lv=LEVELS[Math.min(LEVELS.length-1,Math.floor((da
 function openVideo(d){d=Number(d);if(!Number.isInteger(d)||!VIDEOS[d]){toast("🔒 Day "+(Number.isInteger(d)?d:"")+" is coming soon — it unlocks when its Reel publishes.");return}videoDay=d;syncUrl();render();const m=$("main");if(m)m.scrollTop=0}
 function markDone(d){d=Number(d);if(!Number.isInteger(d)||!VIDEOS[d]){toast("🔒 Day "+(Number.isInteger(d)?d:"")+" is coming soon — it unlocks when its Reel publishes.");return}if(S.done.includes(d)){toast("✅ Day "+d+" is already done — keep going!");return}S.done.push(d);S.xp+=20;save();toast("✅ Day "+d+" done! +20 XP");render()}
 /* ---------- puzzle / speaking / writing ---------- */
-function premiumActive(){if(!S.premium)return false;if(S.premiumUntil&&Date.now()>Date.parse(S.premiumUntil)){S.premium=false;S.premiumPlan="";save();return false}return true}
-function choosePremium(plan,days){if(![3,30,90,180,365].includes(days)){toast("👑 Choose a Premium plan below.");return}plan=String(plan||"Premium").slice(0,40);const base=S.premiumUntil&&Date.parse(S.premiumUntil)>Date.now()?Date.parse(S.premiumUntil):Date.now();S.premium=true;S.premiumPlan=plan;S.premiumUntil=new Date(base+days*864e5).toISOString();save();toast("👑 Premium active until "+new Date(S.premiumUntil).toLocaleDateString("en-GB")+" (demo — no payment taken)");render()}
+function premiumActive(){if(!S.premium)return false;const _pu=Date.parse(S.premiumUntil);if(!isFinite(_pu)||Date.now()>_pu){S.premium=false;S.premiumPlan="";S.premiumUntil="";save();return false}return true}
+function choosePremium(plan,days){if(![3,30,90,180,365].includes(days)){toast("👑 Choose a Premium plan below.");return}plan=String(plan||"Premium").slice(0,40);const _now=Date.now();const base=Math.min(S.premiumUntil&&Date.parse(S.premiumUntil)>_now?Date.parse(S.premiumUntil):_now,_now+3*365*864e5);S.premium=true;S.premiumPlan=plan;S.premiumUntil=new Date(base+days*864e5).toISOString();save();toast("👑 Premium active until "+new Date(S.premiumUntil).toLocaleDateString("en-GB")+" (demo — no payment taken)");render()}
 function startTrial(){if(premiumActive()){toast("👑 Premium is already active — no trial needed.");return}if(S.trialUsed){toast("👑 Free trial already used on this device — choose a plan to continue.");return}S.trialUsed=true;choosePremium("Free trial",3)}
 function cancelPremium(){if(!premiumActive()){toast("👑 No active Premium on this device to cancel.");return}if(!confirm("Cancel Premium on this device? Your videos and progress stay free."))return;S.premium=false;S.premiumPlan="";S.premiumUntil="";save();toast("Premium cancelled on this device. Videos stay free.");render()}
 function restorePremium(){toast(premiumActive()?"👑 Premium restored — active"+(S.premiumUntil?" until "+new Date(S.premiumUntil).toLocaleDateString("en-GB"):""):"No active Premium found on this device.");render()}
-function playsToday(mode){mode=mode||"puzzle";const k=today()+":"+mode;if(typeof S.plays[k]==="number")return S.plays[k];if(mode==="puzzle"&&typeof S.plays[today()]==="number")return S.plays[today()];return 0}
-function setPlays(mode,n){S.plays[today()+":"+mode]=n;if(mode==="puzzle")delete S.plays[today()]}
+function playsToday(mode){if(!["puzzle","speaking","writing"].includes(mode))mode="puzzle";const k=today()+":"+mode;const v=typeof S.plays[k]==="number"?S.plays[k]:(mode==="puzzle"&&typeof S.plays[today()]==="number"?S.plays[today()]:0);return isFinite(v)?Math.max(0,Math.min(99,Math.floor(v))):0}
+function setPlays(mode,n){if(!["puzzle","speaking","writing"].includes(mode))mode="puzzle";n=isFinite(Number(n))?Math.max(0,Math.min(99,Math.floor(Number(n)))):0;S.plays[today()+":"+mode]=n;if(mode==="puzzle")delete S.plays[today()]}
 let adTimer=null;function stopAdTimer(){if(adTimer){clearInterval(adTimer);adTimer=null}}
 function startAdTimer(){stopAdTimer();adTimer=setInterval(()=>{if(!adCb){stopAdTimer();return}adSec--;if(adSec<=0){adSec=0;stopAdTimer()}render()},1000)}
-function gatePlay(cb,mode){if(!["puzzle","speaking","writing"].includes(mode))mode="puzzle";if(premiumActive()||playsToday(mode)<3){setPlays(mode,playsToday(mode)+1);save();cb()}
+function gatePlay(cb,mode){if(typeof cb!=="function")return;if(!["puzzle","speaking","writing"].includes(mode))mode="puzzle";if(premiumActive()||playsToday(mode)<3){setPlays(mode,playsToday(mode)+1);save();cb()}
  else{if(adCb)return;adCb=cb;adMode=mode;adSec=5;render();startAdTimer()}}
 function closeAd(){if(adCb&&adSec>0)return;stopAdTimer();const cb=adCb,mode=adMode;adCb=null;adMode=null;if(mode)setPlays(mode,1);save();if(cb)cb();else render()}
 const GAME_TIERS=[["quiz","❓ Quiz — choose the meaning"],["listen","👂 Listen & choose"],["match","🃏 Match the pairs"]];
@@ -1220,7 +1220,7 @@ function checkScramble(){if(!game||game.finished||game.type!=="scramble"||game.a
 function nextRound(){if(!game||game.finished)return;if(game.round>=game.total||game.hearts<=0){game.finished=true;finishGame();render();return}
  game.round++;game.tiles=null;setupRound();render()}
 function hintAd(){if(!game||game.finished||game.hint)return;if(adCb)return;if(premiumActive()){game.hint=true;render();return}adMode=null;adCb=()=>{if(game)game.hint=true;render()};adSec=5;render();startAdTimer()}
-function practiceView(kind){if(!LEVELS[levelIdx])levelIdx=0;const lv=LEVELS[levelIdx],idx=kind==="speaking"?speakIdx:writeIdx;
+function practiceView(kind){if(!LEVELS[levelIdx])levelIdx=0;const lv=LEVELS[levelIdx],idx=Math.floor(Number(kind==="speaking"?speakIdx:writeIdx))||0;
  const p=lv[1][((idx%lv[1].length)+lv[1].length)%lv[1].length];
  return `<h1 style="font-size:24px;margin:4px 0">${kind==="speaking"?"🎤 Speaking":"✍️ Writing"} · ${esc(lv[0])}</h1>
  <p class="dim" style="font-weight:700">${premiumActive()?"👑 Premium — unlimited "+kind+" practice":`Free ${kind} plays today: ${Math.max(0,3-playsToday(kind))}/3 · then watch an ad for 3 more, or go Premium`}</p>
@@ -1239,16 +1239,16 @@ function practiceView(kind){if(!LEVELS[levelIdx])levelIdx=0;const lv=LEVELS[leve
  <p id="practiceResult" style="font-weight:900"></p></section>`}
 function addAccent(c){if(!"éèêàâçîïôûùüÿœæÉÈÊÀÂÇÎÏÔÛÙÜŸŒÆ".includes(c)||String(c).length!==1)return;const el=$("#writeIn");if(!el)return;const a=el.selectionStart==null?el.value.length:el.selectionStart,b=el.selectionEnd==null?a:el.selectionEnd;el.value=(el.value.slice(0,a)+c+el.value.slice(b)).slice(0,300);el.focus();try{el.setSelectionRange(a+1,a+1)}catch(e){}}
 function norm(s){return String(s||"").toLowerCase().replace(/œ/g,"oe").replace(/æ/g,"ae").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/['’\-]/g," ").replace(/[^a-z ]/g,"").replace(/\s+/g," ").trim()}
-function checkSpeak(){if(!LEVELS[levelIdx])levelIdx=0;const _sl=LEVELS[levelIdx][1];const p=_sl[((speakIdx%_sl.length)+_sl.length)%_sl.length];
+function checkSpeak(){if(!LEVELS[levelIdx])levelIdx=0;const _sl=LEVELS[levelIdx][1];const _si=Math.floor(Number(speakIdx))||0;const p=_sl[((_si%_sl.length)+_sl.length)%_sl.length];
  const got=($("#speakIn")||{}).value||"";const _pr=$("#practiceResult");if(!_pr)return;if(!got.trim()){_pr.textContent="🎤 Say it or type it first, then check.";return}const ok=norm(got)===norm(p[0]);const key="s:"+p[0];
  const fresh=ok&&!S.scoredPhrases.includes(key);
  _pr.textContent=ok?(fresh?"✅ Bravo ! Perfect French +10 XP":"✅ Bravo ! Already scored — tap Next phrase"):"💪 Try again — listen, then say: "+p[0];if(!ok&&!S.weak.includes(p[0])){S.weak.push(p[0]);S.weak=S.weak.slice(-60);save()}
- if(fresh){S.scoredPhrases.push(key);S.xp+=10;confetti();save()}}
-function checkWrite(){if(!LEVELS[levelIdx])levelIdx=0;const _wl=LEVELS[levelIdx][1];const p=_wl[((writeIdx%_wl.length)+_wl.length)%_wl.length];
+ if(fresh){S.scoredPhrases.push(key);S.scoredPhrases=S.scoredPhrases.slice(-1000);S.xp+=10;confetti();save()}}
+function checkWrite(){if(!LEVELS[levelIdx])levelIdx=0;const _wl=LEVELS[levelIdx][1];const _wi=Math.floor(Number(writeIdx))||0;const p=_wl[((_wi%_wl.length)+_wl.length)%_wl.length];
  const got=($("#writeIn")||{}).value||"";const _pr2=$("#practiceResult");if(!_pr2)return;if(!got.trim()){_pr2.textContent="✍️ Write the French first, then check.";return}const ok=norm(got)===norm(p[0]);const key="w:"+p[0];
  const fresh=ok&&!S.scoredPhrases.includes(key);
  _pr2.textContent=ok?(fresh?"✅ Bravo ! Correct writing +10 XP":"✅ Bravo ! Already scored — tap Next phrase"):"💪 Correct answer: "+p[0];if(!ok&&!S.weak.includes(p[0])){S.weak.push(p[0]);S.weak=S.weak.slice(-60);save()}
- if(fresh){S.scoredPhrases.push(key);S.xp+=10;confetti();save()}}
+ if(fresh){S.scoredPhrases.push(key);S.scoredPhrases=S.scoredPhrases.slice(-1000);S.xp+=10;confetti();save()}}
 function nextPhrase(kind){if(kind!=="speaking"&&kind!=="writing")return;gatePlay(()=>{if(kind==="speaking")speakIdx++;else writeIdx++;render()},kind)}
 function startMic(){if(window.Android&&Android.startSpeech){try{Android.startSpeech();return}catch(e){}}
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -1262,10 +1262,10 @@ function dailyWords(){const pool=DICT.filter(d=>(d[3]==="A1"||d[3]==="A2")&&d[2]
  const epoch=Math.floor(Date.parse(today()+"T12:00:00")/864e5);const out=[];let step=997;
  while(out.length<4&&step<997+pool.length){const w=pool[(epoch*4+out.length*997+ (step-997))%pool.length];if(!out.some(x=>x[0]===w[0]||x[1]===w[1]))out.push(w);else step++}
  return out}
-function toggleKnown(en,fr){en=String(en||"").trim().slice(0,200);fr=String(fr||"").trim().slice(0,200);if(!en||!fr)return;const i=S.knownWords.indexOf(en);
- if(i>=0){S.knownWords.splice(i,1);S.basket.forEach(b=>{if(b.en===en){b.known=false;b.learned=false}})}else{S.knownWords.push(en);S.knownWords=S.knownWords.slice(-500);
-  if(!S.basket.some(b=>b.en===en)){S.basket.push({en,fr,learned:true,known:true});S.basket=S.basket.slice(-1000)}
-  else S.basket.forEach(b=>{if(b.en===en){b.learned=true;b.known=true}})}
+function toggleKnown(en,fr){en=String(en||"").trim().slice(0,200);fr=String(fr||"").trim().slice(0,200);if(!en||!fr)return;const i=S.knownWords.findIndex(x=>String(x).toLowerCase()===en.toLowerCase());
+ if(i>=0){S.knownWords.splice(i,1);S.basket.forEach(b=>{if(String(b.en||"").toLowerCase()===en.toLowerCase()){b.known=false;b.learned=false}})}else{S.knownWords.push(en);S.knownWords=S.knownWords.slice(-500);
+  if(!S.basket.some(b=>String(b.en||"").toLowerCase()===en.toLowerCase())){S.basket.push({en,fr,learned:true,known:true});S.basket=S.basket.slice(-1000)}
+  else S.basket.forEach(b=>{if(String(b.en||"").toLowerCase()===en.toLowerCase()){b.learned=true;b.known=true}})}
  save();render()}
 function sundayExamOpen(){const p=parisParts();return p.wd==="Sun"&&p.h>=10}
 function parisDateKey(){const p=parisParts();return p.y+"-"+String(p.m).padStart(2,"0")+"-"+String(p.d).padStart(2,"0")}
@@ -1497,7 +1497,7 @@ function dictRow(e){return `<div style="display:flex;gap:8px;align-items:center;
  ${listenBtn(e[1])}<button type="button" class="chip slowbtn" aria-label="Listen slowly: ${esc(e[1])}" title="Slow" onclick="speak(${jsq(e[1])},0.6,this)">🐢</button><button class="chip" aria-label="Save ${esc(e[1])}" onclick="saveWord(${jsq(e[1])},${jsq(e[0])})">${S.basket.some(w=>w.fr===e[1])?"🧺✓":"🧺"}</button></div>`}
 function openDict(q){dictQ=String(q==null?"":q).slice(0,200);robotOpen=true;syncUrl();render();
  setTimeout(()=>{const el=$("#dictIn");if(el&&!dictQ)el.focus()},50)}
-const PHRASES={"i don't know":"Je ne sais pas","how old are you":"Quel âge as-tu ?","i speak english":"Je parle anglais","do you speak english":"Parlez-vous anglais ?","please help me":"Aidez-moi, s'il vous plaît","i need a taxi":"J'ai besoin d'un taxi","i am learning french":"J'apprends le français","i would like the bill":"Je voudrais l'addition, s'il vous plaît","can i pay by card":"Puis-je payer par carte ?","i have a reservation":"J'ai une réservation","what is your job":"Quel est ton métier ?","i want to kiss you":"Je veux t'embrasser","i love you":"Je t'aime","thank you very much":"Merci beaucoup",
+const PHRASES={"i don't know":"Je ne sais pas","how old are you":"Quel âge as-tu ?","i speak english":"Je parle anglais","do you speak english":"Parlez-vous anglais ?","please help me":"Aidez-moi, s'il vous plaît","i need a taxi":"J'ai besoin d'un taxi","i am learning french":"J'apprends le français","i would like the bill":"Je voudrais l'addition, s'il vous plaît","can i pay by card":"Puis-je payer par carte ?","i have a reservation":"J'ai une réservation","what is your job":"Quel est ton métier ?","i want to kiss you":"Je veux t'embrasser","i love you":"Je t'aime","thank you very much":"Merci beaucoup","i am busy":"Je suis occupé","i am free today":"Je suis libre aujourd'hui","let's eat":"Allons manger","i am cooking":"Je cuisine","the food is delicious":"La nourriture est délicieuse","i need a doctor":"J'ai besoin d'un médecin","call an ambulance":"Appelez une ambulance","i have a headache":"J'ai mal à la tête","i feel sick":"Je me sens malade","where is the pharmacy":"Où est la pharmacie ?","i will call you tomorrow":"Je t'appellerai demain","wait for me":"Attends-moi","i am almost there":"Je suis presque arrivé","take care":"Prends soin de toi","i miss france":"La France me manque",
 "where is the train station":"Où est la gare ?","where is the station":"Où est la gare ?","how much is it":"Combien ça coûte ?",
 "i would like a coffee":"Je voudrais un café","i don't understand":"Je ne comprends pas","i do not understand":"Je ne comprends pas",
 "can you help me":"Pouvez-vous m'aider ?","see you tomorrow":"À demain","good morning":"Bonjour","good night":"Bonne nuit",
@@ -1967,7 +1967,7 @@ function bottomNav(){const un=S.done.includes(PUBLISHED[PUBLISHED.length-1])?0:1
  ${b("notifications",I.bell,navLabels()[3],unread())}
  <button class="${view==="profile"?"on":""}" aria-label="${navLabels()[4]}" aria-current="${view==="profile"}" onclick="go('profile')">
  <img src="${avatarSrc()}" alt=""><span>${navLabels()[4]}</span></button></nav>`}
-function refreshContent(){sessionSeen.forEach(id=>S.feedSeen[id]=Date.now());sessionSeen.clear();quizFeedback={};feedLimit=36;feedSeed++;save();toast(navigator.onLine?"↻ Content refreshed — Day 1–"+Math.max(...PUBLISHED)+" unlocked":"📴 Offline — showing saved lessons, dictionary and phrases");render()}
+function refreshContent(){sessionSeen.forEach(id=>S.feedSeen[String(id).slice(0,120)]=Date.now());S.feedSeen=Object.fromEntries(Object.entries(S.feedSeen).sort((a,b)=>b[1]-a[1]).slice(0,300));sessionSeen.clear();quizFeedback={};feedLimit=36;feedSeed++;save();toast(navigator.onLine?"↻ Content refreshed — Day 1–"+Math.max(...PUBLISHED)+" unlocked":"📴 Offline — showing saved lessons, dictionary and phrases");render()}
 function render(){refreshGuest();premiumActive();document.title=routeTitle();const _ms=document.getElementById("mainScroll");const _st=_ms?_ms.scrollTop:0;const _dr0=document.querySelector(".drawer");const _dst=_dr0?_dr0.scrollTop:0;const _sh0=document.querySelector(".sheet");const _sst=_sh0?_sh0.scrollTop:0;document.documentElement.dataset.theme=S.theme;document.documentElement.lang=S.lang||"en";applyFontSize();
  const views={home:homeView,video:videoView,puzzle:puzzleView,notifications:notifView,profile:profileView,
  messages:messagesView,dashboard:dashboardView,premium:premiumView,terms:termsView};
