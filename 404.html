@@ -626,7 +626,7 @@ function deleteAccount(){if(!S.account)return;const id=profileId();
  toast(live?"🗑️ Account and live profile deleted.":"🗑️ Account deleted on this device.");render()}
 function resetGuestData(){if(S.account)return;
  if(prompt("Reset guest progress, posts and chats on this device? Type RESET to confirm:")!=="RESET"){toast("Guest data kept — nothing was reset.");return}
- const consent=S.consent;storeRemove("f100v7:guest");S=defaultState();S.consent=consent;S.guestStart=today();menuOpen=false;chatPerson=null;composerOpen=false;save();toast("Guest data reset — fresh start at A1 🇫🇷");render()}
+ const consent=S.consent,_gs=S.guestStart;storeRemove("f100v7:guest");S=defaultState();S.consent=consent;S.guestStart=_gs||today();menuOpen=false;chatPerson=null;composerOpen=false;save();toast("Guest data reset — fresh start at A1 🇫🇷");render()}
 document.addEventListener("visibilitychange",()=>{if(document.hidden)save()});
 window.addEventListener("pagehide",save);
 let view="home",menuOpen=false,openGroups=["learning"],toastMsg="",toastT=null,authOpen=false,composerOpen=false,robotOpen=false,dictQ="",profileTab="posts",puzzleTab="puzzle",chatPerson=null,adCb=null,adSec=0,adMode=null,feedSeed=0,feedLimit=36,sessionSeen=new Set(),quizFeedback={},newsTr={},objOpen="",storyDay=null,videoDay=null,exam=null,game=null,speakIdx=0,writeIdx=0,levelIdx=0,termsReturn="app",consentChecked=false,authTab="create";
@@ -1067,7 +1067,7 @@ function setPlays(mode,n){S.plays[today()+":"+mode]=n;if(mode==="puzzle")delete 
 let adTimer=null;function stopAdTimer(){if(adTimer){clearInterval(adTimer);adTimer=null}}
 function startAdTimer(){stopAdTimer();adTimer=setInterval(()=>{if(!adCb){stopAdTimer();return}adSec--;if(adSec<=0){adSec=0;stopAdTimer()}render()},1000)}
 function gatePlay(cb,mode){if(!["puzzle","speaking","writing"].includes(mode))mode="puzzle";if(premiumActive()||playsToday(mode)<3){setPlays(mode,playsToday(mode)+1);save();cb()}
- else{adCb=cb;adMode=mode;adSec=5;render();startAdTimer()}}
+ else{if(adCb)return;adCb=cb;adMode=mode;adSec=5;render();startAdTimer()}}
 function closeAd(){if(adCb&&adSec>0)return;stopAdTimer();const cb=adCb,mode=adMode;adCb=null;adMode=null;if(mode)setPlays(mode,1);save();if(cb)cb();else render()}
 const GAME_TIERS=[["quiz","❓ Quiz — choose the meaning"],["listen","👂 Listen & choose"],["match","🃏 Match the pairs"]];
 const GAME_MORE=[["dictation","🎧 Dictation — type what you hear"],["memory","🧠 Memory pairs — flip & match"],["picture","🖼️ Picture match — photo to French"],["speed","⚡ Speed round — 30 seconds"],["spell","🔗 Spell it — letter tiles"],["scramble","🔤 Scramble — build the phrase"],["gender","⚖️ Le or La? — gender"],["missing","🧩 Missing word"],["truefalse","✅ True or False?"]];
@@ -1219,7 +1219,7 @@ function checkScramble(){if(!game||game.answered)return;const p=LEVELS[levelIdx]
  scoreAnswer(got===want,p[0]);render()}
 function nextRound(){if(!game)return;if(game.round>=game.total||game.hearts<=0){game.finished=true;finishGame();render();return}
  game.round++;game.tiles=null;setupRound();render()}
-function hintAd(){if(premiumActive()){if(game)game.hint=true;render();return}adMode=null;adCb=()=>{if(game)game.hint=true;render()};adSec=5;render();startAdTimer()}
+function hintAd(){if(!game||game.finished||game.hint)return;if(adCb)return;if(premiumActive()){game.hint=true;render();return}adMode=null;adCb=()=>{if(game)game.hint=true;render()};adSec=5;render();startAdTimer()}
 function practiceView(kind){if(!LEVELS[levelIdx])levelIdx=0;const lv=LEVELS[levelIdx],idx=kind==="speaking"?speakIdx:writeIdx;
  const p=lv[1][((idx%lv[1].length)+lv[1].length)%lv[1].length];
  return `<h1 style="font-size:24px;margin:4px 0">${kind==="speaking"?"🎤 Speaking":"✍️ Writing"} · ${esc(lv[0])}</h1>
@@ -1424,16 +1424,16 @@ function addFriend(){const v=(($("#friendIn")||{}).value||"").trim().replace(/\s
  if(S.account&&(v.toLowerCase()===String(S.account.name||"").toLowerCase()||v.toLowerCase()===String(S.account.userId).toLowerCase()||v.toLowerCase()==="@"+String(S.account.userId).toLowerCase())){toast("👥 That is you — add a learning friend instead.");return}
  if((S.blocked||[]).some(f=>f.toLowerCase()===v.toLowerCase())){toast("🚫 "+v+" is blocked. Unblock in Profile → Privacy first.");return}
  if(S.friends.some(f=>f.toLowerCase()===v.toLowerCase())){toast("👥 "+v+" is already your friend.");return}
- S.friends.push(v);save();toast("👥 "+v+" added to your friends");render()}
+ if(S.friends.length>=500){toast("👥 Friends list is full (500).");return}S.friends.push(v);save();toast("👥 "+v+" added to your friends");render()}
 function removeFriend(f){f=String(f||"").trim();if(!f||!S.friends.includes(f))return;if(!confirm("Remove "+f+" from your friends? Your chat stays on this device."))return;
  S.friends=S.friends.filter(x=>x!==f);save();render();toast("👥 "+f+" removed from friends")}
-function blockFriend(f){f=String(f||"").trim();if(!f)return;if(f===author()||(S.account&&f===S.account.userId)){toast("🚫 You cannot block yourself.");return}if(!confirm("Block "+f+"? They are removed from friends and chats."))return;
- S.blocked=S.blocked||[];if(!S.blocked.includes(f))S.blocked.push(f);
+function blockFriend(f){f=String(f||"").trim().slice(0,60);if(!f)return;if(f===author()||(S.account&&f===S.account.userId)){toast("🚫 You cannot block yourself.");return}if(!confirm("Block "+f+"? They are removed from friends and chats."))return;
+ S.blocked=S.blocked||[];if(!S.blocked.includes(f)&&S.blocked.length<500)S.blocked.push(f);
  S.friends=S.friends.filter(x=>x!==f);if(chatPerson===f)chatPerson=null;save();render();toast("🚫 "+f+" blocked — manage in Profile → Privacy")}
 function unblockFriend(f){f=String(f||"").trim();if(!f||!(S.blocked||[]).includes(f))return;S.blocked=(S.blocked||[]).filter(x=>x!==f);save();render();toast("✅ "+f+" unblocked")}
 function reportPerson(f){f=String(f||"").trim();if(!f)return;if(f===author()||(S.account&&f===S.account.userId)){toast("🛡️ You cannot report yourself.");return}S.reports=S.reports||[];if(S.reports.some(r=>r.who===f&&Date.now()-r.ts<864e5)){toast("🛡️ "+f+" was already reported today — moderation will review.");return}S.reports.push({who:f,ts:Date.now(),kind:"chat"});S.reports=S.reports.slice(-100);
  save();toast("🛡️ Report saved for moderation review. You can also block "+f+".");render()}
-function toggleMute(f){f=String(f||"").trim().slice(0,40);if(!f)return;S.muted=S.muted||{};const on=!S.muted[f];if(on)S.muted[f]=true;else delete S.muted[f];save();render();
+function toggleMute(f){f=String(f||"").trim().slice(0,40);if(!f||f===author())return;S.muted=S.muted||{};if(!S.muted[f]&&Object.keys(S.muted).length>=500)return;const on=!S.muted[f];if(on)S.muted[f]=true;else delete S.muted[f];save();render();
  toast(on?"🔕 Notifications muted for "+f:"🔔 Notifications on for "+f)}
 function deleteChat(f){f=String(f||"").trim();if(!f||!S.chat[f])return;if(!confirm("Delete this chat on this device?"))return;
  delete S.chat[f];save();render();toast("🗑️ Chat deleted on this device")}
@@ -1458,7 +1458,7 @@ function messagesView(){if(chatPerson){const msgs=S.chat[chatPerson]||[{by:chatP
  <span class="dim small" style="display:block">${(S.muted||{})[f]?"🔕 ":""}${esc(last?.text||"Bonjour ! On pratique le français ?")}</span></span>›</button>`}).join(""):`<p class="dim" style="font-weight:700;padding:12px">No friends yet — add a learning friend to practise French together.</p>`}</section>
  <button class="btn-soft" onclick="profileTab='friends';go('profile')">👥 Add friends</button>`}
 function sendChat(){const v=(($("#chatIn")||{}).value||"").trim().slice(0,1000);if(!v||!chatPerson)return;
- if((S.blocked||[]).includes(chatPerson)){toast("🚫 This person is blocked.");return}
+ if(chatPerson===author()||(S.account&&chatPerson===S.account.userId))return;if((S.blocked||[]).includes(chatPerson)){toast("🚫 This person is blocked.");return}
  const who=chatPerson,_pid=profileId();(S.chat[who]=S.chat[who]||[]).push({by:"me",text:v,ts:Date.now()});S.chat[who]=S.chat[who].slice(-200);save();render();
  setTimeout(()=>{if(profileId()!==_pid||(S.blocked||[]).includes(who)||!S.chat[who])return;
   const _replies=["Très bien ! Continue comme ça 🇫🇷","Super ! Tu progresses chaque jour 💪","Bravo ! Encore une phrase en français ?","Excellent ! On continue la pratique ensemble 📚"];const _n=(S.chat[who]||[]).filter(m=>m.by===who).length;(S.chat[who]=S.chat[who]||[]).push({by:who,text:_replies[_n%_replies.length],ts:Date.now()});S.chat[who]=S.chat[who].slice(-200);save();
@@ -1503,7 +1503,7 @@ const PHRASES={"i don't know":"Je ne sais pas","how old are you":"Quel âge as-t
 "can you help me":"Pouvez-vous m'aider ?","see you tomorrow":"À demain","good morning":"Bonjour","good night":"Bonne nuit",
 "i am hungry":"J'ai faim","i am tired":"Je suis fatigué","i live in france":"J'habite en France","i work in an office":"Je travaille dans un bureau",
 "what is your name":"Comment tu t'appelles ?","my name is":"Je m'appelle","excuse me":"Excusez-moi","i am sorry":"Je suis désolé",
-"how are you":"Comment allez-vous ?","i am fine":"Je vais bien","please speak slowly":"Parlez lentement, s'il vous plaît","i am thirsty":"J'ai soif","i am cold":"J'ai froid","i am hot":"J'ai chaud","i am right":"J'ai raison","i am wrong":"J'ai tort","we are friends":"Nous sommes amis","they are friends":"Ils sont amis","you are my friend":"Tu es mon ami","where are you from":"D'où viens-tu ?","i am from nepal":"Je viens du Népal","i am from france":"Je viens de France","nice to meet you":"C'est un plaisir de vous rencontrer","what time is it":"Quelle heure est-il ?","i am going home":"Je rentre à la maison","good luck":"Bonne chance","happy birthday":"Joyeux anniversaire","i need help":"J'ai besoin d'aide","can i sit here":"Puis-je m'asseoir ici ?","you're welcome":"De rien","see you later":"À plus tard","where is the toilet":"Où sont les toilettes ?","where are the toilets":"Où sont les toilettes ?","i am lost":"Je suis perdu","i don't speak french":"Je ne parle pas français","can i have the menu":"Puis-je avoir le menu ?","i would like to book a table":"Je voudrais réserver une table","happy new year":"Bonne année","merry christmas":"Joyeux Noël","congratulations":"Félicitations","good evening":"Bonsoir","i understand":"Je comprends","wait a moment":"Un instant, s'il vous plaît","where do you live":"Où habitez-vous ?","let's go":"Allons-y","be careful":"Attention","of course":"Bien sûr","maybe tomorrow":"Peut-être demain","call me":"Appelle-moi","i am at home":"Je suis à la maison","i am at work":"Je suis au travail","i miss you":"Tu me manques"};
+"how are you":"Comment allez-vous ?","i am fine":"Je vais bien","please speak slowly":"Parlez lentement, s'il vous plaît","i am thirsty":"J'ai soif","i am cold":"J'ai froid","i am hot":"J'ai chaud","i am right":"J'ai raison","i am wrong":"J'ai tort","we are friends":"Nous sommes amis","they are friends":"Ils sont amis","you are my friend":"Tu es mon ami","where are you from":"D'où viens-tu ?","i am from nepal":"Je viens du Népal","i am from france":"Je viens de France","nice to meet you":"C'est un plaisir de vous rencontrer","what time is it":"Quelle heure est-il ?","i am going home":"Je rentre à la maison","good luck":"Bonne chance","happy birthday":"Joyeux anniversaire","i need help":"J'ai besoin d'aide","can i sit here":"Puis-je m'asseoir ici ?","you're welcome":"De rien","see you later":"À plus tard","where is the toilet":"Où sont les toilettes ?","where are the toilets":"Où sont les toilettes ?","i am lost":"Je suis perdu","i don't speak french":"Je ne parle pas français","can i have the menu":"Puis-je avoir le menu ?","i would like to book a table":"Je voudrais réserver une table","happy new year":"Bonne année","merry christmas":"Joyeux Noël","congratulations":"Félicitations","good evening":"Bonsoir","i understand":"Je comprends","wait a moment":"Un instant, s'il vous plaît","where do you live":"Où habitez-vous ?","let's go":"Allons-y","be careful":"Attention","of course":"Bien sûr","maybe tomorrow":"Peut-être demain","call me":"Appelle-moi","i am at home":"Je suis à la maison","i am at work":"Je suis au travail","i miss you":"Tu me manques","sorry":"Désolé","thank you":"Merci","speak slowly":"Parlez lentement","again":"Encore une fois","come here":"Viens ici","what does that mean":"Qu'est-ce que ça veut dire ?","how do you say":"Comment dit-on ?","i forgot":"J'ai oublié","i don't remember":"Je ne me souviens pas","i think so":"Je pense que oui","never mind":"Ce n'est pas grave","no problem":"Pas de problème","with pleasure":"Avec plaisir","i am on my way":"Je suis en route","i will be late":"Je serai en retard","see you soon":"À bientôt","have a nice day":"Bonne journée","welcome":"Bienvenue","where do you work":"Où travaillez-vous ?","i work here":"Je travaille ici"};
 function translateSentence(s){if(typeof s!=="string")return null;let key=s.slice(0,200).trim().toLowerCase().replace(/[.!?]+$/,"").replace(/\s+/g," ");const _pl=/\s+(please|s'il vous plaît|s'il te plaît)$/.test(key);if(_pl)key=key.replace(/\s+(please|s'il vous plaît|s'il te plaît)$/,"");const _fin=r=>r?(_pl&&!/\?$/.test(r)?r+", s'il vous plaît":r):r;
  if(PHRASES[key])return _fin(PHRASES[key]);
  if(_pl)return _fin(translateSentence(key));
@@ -1906,7 +1906,7 @@ function composerHtml(){if(!composerOpen)return "";
 let postingNow=false;function submitPost(){if(postingNow)return;if(needId("post"))return;const t=(($("#postText")||{}).value||composerText||"").trim().slice(0,2000);
  if(!t&&!composerPhoto){toast("Write something or add a photo first.");return}
  postingNow=true;const now=Date.now();
- S.posts.unshift({id:"p"+now+Math.random().toString(36).slice(2,7),ts:now,author:author(),avatar:avatarSrc(),text:t,photo:composerPhoto,privacy:composerPrivacy});S.posts=S.posts.slice(0,500);
+ S.posts.unshift({id:"p"+now+Math.random().toString(36).slice(2,7),ts:now,author:author(),avatar:avatarSrc(),text:t,photo:composerPhoto,privacy:["Public","Friends","Only me"].includes(composerPrivacy)?composerPrivacy:"Public"});S.posts=S.posts.slice(0,500);
  composerOpen=false;composerPhoto="";composerText="";postingNow=false;
  const _todayPosts=S.posts.filter(x=>x.author===author()&&postTs(x)&&new Date(postTs(x)).toDateString()===new Date().toDateString()).length;
  const _xp=_todayPosts<=3?5:0;S.xp+=_xp;save();
