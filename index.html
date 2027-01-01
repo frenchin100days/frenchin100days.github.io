@@ -678,8 +678,8 @@ function applyRoute(path){
  if(seg[0]==="notifications"||seg[0]==="notification"){view="notifications";return true}
  if(seg[0]==="profile"){view="profile";
   profileTab=["posts","videos","photos","friends"].includes(seg[1])?seg[1]:"posts";return true}
- if(seg[0]==="messages"||seg[0]==="messenger"){view="messages";const who=seg[1]||null;
-  chatPerson=who&&!(S.blocked||[]).includes(who)&&S.privacy.messages!=="No one"&&!(S.privacy.messages==="Friends"&&!S.friends.includes(who))?who:null;return true}
+ if(seg[0]==="messages"||seg[0]==="messenger"){view="messages";let who=seg[1]||null;
+  who=who?who.trim().slice(0,40):null;const _self=who&&(who===author()||(S.account&&who.toLowerCase()===String(S.account.userId).toLowerCase()));chatPerson=who&&!_self&&!(S.blocked||[]).includes(who)&&S.privacy.messages!=="No one"&&!(S.privacy.messages==="Friends"&&!S.friends.includes(who))?who:null;return true}
  if(seg[0]==="dashboard"||seg[0]==="premium"||seg[0]==="terms"){view=seg[0];return true}
  view="home";return false}
 window.addEventListener("popstate",()=>{applyRoute(location.pathname);menuOpen=false;composerOpen=false;storyDay=null;pageAnim=true;render();
@@ -867,7 +867,7 @@ function parisParts(d){d=d||new Date();try{const o={};new Intl.DateTimeFormat("e
 function newsDay(){const p=parisParts();let t=Date.UTC(p.y,p.m-1,p.d);if(p.h<8)t-=864e5;return new Date(t)}
 function newsDayKey(){return newsDay().toISOString().slice(0,10)}
 function newsDateLabel(){return newsDay().toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"})}
-function dailyNews(){if(NEWS_TODAY&&NEWS_TODAY.date===newsDayKey()&&NEWS_TODAY.items.length>=5)return NEWS_TODAY.items.slice(0,5);
+function dailyNews(){const _ok=it=>Array.isArray(it)&&typeof it[0]==="string"&&typeof it[1]==="string"&&typeof it[3]==="string"&&Array.isArray(it[4]);if(NEWS_TODAY&&NEWS_TODAY.date===newsDayKey()&&Array.isArray(NEWS_TODAY.items)&&NEWS_TODAY.items.length>=5&&NEWS_TODAY.items.slice(0,5).every(_ok))return NEWS_TODAY.items.slice(0,5);
  const n=Math.floor(newsDay().getTime()/864e5),start=((n*5)%NEWS_POOL.length+NEWS_POOL.length)%NEWS_POOL.length,out=[];
  for(let i=0;i<5;i++)out.push(NEWS_POOL[(start+i)%NEWS_POOL.length]);return out}
 const OBJECTS=[["la brosse à dents","the toothbrush","feminine"],["le rasoir","the razor","masculine"],["les lunettes","the glasses","feminine plural"],["la fourchette","the fork","feminine"],["la cuillère","the spoon","feminine"],["l’assiette","the plate","feminine"],["le patron / la patronne","the boss (m/f)","masculine / feminine"],["le livre","the book","masculine"],["la table","the table","feminine"],["le café","the coffee / café","masculine"],["la maison","the house","feminine"],["le train","the train","masculine"],["la fleur","the flower","feminine"]];
@@ -909,10 +909,10 @@ const QUIZ=[["How do you say “thank you very much”?","Merci beaucoup",["Merc
 ["How do you say “slowly, please”?","Lentement, s'il vous plaît",["Lentement, s'il vous plaît","Vite, merci","À demain","Bonne nuit"]]];
 
 const SENTENCES=[["Je voudrais un café, s’il vous plaît.","I would like a coffee, please."],["Où est la gare ?","Where is the train station?"],["Je ne comprends pas. Lentement, s’il vous plaît.","I don’t understand. Slowly, please."],["Combien coûte le billet ?","How much is the ticket?"],["Je vais à la boulangerie.","I am going to the bakery."],["Pouvez-vous m’aider ?","Can you help me?"],["Je suis en retard, désolé.","I am late, sorry."],["À demain, bonne journée !","See you tomorrow, have a good day!"]];
-function quizCard(idx){const q=QUIZ[idx];const done=S.quizAnswered.includes(idx);
+function quizCard(idx){const q=QUIZ[idx];if(!q)return "";const done=S.quizAnswered.includes(idx);
  return `<section class="card" data-feed="quiz${idx}" aria-label="Feed quiz"><p class="small dim" style="font-weight:900">🧩 QUICK QUIZ</p><h2 style="margin:6px 0">${esc(q[0])}</h2>
  ${done?`<p style="font-weight:900;color:var(--green)">${esc(quizFeedback[idx]||("✅ Answer: "+q[1]))}</p><p class="dim small">This quiz will not repeat after refresh.</p>`:q[2].map(o=>`<button class="opt" onclick="answerQuiz(${idx},${jsq(o)})">${esc(o)}</button>`).join("")}</section>`}
-function answerQuiz(i,o){if(!QUIZ[i]||S.quizAnswered.includes(i))return;S.quizAnswered.push(i);
+function answerQuiz(i,o){if(!QUIZ[i]||S.quizAnswered.includes(i))return;S.quizAnswered.push(i);S.quizAnswered=S.quizAnswered.slice(-2000);
  if(o===QUIZ[i][1]){S.xp+=10;confetti();quizFeedback[i]="✅ Correct! +10 XP — "+QUIZ[i][1]}else{if(!S.weak.includes(QUIZ[i][1]))S.weak.push(QUIZ[i][1]);S.weak=S.weak.slice(-60);quizFeedback[i]="💪 Correct answer: "+QUIZ[i][1]}
  save();render()}
 function answerGen(btn,ok,en,fr){const key="g:"+en;if(S.quizAnswered.includes(key))return;S.quizAnswered.push(key);S.quizAnswered=S.quizAnswered.slice(-2000);const card=btn&&btn.closest?btn.closest(".card"):null;if(card)card.dataset.done=1;if(btn&&btn.style)btn.style.background=ok?"#d9f5e3":"#ffe1e4";if(ok){S.xp+=10;confetti();save();toast("✅ Correct! +10 XP")}else{if(fr&&!S.weak.includes(fr))S.weak.push(fr);S.weak=S.weak.slice(-60);save();toast("💪 Correct answer: "+fr+" — saved to weak words")}}
@@ -965,7 +965,7 @@ function relativeTime(ts){if(typeof ts!=="number"||!isFinite(ts)||ts<=0)return "
  if(days<7)return days+"d";
  return new Date(ts).toLocaleDateString("en-GB",{day:"numeric",month:"long",year:new Date(ts).getFullYear()!==new Date().getFullYear()?"numeric":undefined})+" at "+time}
 function privacyIcon(v){return v==="Friends"?"👥 Friends":v==="Only me"?"🔒 Only me":"🌍 Public"}
-function rankedPosts(){const now=Date.now();return [...S.posts].sort((a,b)=>{const score=x=>{const ageH=Math.max(0,(now-(postTs(x)||now))/36e5);return (S.likes[x.id]?18:0)+(Math.min((S.comments[x.id]||[]).length,5)*12)+(x.photo?6:0)+((S.friends||[]).includes(x.author)?20:0)+(x.privacy==="Only me"?-25:x.privacy==="Friends"?4:8)+Math.max(0,48-ageH)};return score(b)-score(a)||(postTs(b)||0)-(postTs(a)||0)})}
+function rankedPosts(){const now=Date.now();return S.posts.filter(x=>x.author===author()||!(S.blocked||[]).includes(x.author)).sort((a,b)=>{const score=x=>{const ageH=Math.max(0,(now-(postTs(x)||now))/36e5);return (S.likes[x.id]?18:0)+(Math.min((S.comments[x.id]||[]).length,5)*12)+(x.photo?6:0)+((S.friends||[]).includes(x.author)?20:0)+(x.privacy==="Only me"?-25:x.privacy==="Friends"?4:8)+Math.max(0,48-ageH)};return score(b)-score(a)||(postTs(b)||0)-(postTs(a)||0)})}
 function postCard(p){const liked=S.likes[p.id];const cs=S.comments[p.id]||[];const ts=postTs(p);
  return `<article class="card"><div style="display:flex;gap:10px;align-items:center"><img class="avatar" src="${esc(p.avatar||avatarSrc())}" alt="">
  <div style="flex:1"><b>${esc(p.author)}</b><div class="dim small" title="${ts?esc(new Date(ts).toLocaleString("en-GB")):""}">${esc(relativeTime(ts))} · ${privacyIcon(p.privacy)}${p.edited?" · Edited":""}</div></div>
@@ -977,7 +977,7 @@ function postCard(p){const liked=S.likes[p.id];const cs=S.comments[p.id]||[];con
  <button class="chip" aria-label="Like post" onclick="likePost('${p.id}')">${liked?"❤️":"🤍"} Like${liked?" · 1":""}</button>
  <button class="chip" aria-label="Comment on post" onclick="commentPost('${p.id}')">💬 Comment${cs.length?" · "+cs.length:""}</button>
  <button class="chip" aria-label="Share post" onclick="sharePost(${jsq((p.text||"My French moment").slice(0,60))})">↗ Share</button></div>
- ${cs.map((c,ci)=>`<p class="small" style="background:var(--surface2);border-radius:12px;padding:8px 12px"><b>${esc(c.by)}</b> ${esc(c.text)}${c.ts?` <span class="dim">· ${esc(relativeTime(c.ts))}</span>`:""}${c.by===author()?` <button class="chip" aria-label="Delete my comment" title="Delete my comment" onclick="deleteComment('${p.id}',${ci})">🗑️</button>`:""}</p>`).join("")}
+ ${cs.map((c,ci)=>[c,ci]).filter(([c])=>c.by===author()||!(S.blocked||[]).includes(c.by)).map(([c,ci])=>`<p class="small" style="background:var(--surface2);border-radius:12px;padding:8px 12px"><b>${esc(c.by)}</b> ${esc(c.text)}${c.ts?` <span class="dim">· ${esc(relativeTime(c.ts))}</span>`:""}${c.by===author()?` <button class="chip" aria-label="Delete my comment" title="Delete my comment" onclick="deleteComment('${p.id}',${ci})">🗑️</button>`:""}</p>`).join("")}
  </article>`}
 function changePostPrivacy(id){const p=S.posts.find(x=>x.id===id);if(!p)return;if(p.author!==author()){toast("🔒 Only the author can change this post audience.");return}const order=["Public","Friends","Only me"];const next=order[(order.indexOf(p.privacy||"Public")+1)%3];if(!confirm("Who can see this post? Change to: "+next))return;p.privacy=next;save();render();toast("🔒 Post audience: "+next)}
 function editPost(id){const p=S.posts.find(x=>x.id===id);if(!p)return;if(p.author!==author()){toast("✏️ You can only edit your own posts.");return}
@@ -1034,7 +1034,7 @@ function openStory(d){d=Number(d);if(!PUBLISHED.includes(d))return;storyDay=d;re
 function openComposer(){if(needId("post"))return;composerReturn=view;if(!composerText&&!composerPhoto)composerPrivacy=(S.privacy&&S.privacy.postDefault)||"Public";composerOpen=true;render()}
 /* ---------- video ---------- */
 function videoView(){return `<h1 style="font-size:24px;margin:4px 0">🎬 Video · Day 1–100</h1>
- <p class="dim" style="font-weight:700">Day 1–${PUBLISHED[PUBLISHED.length-1]} unlocked · Day ${PUBLISHED[PUBLISHED.length-1]+1}–100 coming soon.</p>
+ <p class="dim" style="font-weight:700">Day 1–${PUBLISHED[PUBLISHED.length-1]} unlocked${PUBLISHED[PUBLISHED.length-1]<100?` · Day ${PUBLISHED[PUBLISHED.length-1]+1}–100 coming soon`:" · all 100 days unlocked"}.</p>
  ${videoDay?`<section class="card"><h2 style="margin-top:0">Day ${videoDay} · ${esc(TOPICS[videoDay-1]||"French lesson")}</h2>
   <div style="aspect-ratio:9/16;max-height:70dvh;margin:auto;background:#000;border-radius:20px;overflow:hidden">
   <iframe title="Day ${videoDay} Facebook Reel" src="https://www.facebook.com/plugins/video.php?href=${encodeURIComponent("https://facebook.com/reel/"+VIDEOS[videoDay]+"/")}&show_text=false" style="width:100%;height:100%;border:0" allowfullscreen loading="lazy"></iframe></div>
@@ -1219,8 +1219,8 @@ function checkScramble(){if(!game||game.answered)return;const p=LEVELS[levelIdx]
 function nextRound(){if(!game)return;if(game.round>=game.total||game.hearts<=0){game.finished=true;finishGame();render();return}
  game.round++;game.tiles=null;setupRound();render()}
 function hintAd(){if(premiumActive()){if(game)game.hint=true;render();return}adMode=null;adCb=()=>{if(game)game.hint=true;render()};adSec=5;render();startAdTimer()}
-function practiceView(kind){const lv=LEVELS[levelIdx],idx=kind==="speaking"?speakIdx:writeIdx;
- const p=lv[1][idx%lv[1].length];
+function practiceView(kind){if(!LEVELS[levelIdx])levelIdx=0;const lv=LEVELS[levelIdx],idx=kind==="speaking"?speakIdx:writeIdx;
+ const p=lv[1][((idx%lv[1].length)+lv[1].length)%lv[1].length];
  return `<h1 style="font-size:24px;margin:4px 0">${kind==="speaking"?"🎤 Speaking":"✍️ Writing"} · ${esc(lv[0])}</h1>
  <p class="dim" style="font-weight:700">${premiumActive()?"👑 Premium — unlimited "+kind+" practice":`Free ${kind} plays today: ${Math.max(0,3-playsToday(kind))}/3 · then watch an ad for 3 more, or go Premium`}</p>
  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${LEVELS.map((l,i)=>`<button class="chip" style="${i===levelIdx?"background:var(--rouge);color:#fff":""}" onclick="levelIdx=${i};render()">${esc(l[0])}</button>`).join("")}</div>
@@ -1238,12 +1238,12 @@ function practiceView(kind){const lv=LEVELS[levelIdx],idx=kind==="speaking"?spea
  <p id="practiceResult" style="font-weight:900"></p></section>`}
 function addAccent(c){if(!"éèêàâçîïôûùüÿœæÉÈÊÀÂÇÎÏÔÛÙÜŸŒÆ".includes(c)||String(c).length!==1)return;const el=$("#writeIn");if(!el)return;const a=el.selectionStart==null?el.value.length:el.selectionStart,b=el.selectionEnd==null?a:el.selectionEnd;el.value=(el.value.slice(0,a)+c+el.value.slice(b)).slice(0,300);el.focus();try{el.setSelectionRange(a+1,a+1)}catch(e){}}
 function norm(s){return String(s||"").toLowerCase().replace(/œ/g,"oe").replace(/æ/g,"ae").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/['’\-]/g," ").replace(/[^a-z ]/g,"").replace(/\s+/g," ").trim()}
-function checkSpeak(){const p=LEVELS[levelIdx][1][speakIdx%LEVELS[levelIdx][1].length];
+function checkSpeak(){if(!LEVELS[levelIdx])levelIdx=0;const _sl=LEVELS[levelIdx][1];const p=_sl[((speakIdx%_sl.length)+_sl.length)%_sl.length];
  const got=($("#speakIn")||{}).value||"";const _pr=$("#practiceResult");if(!_pr)return;if(!got.trim()){_pr.textContent="🎤 Say it or type it first, then check.";return}const ok=norm(got)===norm(p[0]);const key="s:"+p[0];
  const fresh=ok&&!S.scoredPhrases.includes(key);
  _pr.textContent=ok?(fresh?"✅ Bravo ! Perfect French +10 XP":"✅ Bravo ! Already scored — tap Next phrase"):"💪 Try again — listen, then say: "+p[0];if(!ok&&!S.weak.includes(p[0])){S.weak.push(p[0]);S.weak=S.weak.slice(-60);save()}
  if(fresh){S.scoredPhrases.push(key);S.xp+=10;confetti();save()}}
-function checkWrite(){const p=LEVELS[levelIdx][1][writeIdx%LEVELS[levelIdx][1].length];
+function checkWrite(){if(!LEVELS[levelIdx])levelIdx=0;const _wl=LEVELS[levelIdx][1];const p=_wl[((writeIdx%_wl.length)+_wl.length)%_wl.length];
  const got=($("#writeIn")||{}).value||"";const _pr2=$("#practiceResult");if(!_pr2)return;if(!got.trim()){_pr2.textContent="✍️ Write the French first, then check.";return}const ok=norm(got)===norm(p[0]);const key="w:"+p[0];
  const fresh=ok&&!S.scoredPhrases.includes(key);
  _pr2.textContent=ok?(fresh?"✅ Bravo ! Correct writing +10 XP":"✅ Bravo ! Already scored — tap Next phrase"):"💪 Correct answer: "+p[0];if(!ok&&!S.weak.includes(p[0])){S.weak.push(p[0]);S.weak=S.weak.slice(-60);save()}
@@ -1252,7 +1252,7 @@ function nextPhrase(kind){if(kind!=="speaking"&&kind!=="writing")return;gatePlay
 function startMic(){if(window.Android&&Android.startSpeech){try{Android.startSpeech();return}catch(e){}}
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!SR){toast("🎤 Microphone speech is not available here — type what you said below.");return}
- const r=new SR();r.lang="fr-FR";r.onresult=e=>{const t=e.results[0][0].transcript;const el=$("#speakIn");if(el)el.value=t;checkSpeak()};
+ const r=new SR();r.lang="fr-FR";r.onresult=e=>{const t=String((((e.results||[])[0]||[])[0]||{}).transcript||"").slice(0,300);if(!t)return;const el=$("#speakIn");if(el)el.value=t;checkSpeak()};
  r.onerror=()=>toast("🎤 Could not hear you — try again or type it.");try{if(window._sr)window._sr.stop()}catch(e){}window._sr=r;try{r.start();toast("🎤 Listening… speak French")}catch(e){toast("🎤 Microphone is busy — wait a moment, then tap again.")}}
 window.onSpeechResult=t=>{const el=$("#speakIn");if(el)el.value=t;checkSpeak()};
 window.onSpeechError=()=>toast("🎤 Could not hear you — try again or type it.");
@@ -1274,7 +1274,7 @@ function notifs(){const items=[];
  if(!S.account)items.push({id:"guest-"+today(),icon:"👤",cat:"account",when:"Account",title:"Guest mode day "+Math.max(1,guestDay)+"/7",body:"Create a free ID to keep progress, score and certificates. Guest ends after 7 days.",go:"auth"});
  if(S.prefs.notifDailyWords)items.push({id:"words-"+today(),icon:"🔔",cat:"learning",when:"Today",title:"Today's 4 French words",body:dailyWords().map(w=>w[1]).join(" · ")+" — at "+(S.prefs.wordTimes||[]).join(", ")+". Never repeat.",go:"notifications"});
  if(S.reminder)items.push({id:"reminder-"+today(),icon:"⏰",cat:"learning",when:"Today",title:"Daily lesson reminder "+(S.prefs.reminderTime||"19:00"),body:"Your evening French reminder is ON.",go:"video"});
- const _latest=PUBLISHED[PUBLISHED.length-1];items.push({id:"newvideo-day"+_latest,icon:"🎬",cat:"learning",when:"Today",title:"New video: Day "+_latest+" — "+(TOPICS[_latest-1]||"French lesson"),body:"Day 1–"+_latest+" unlocked. Day "+(_latest+1)+"–100 coming soon.",go:"video"});
+ const _latest=PUBLISHED[PUBLISHED.length-1];items.push({id:"newvideo-day"+_latest,icon:"🎬",cat:"learning",when:"Today",title:"New video: Day "+_latest+" — "+(TOPICS[_latest-1]||"French lesson"),body:"Day 1–"+_latest+" unlocked."+(_latest<100?" Day "+(_latest+1)+"–100 coming soon.":" All 100 days unlocked."),go:"video"});
  items.push({id:"quiz-"+today(),icon:"🧩",cat:"learning",when:"Today",title:"Quick quiz waiting",body:"Answer today's feed quiz. Answered quizzes never repeat.",go:"home"});
  if(S.prefs.notifSundayExam)items.push({id:"exam-"+nextSunday(),icon:"📝",cat:"learning",when:"This week",title:"Sunday exam 10:00 Paris",body:(sundayExamOpen()?"OPEN NOW until midnight Paris time — pass your level to move up! ":"Next: "+nextSunday()+". ")+"40 mixed questions, Word Basket words included. Free, never Premium-locked.",go:"profile"});
  items.push({id:"basket-"+S.basket.length,icon:"🧺",cat:"learning",when:"This week",title:"Word Basket",body:S.basket.length?S.basket.length+" word(s) saved — listen, review, mark I know this word.":"Save words with 🧺 and they collect here.",go:"notifications"});
@@ -1326,12 +1326,12 @@ function openNotif(id,goTo){id=String(id||"").slice(0,80);if(id&&!S.notifRead.in
 function trophies(){const d=S.details||{};
  return [["🏆","First steps","Earn 100 XP",S.xp>=100,Math.min(100,S.xp)+"/100 XP"],
  ["⭐","XP star","Earn 500 XP",S.xp>=500,Math.min(500,S.xp)+"/500 XP"],
- ["🔥","On fire","7 day streak",(S.streak||0)>=7,(S.streak||0)+"/7 days"],
- ["🎬","Lesson hero","Finish 10 lessons",(S.done||[]).length>=10,(S.done||[]).length+"/10 lessons"],
- ["🧩","Puzzle pro","Win 10 puzzle rounds",(S.puzzleWins||0)>=10,(S.puzzleWins||0)+"/10 wins"],
- ["🧺","Word collector","Save 20 basket words",(S.basket||[]).length>=20,(S.basket||[]).length+"/20 words"],
- ["✅","Word master","Know 20 words",(S.knownWords||[]).length>=20,(S.knownWords||[]).length+"/20 known"],
- ["📝","Storyteller","Make 5 posts",(S.posts||[]).length>=5,(S.posts||[]).length+"/5 posts"],
+ ["🔥","On fire","7 day streak",(S.streak||0)>=7,Math.min(7,S.streak||0)+"/7 days"],
+ ["🎬","Lesson hero","Finish 10 lessons",(S.done||[]).length>=10,Math.min(10,(S.done||[]).length)+"/10 lessons"],
+ ["🧩","Puzzle pro","Win 10 puzzle rounds",(S.puzzleWins||0)>=10,Math.min(10,S.puzzleWins||0)+"/10 wins"],
+ ["🧺","Word collector","Save 20 basket words",(S.basket||[]).length>=20,Math.min(20,(S.basket||[]).length)+"/20 words"],
+ ["✅","Word master","Know 20 words",(S.knownWords||[]).length>=20,Math.min(20,(S.knownWords||[]).length)+"/20 known"],
+ ["📝","Storyteller","Make 5 posts",(S.posts||[]).length>=5,Math.min(5,(S.posts||[]).length)+"/5 posts"],
  ["🎓","CEFR climber","Pass an exam (A2+)",["A2","B1","B2","C1","C2"].includes(S.cefr),S.cefr||"A1"],
  ["👑","Premium","Go Premium",premiumActive(),premiumActive()?"Active":"Not yet"]]}
 function saveProfileDetails(){const val=(sel,max)=>String((($(sel)||{}).value)||"").trim().replace(/\s+/g," ").slice(0,max);
@@ -1403,12 +1403,12 @@ function validDob(v){if(!/^\d{4}-\d{2}-\d{2}$/.test(v||"")||v<"1900-01-01"||v>to
 function setDob(v){if(v&&!validDob(v)){toast("🎂 Please choose a real date of birth.");render();return}
  S.dob=v||"";save();toast(v?"🎂 Date of birth saved ("+S.privacy.dob+")":"🎂 Date of birth removed");render()}
 function pickImage(cb){const i=document.createElement("input");i.type="file";i.accept="image/*";
- i.onchange=()=>{const f=i.files[0];if(!f)return;if(f.size>15*1024*1024){toast("⚠️ That photo is too big (over 15 MB) — choose a smaller photo.");return}const r=new FileReader();
+ i.onchange=()=>{const f=i.files[0];if(!f)return;if(f.type&&!f.type.startsWith("image/")){toast("⚠️ Please choose a photo file (JPG or PNG).");return}if(f.size>15*1024*1024){toast("⚠️ That photo is too big (over 15 MB) — choose a smaller photo.");return}const r=new FileReader();
   r.onload=()=>{const img=new Image();
    img.onload=()=>{try{const max=1280,sc=Math.min(1,max/Math.max(img.width,img.height));
-     const c=document.createElement("canvas");c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);
+     const c=document.createElement("canvas");c.width=Math.max(1,Math.round(img.width*sc));c.height=Math.max(1,Math.round(img.height*sc));
      c.getContext("2d").drawImage(img,0,0,c.width,c.height);
-     cb(c.toDataURL("image/jpeg",0.82))}catch(e){cb(r.result)}};
+     cb(c.toDataURL("image/jpeg",0.82))}catch(e){if(String(r.result).length<2500000)cb(r.result);else toast("⚠️ That photo is too big to save — choose a smaller photo.")}};
    img.onerror=()=>toast("⚠️ That photo format could not be read — try a JPG or PNG photo.");
    img.src=r.result};
   r.readAsDataURL(f)};i.click()}
@@ -1458,8 +1458,8 @@ function messagesView(){if(chatPerson){const msgs=S.chat[chatPerson]||[{by:chatP
  <button class="btn-soft" onclick="profileTab='friends';go('profile')">👥 Add friends</button>`}
 function sendChat(){const v=(($("#chatIn")||{}).value||"").trim().slice(0,1000);if(!v||!chatPerson)return;
  if((S.blocked||[]).includes(chatPerson)){toast("🚫 This person is blocked.");return}
- const who=chatPerson;(S.chat[who]=S.chat[who]||[]).push({by:"me",text:v,ts:Date.now()});S.chat[who]=S.chat[who].slice(-200);save();render();
- setTimeout(()=>{if((S.blocked||[]).includes(who)||!S.chat[who])return;
+ const who=chatPerson,_pid=profileId();(S.chat[who]=S.chat[who]||[]).push({by:"me",text:v,ts:Date.now()});S.chat[who]=S.chat[who].slice(-200);save();render();
+ setTimeout(()=>{if(profileId()!==_pid||(S.blocked||[]).includes(who)||!S.chat[who])return;
   const _replies=["Très bien ! Continue comme ça 🇫🇷","Super ! Tu progresses chaque jour 💪","Bravo ! Encore une phrase en français ?","Excellent ! On continue la pratique ensemble 📚"];const _n=(S.chat[who]||[]).filter(m=>m.by===who).length;(S.chat[who]=S.chat[who]||[]).push({by:who,text:_replies[_n%_replies.length],ts:Date.now()});S.chat[who]=S.chat[who].slice(-200);save();
   if(view==="messages"&&chatPerson===who)render()},900)}
 /* ---------- dictionary + robot ---------- */
@@ -1502,7 +1502,7 @@ const PHRASES={"i don't know":"Je ne sais pas","how old are you":"Quel âge as-t
 "can you help me":"Pouvez-vous m'aider ?","see you tomorrow":"À demain","good morning":"Bonjour","good night":"Bonne nuit",
 "i am hungry":"J'ai faim","i am tired":"Je suis fatigué","i live in france":"J'habite en France","i work in an office":"Je travaille dans un bureau",
 "what is your name":"Comment tu t'appelles ?","my name is":"Je m'appelle","excuse me":"Excusez-moi","i am sorry":"Je suis désolé",
-"how are you":"Comment allez-vous ?","i am fine":"Je vais bien","please speak slowly":"Parlez lentement, s'il vous plaît","i am thirsty":"J'ai soif","i am cold":"J'ai froid","i am hot":"J'ai chaud","i am right":"J'ai raison","i am wrong":"J'ai tort","we are friends":"Nous sommes amis","they are friends":"Ils sont amis","you are my friend":"Tu es mon ami","where are you from":"D'où viens-tu ?","i am from nepal":"Je viens du Népal","i am from france":"Je viens de France","nice to meet you":"C'est un plaisir de vous rencontrer","what time is it":"Quelle heure est-il ?","i am going home":"Je rentre à la maison","good luck":"Bonne chance","happy birthday":"Joyeux anniversaire","i need help":"J'ai besoin d'aide","can i sit here":"Puis-je m'asseoir ici ?"};
+"how are you":"Comment allez-vous ?","i am fine":"Je vais bien","please speak slowly":"Parlez lentement, s'il vous plaît","i am thirsty":"J'ai soif","i am cold":"J'ai froid","i am hot":"J'ai chaud","i am right":"J'ai raison","i am wrong":"J'ai tort","we are friends":"Nous sommes amis","they are friends":"Ils sont amis","you are my friend":"Tu es mon ami","where are you from":"D'où viens-tu ?","i am from nepal":"Je viens du Népal","i am from france":"Je viens de France","nice to meet you":"C'est un plaisir de vous rencontrer","what time is it":"Quelle heure est-il ?","i am going home":"Je rentre à la maison","good luck":"Bonne chance","happy birthday":"Joyeux anniversaire","i need help":"J'ai besoin d'aide","can i sit here":"Puis-je m'asseoir ici ?","you're welcome":"De rien","see you later":"À plus tard","where is the toilet":"Où sont les toilettes ?","where are the toilets":"Où sont les toilettes ?","i am lost":"Je suis perdu","i don't speak french":"Je ne parle pas français","can i have the menu":"Puis-je avoir le menu ?","i would like to book a table":"Je voudrais réserver une table","happy new year":"Bonne année","merry christmas":"Joyeux Noël","congratulations":"Félicitations","good evening":"Bonsoir","i miss you":"Tu me manques"};
 function translateSentence(s){if(typeof s!=="string")return null;let key=s.slice(0,200).trim().toLowerCase().replace(/[.!?]+$/,"").replace(/\s+/g," ");const _pl=/\s+(please|s'il vous plaît|s'il te plaît)$/.test(key);if(_pl)key=key.replace(/\s+(please|s'il vous plaît|s'il te plaît)$/,"");const _fin=r=>r?(_pl&&!/\?$/.test(r)?r+", s'il vous plaît":r):r;
  if(PHRASES[key])return _fin(PHRASES[key]);
  if(_pl)return _fin(translateSentence(key));
@@ -1988,11 +1988,11 @@ function render(){refreshGuest();premiumActive();document.title=routeTitle();con
  bindPull();pageAnim=false;if(liveDbReady()&&liveUserCount==null)refreshUserCount();}
 let pullY=null;
 function bindPull(){const m=$("#mainScroll");if(!m)return;
- m.ontouchstart=e=>{if(m.scrollTop<=0)pullY=e.touches[0].clientY};
- m.ontouchmove=e=>{if(pullY===null)return;const d=e.touches[0].clientY-pullY;
+ m.ontouchstart=e=>{if(m.scrollTop<=0&&e.touches&&e.touches[0])pullY=e.touches[0].clientY};
+ m.ontouchmove=e=>{if(pullY===null||!e.touches||!e.touches[0])return;const d=e.touches[0].clientY-pullY;
   const ind=$("#pullInd");if(ind)ind.style.height=Math.min(44,Math.max(0,d/2))+"px"};
  m.ontouchend=e=>{const ind=$("#pullInd");if(ind)ind.style.height="0";
-  if(pullY!==null&&e.changedTouches[0].clientY-pullY>80)refreshContent();pullY=null}}
+  if(pullY!==null&&e.changedTouches&&e.changedTouches[0]&&e.changedTouches[0].clientY-pullY>80)refreshContent();pullY=null}}
 document.addEventListener("keydown",e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;
  if(e.key==="Escape"){if(adCb||!S.consent)return;if(storyDay){storyDay=null;render()}else if(composerOpen){composerOpen=false;render()}else if(robotOpen){robotOpen=false;syncUrl();render()}else if(menuOpen){menuOpen=false;render()}else if(authOpen&&!guestExpired){authOpen=false;render()}return}
  if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)||document.activeElement.isContentEditable)return;
