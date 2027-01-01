@@ -4,7 +4,7 @@
 <title>French in 100 Days — Zero to Master level French</title>
 <meta name="description" content="French in 100 Days: learn French free — daily video lessons Day 1-100, puzzles, speaking, writing, dictionary robot and a learning community. Zero to Master level French.">
 <meta name="theme-color" content="#0a3d91">
-<meta name="f100-build" content="20270101-audio2">
+<meta name="f100-build" content="20270101-legal1">
 <link rel="canonical" href="https://frenchin100days.github.io/">
 <meta property="og:type" content="website"><meta property="og:site_name" content="French in 100 Days"><meta property="og:title" content="French in 100 Days — Zero to Master level French"><meta property="og:description" content="Learn French free: daily video lessons, puzzles, speaking, writing and a dictionary robot."><meta property="og:url" content="https://frenchin100days.github.io/"><meta property="og:image" content="https://frenchin100days.github.io/assets/cover.webp">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="French in 100 Days — Zero to Master level French"><meta name="twitter:description" content="Learn French free: daily video lessons, puzzles, speaking, writing and a dictionary robot."><meta name="twitter:image" content="https://frenchin100days.github.io/assets/cover.webp">
@@ -473,6 +473,16 @@ img.fx-skel{background:linear-gradient(100deg,var(--surface2) 40%,#fff 50%,var(-
 .fx-drop{position:absolute;left:50%;top:50%;width:8px;height:11px;border-radius:60% 60% 60% 60%/75% 75% 45% 45%;background:var(--rouge);animation:fx-drop .7s ease-out both}
 @keyframes fx-drop{to{transform:translate(var(--dx),var(--dy)) scale(.35);opacity:0}}
 @media(prefers-reduced-motion:reduce){.hsearch,.searchrow,.fx-msearch,.fx-pill,.drawer,.sheet,.fx-magnetic,.fx-tilt,.gamebar>i,.timerbar>i{transition:none!important;animation:none!important}img.fx-skel,.fx-skelcard,.fx-squash,.fx-heart-burst .fx-core,.fx-drop{animation:none!important}.fx-skelwrap{display:none}}
+
+/* LEGAL PAGES START */
+.legalnav{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.legalnav .chip[aria-pressed="true"]{background:var(--rouge);color:#fff;border-color:var(--rouge)}
+.legal h2{font-size:19px;margin:20px 0 6px}
+.legal p,.legal li{font-weight:700;line-height:1.55}
+.legal ul{margin:6px 0 10px;padding-left:22px}
+.legal .notice{background:var(--surface2);border:2px solid var(--border);border-radius:18px;padding:14px 16px;margin:12px 0}
+.legal a{color:var(--bleu);font-weight:900}
+/* LEGAL PAGES END */
 </style></head><body>
 <div id="app"></div>
 <button id="splash" type="button" aria-label="Welcome animation — tap to enter French in 100 Days" onclick="dismissSplash()">
@@ -712,7 +722,7 @@ function resetGuestData(){if(S.account)return;
  const consent=S.consent,_gs=S.guestStart;storeRemove("f100v7:guest");S=defaultState();S.consent=consent;S.guestStart=_gs||today();menuOpen=false;chatPerson=null;composerOpen=false;save();toast("Guest data reset — fresh start at A1 🇫🇷");render()}
 document.addEventListener("visibilitychange",()=>{if(document.hidden)save()});
 window.addEventListener("pagehide",save);
-let view="home",menuOpen=false,openGroups=["learning"],toastMsg="",toastT=null,authOpen=false,composerOpen=false,robotOpen=false,dictQ="",profileTab="posts",puzzleTab="puzzle",chatPerson=null,grammarLesson=null,grammarAnswers={},adCb=null,adSec=0,adMode=null,feedSeed=0,feedLimit=36,sessionSeen=new Set(),quizFeedback={},newsTr={},objOpen="",storyDay=null,videoDay=null,exam=null,game=null,speakIdx=0,writeIdx=0,levelIdx=0,termsReturn="app",consentChecked=false,authTab="create";
+let view="home",menuOpen=false,openGroups=["learning"],toastMsg="",toastT=null,authOpen=false,composerOpen=false,robotOpen=false,dictQ="",profileTab="posts",puzzleTab="puzzle",chatPerson=null,grammarLesson=null,grammarAnswers={},adCb=null,adSec=0,adMode=null,feedSeed=0,feedLimit=36,sessionSeen=new Set(),quizFeedback={},newsTr={},objOpen="",storyDay=null,videoDay=null,exam=null,game=null,speakIdx=0,writeIdx=0,levelIdx=0,termsReturn="app",legalTab="terms",consentChecked=false,authTab="create";
 function toast(m){toastMsg=m;render();clearTimeout(toastT);toastT=setTimeout(()=>{toastMsg="";render()},4200)}
 
 let splashDone=false;
@@ -731,6 +741,9 @@ function confetti(){try{if(matchMedia("(prefers-reduced-motion: reduce)").matche
    Reload anywhere stays in the same place (GitHub Pages serves 404.html,
    an identical copy of this file, for folder paths). */
 const ROUTES={home:"/",video:"/video/",puzzle:"/puzzle/",grammar:"/grammar/",notifications:"/profile/notifications/",profile:"/profile/",messages:"/messages/",dashboard:"/dashboard/",premium:"/premium/",terms:"/terms/"};
+const LEGAL_ROUTES={terms:"/terms/",privacy:"/privacy/",cookies:"/cookies/",rules:"/community-rules/",legal:"/legal-notice/",refunds:"/premium-refunds/",accessibility:"/accessibility/"};
+const LEGAL_TITLES={terms:"Terms & Conditions",privacy:"Privacy Policy",cookies:"Cookie & Storage Policy",rules:"Community Rules",legal:"Legal Notice · Mentions légales",refunds:"Premium, Cancellation & Refunds",accessibility:"Accessibility Statement"};
+
 const ROUTE_TITLES={home:"French in 100 Days — Zero to Master level French",video:"Video · French in 100 Days",puzzle:"Puzzle · French in 100 Days",grammar:"Grammar · French in 100 Days",notifications:"Notifications · French in 100 Days",profile:"Profile · French in 100 Days",messages:"Messenger · French in 100 Days",dashboard:"Dashboard · Exams · French in 100 Days",premium:"Premium · French in 100 Days",terms:"Terms · French in 100 Days"};
 function routePath(){
  if(robotOpen)return "/dictionary/";
@@ -739,11 +752,15 @@ function routePath(){
  if(view==="grammar"&&grammarLesson)return "/grammar/"+grammarLesson+"/";
  if(view==="profile"&&profileTab&&profileTab!=="posts")return "/profile/"+profileTab+"/";
  if(view==="messages"&&chatPerson)return "/messages/"+encodeURIComponent(chatPerson)+"/";
+ if(view==="terms")return LEGAL_ROUTES[legalTab]||"/terms/";
+ if(view==="terms")return LEGAL_ROUTES[legalTab]||"/terms/";
  return ROUTES[view]||"/"}
 function routeTitle(){if(robotOpen)return "Dictionary · French in 100 Days";
  if(view==="video"&&videoDay)return "Day "+videoDay+" video · French in 100 Days";
  if(view==="puzzle"&&puzzleTab==="speaking")return "Speaking · French in 100 Days";
  if(view==="puzzle"&&puzzleTab==="writing")return "Writing · French in 100 Days";
+ if(view==="terms")return (LEGAL_TITLES[legalTab]||"Legal pages")+" · French in 100 Days";
+ if(view==="terms")return (LEGAL_TITLES[legalTab]||"Legal pages")+" · French in 100 Days";
  return ROUTE_TITLES[view]||ROUTE_TITLES.home}
 function syncUrl(replace){document.title=routeTitle();
  if(!/^https?:$/.test(location.protocol))return;
@@ -765,7 +782,9 @@ function applyRoute(path){
   profileTab=["posts","videos","photos","friends","notifications"].includes(seg[1])?seg[1]:"posts";return true}
  if(seg[0]==="messages"||seg[0]==="messenger"){view="messages";let who=seg[1]||null;
   who=who?who.trim().slice(0,40):null;const _self=who&&(who===author()||(S.account&&who.toLowerCase()===String(S.account.userId).toLowerCase()));chatPerson=who&&!_self&&!(S.blocked||[]).includes(who)&&S.privacy.messages!=="No one"&&!(S.privacy.messages==="Friends"&&!S.friends.includes(who))?who:null;return true}
- if(seg[0]==="dashboard"||seg[0]==="premium"||seg[0]==="terms"){view=seg[0];return true}
+ if(seg[0]==="dashboard"||seg[0]==="premium"){view=seg[0];return true}
+ const _legal={"terms":"terms","privacy":"privacy","privacy-policy":"privacy","cookies":"cookies","cookie-policy":"cookies","community-rules":"rules","rules":"rules","legal-notice":"legal","mentions-legales":"legal","premium-refunds":"refunds","refunds":"refunds","accessibility":"accessibility"};
+ if(_legal[seg[0]]){view="terms";legalTab=_legal[seg[0]];return true}
  view="home";return false}
 window.addEventListener("popstate",()=>{applyRoute(location.pathname);menuOpen=false;composerOpen=false;storyDay=null;pageAnim=true;render();
  const m=$("main");if(m)m.scrollTop=0;
@@ -792,7 +811,7 @@ if(window.speechSynthesis){primeSpeech();speechSynthesis.onvoiceschanged=primeSp
 /* Self-update (1 Jan): an in-app browser tab kept open across a push keeps
    running old JS (silent TTS speaker). Compare build marker with the live
    index (no-store) on load + when tab becomes visible; reload once if newer. */
-const F100_BUILD="20270101-audio2";
+const F100_BUILD="20270101-legal1";
 function checkForUpdate(){if(!/^https?:$/.test(location.protocol)||!window.fetch)return;
  fetch(location.origin+"/index.html?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
   const m=t.match(/name="f100-build" content="([^"]+)"/);if(!m||m[1]===F100_BUILD)return;const _ae=document.activeElement;if(document.hidden||composerOpen||authOpen||(_ae&&/^(INPUT|TEXTAREA)$/.test(_ae.tagName)&&String(_ae.value||"").trim()))return;
@@ -1908,12 +1927,73 @@ function premiumView(){const active=premiumActive();return `<h1 style="font-size
  <button class="btn" onclick="choosePremium('${p[1]}',${p[2]})">Choose ${p[0]}</button></section>`).join("")}
  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn-soft" ${S.trialUsed?"disabled":""} onclick="startTrial()">${S.trialUsed?"Free trial already used":"Start 3-day free trial"}</button>
  ${active?"":`<button class="btn-soft" onclick="restorePremium()">Restore Premium</button>`}</div>
- <p class="dim small" style="font-weight:700">Demo checkout on this device — no payment is taken here. Real payment, renewal and account restore come with the store build.</p>`}
-function termsView(){return `<button class="chip" onclick="go(termsReturn==='consent'?'home':'profile')">← Back</button>
- <section class="card" style="margin-top:12px"><h1>📖 Terms & Conditions, Privacy & Community Rules</h1>
- <p class="dim small">Version 2026-12-29-v1</p>
- ${["You are responsible for what you post.","No illegal, hate, sexual, minor-unsafe, spam or copyright posts — they are removed.","Posts can be reported; accounts can be restricted or banned by moderation.","Permissions (camera, microphone, photos, location, notifications) are asked only when you tap that feature. You may deny any of them.","Your progress, Word Basket and posts are saved on your device and, with an ID, to your account. Friend chat in this prototype stays on your device; real end-to-end encrypted messaging starts with hosted accounts. Never share passwords or codes in chat.","Videos are free for everyone. Premium removes ads and practice limits; it never locks videos."].map(r=>`<div class="rule">${esc(r)}</div>`).join("")}
+ <p class="dim small" style="font-weight:700">Demo checkout on this device — no payment is taken here. Real payment, renewal and account restore come with the store build.</p>
+ <button class="chip" onclick="termsReturn='app';goLegal('refunds')">👑 Premium, cancellation & refunds</button>`}
+/* LEGAL PAGES START — version 2027-01-01-v2. Honest current status only:
+   no payment is taken on this website and shared live accounts are not
+   switched on until LIVE_DB is configured. Publisher/controller identity
+   is NOT invented here; the owner must complete it before business use. */
+const LEGAL_VERSION="2027-01-01-v2";
+function goLegal(tab){if(!LEGAL_ROUTES[tab])tab="terms";legalTab=tab;go("terms")}
+const LEGAL_PAGES={
+terms:{icon:"📜",sections:[
+["1. What this service is",["French in 100 Days is a French-learning website and app prototype: daily video lessons, grammar, puzzles, speaking and writing practice, a dictionary robot, news practice and a learning community feed.","“Zero to Master level French” is our learning path and goal. It is not a promise that you will reach mastery, pass an exam, or get a job or visa in 100 days. Results depend on your practice. Levels (A1–C2) shown in the app are app estimates, and app certificates are not official DELF/DALF diplomas."]],
+["2. Who can use it",["- You may learn as a guest for 1 week. After that, an account (ID) is required to continue.","- Posting, commenting and liking need an account.","- If you are under 15 and in France, use the community parts only with a parent or guardian's agreement, and never post personal information such as your address, school, phone number or passwords.","- Keep your password private. Do not reuse an important password here: accounts on this website are currently saved on your device (see Privacy Policy)."]],
+["3. Your content",["You are responsible for what you post. You keep ownership of your posts and photos. By posting, you give French in 100 Days permission to store and display that content inside the service so other learners can see it, and to remove it if it breaks these Terms or the Community Rules.","Do not post content you do not have the right to share, including other people's photos, videos, music or text."]],
+["4. Community and moderation",["The Community Rules are part of these Terms. Illegal, hateful, sexual, minor-unsafe, spam, scam or copyright-infringing content can be removed, and accounts can be restricted or banned.","Honest limit: while accounts are saved on each device, report and block buttons act on your device. A staffed moderation queue starts with hosted shared accounts. If someone is in danger, contact local emergency services."]],
+["5. Lessons, videos, news and the robot",["- Published lesson videos are free for everyone. Premium never locks published videos.","- Videos play through the Facebook player. Facebook controls that player, its availability and any ads inside it.","- News cards are short, original, simplified summaries for learning, with the source named. They are not a replacement for the original news.","- The dictionary robot, translations, pronunciation and AI help can make mistakes. Check important, legal, medical or immigration matters with a qualified person."]],
+["6. Premium",["Premium prices shown in the app are planned prices. No payment is taken on this website and no subscription contract is formed here. See “Premium, Cancellation & Refunds” before any future payment is offered."]],
+["7. Availability and changes",["The service is provided as available. Lessons, features and these legal pages can change. When legal pages change in an important way, the version date changes and you may be asked to agree again.","Nothing in these Terms removes mandatory consumer rights in your country. If part of these Terms cannot be enforced, the rest still applies."]],
+["8. Contact",["Public contact route today: the French in 100 Days Facebook Page (facebook.com/frenchin100days). The publisher's full legal identity and a dedicated legal/privacy contact must be added in the Legal Notice by the owner before this becomes a business service. We do not publish invented company details."]]]},
+privacy:{icon:"🔒",sections:[
+["1. Honest current status",["Shared live accounts are not switched on yet. Your account, progress, posts, friends, chats and preferences are saved in your own browser/device storage. Clearing browser data, changing phone, or deleting the app can delete them. Use Export backup code in Settings to keep a copy, and keep that code private.","When shared accounts are switched on, this policy must be updated first with the database provider, country/region, retention and security details."]],
+["2. Data saved on your device",["- Account: name, email, user ID and a password hash (not plain text) if you create an ID.","- Profile you choose to add: avatar, cover, bio, living place, residence/home town, job, date of birth and privacy choices. Add only what you are comfortable sharing; defaults should stay private.","- Learning: XP, streak, CEFR estimate, exam history, Word Basket, weak words, lesson progress and preferences such as language, theme and font size.","- Social: your posts, photos, comments, likes, friends list and chat messages on this device. Prototype chat is not yet end-to-end encrypted hosted messaging; never share passwords or codes in chat.","- Technical: the storage keys listed in the Cookie & Storage Policy."]],
+["3. Why it is used",["To run the learning service you asked for (lessons, progress, Word Basket, exams), to show your profile/posts as you chose, to remember preferences, and to keep the community safe. Optional permissions (camera, microphone, photos, location, notifications) are asked only when you tap that feature, and you may deny them and keep learning."]],
+["4. Other services that receive technical data",["- GitHub Pages hosts this website and receives normal connection data such as IP address and browser information.","- Google Fonts loads the Baloo 2 and Nunito fonts, so Google receives connection data such as your IP address.","- Facebook (Meta) video player: opening a lesson video loads Facebook's player, which may set or read cookies/trackers under Meta's policies.","- Links to Facebook, Instagram and TikTok only take you there when you tap them.","We do not run Google Analytics or advertising trackers in this website code today. Sponsored cards inside the feed are labelled “SPONSORED · AD”."]],
+["5. Your choices and rights",["In Settings/Profile you can change privacy choices (who can see your user ID and date of birth, post audience, who can message you), export a backup, delete your account, reset guest data, or withdraw consent. You can also clear this site's browser storage.","Under GDPR you have rights of access, correction, deletion, restriction, portability and objection, and you may complain to the CNIL (France's data-protection authority). Because data currently lives on your device, most deletion is done by you with the tools above."]],
+["6. Children",["If you are under 15 and in France, a parent or guardian must agree to community/account use. Do not post personal information."]],
+["7. Controller contact — to be completed",["The data controller's legal name and privacy contact email must be published here by the owner before shared accounts or business use begin. Until then, use the French in 100 Days Facebook Page (facebook.com/frenchin100days) for privacy questions. No company name, address or email is invented on this page."]]]},
+cookies:{icon:"🍪",sections:[
+["What we store",["This website does not set its own advertising or analytics cookies today. It uses browser storage that is needed for the service you asked for:","- localStorage “f100v7” and “f100v7:<profile>”: your account, progress, Word Basket, posts, preferences and consent choice on this device. Kept until you delete/reset them or clear browser data.","- sessionStorage “f100-splash-seen”: remembers the opening animation was shown this session.","- sessionStorage “f100-reloaded”: prevents update-reload loops."]],
+["Third-party cookies/trackers",["- Facebook video player may set or read Meta cookies/trackers when a lesson video loads.","- Google Fonts and GitHub Pages receive connection data to deliver fonts and pages.","- Facebook, Instagram and TikTok links are outbound only; those sites apply their own cookie policies after you tap."]],
+["Your control",["You can block or clear cookies/storage in your browser settings. Clearing this site's storage deletes on-device progress and posts, so export a backup first. If analytics or personalised ads are ever added, they must ask for your consent first, with Reject as easy as Accept, and this page must be updated before they start."]]]},
+rules:{icon:"🤝",sections:[
+["Be kind, learn together",["French in 100 Days is a learning community. Encourage other learners. Correct mistakes kindly. No harassment, bullying, hate speech or discrimination."]],
+["Never post",["- Illegal content, scams, spam or misleading offers.","- Sexual content, and never anything sexual or unsafe involving minors.","- Other people's private information, photos or content without their permission.","- Copyrighted videos, music, book pages or text you do not have the right to share.","- Passwords, verification codes, bank details or your exact address."]],
+["Photos and videos",["Only post photos/videos you took or have permission to share. Be careful with children in photos: do not post identifiable children without a parent/guardian's permission. Location information in photos can reveal where you live."]],
+["Reporting and blocking",["Use Report and Block on posts and people. Honest limit: while accounts are on-device, these actions protect your device; a staffed moderation queue, notice-and-action process and appeals start with hosted shared accounts. Content that breaks these rules can be removed and accounts restricted or banned once hosted moderation is live."]],
+["Safety first",["If someone asks a minor for photos, secrecy or a meeting, block them and tell a trusted adult. In an emergency, contact local emergency services."]]]},
+legal:{icon:"🏛️",sections:[
+["Legal Notice · Mentions légales",["Service: French in 100 Days — French-learning website at frenchin100days.github.io.","Current status: free learning website/prototype. No payment is taken on this website. Premium prices shown are planned prices only."]],
+["Publisher — to be completed by the owner",["French law (LCEN) requires a business website to identify its publisher. The following must be added by Deepak before business use, and are intentionally not invented here:","- Publisher legal name and legal form (for example micro-entrepreneur / EI, if registered).","- Business address, contact email and phone.","- SIREN/SIRET and registration details, if registered; VAT number if applicable.","- Publication director name and contact.","- Consumer mediator details, once selling to consumers."]],
+["Host",["Hosted on GitHub Pages (GitHub). Full host legal identity/address details must be completed here by the owner and updated if the host or domain changes."]],
+["Contact today",["Public contact route: French in 100 Days Facebook Page (facebook.com/frenchin100days). This does not replace the legal publisher/contact details above."]],
+["Intellectual property",["The French in 100 Days name, logo, lessons, dictionary, grammar course and original texts belong to their owner/licensors. Do not copy them for commercial use without permission. User posts belong to their authors (see Terms). News summaries are original simplified texts with sources named."]]]},
+refunds:{icon:"👑",sections:[
+["No payment on this website today",["Premium prices shown (€3 / 1 month, €6 / 3 months, €10 / 6 months, €18 / 12 months, 3-day trial) are planned prices. Checkout here is a demo on your device: no card is charged, no subscription starts, and there is nothing to refund from this website."]],
+["Before any real payment",["Real Premium may only start after the seller's legal identity, total price including taxes, renewal price/date, trial conversion price/date, cancellation route, withdrawal information and refund process are published here and shown before you pay. A free trial must warn clearly before it becomes paid."]],
+["Cancellation and withdrawal (future paid Premium)",["- Cancelling must be as easy as subscribing, with confirmation.","- EU/France distance-selling withdrawal rights (normally 14 days, with rules for digital services started immediately) and the model withdrawal information must be provided before purchase.","- Refunds, where due, go back by the original payment method within the legal deadline.","- If you buy through Apple App Store or Google Play, that store's subscription, cancellation and refund routes also apply. Deleting the app or your account does not cancel a store subscription."]],
+["What Premium never does",["Premium removes in-app ads and practice limits. It never locks published lesson videos, the Sunday exam, or certificates. It cannot remove ads inside Facebook's own video player."]]]},
+accessibility:{icon:"♿",sections:[
+["Our aim and honest status",["We aim for WCAG 2.2 AA accessibility. Current status: partially conformant — useful features exist, but full keyboard/screen-reader testing is not finished, so we do not claim full conformance."]],
+["What already helps",["- Font size setting (Small / Normal / Bigger) that scales the whole layout.","- Bright and Dark themes, strong text contrast, visible focus outline.","- Speaker 🔊 and slow turtle 🐢 buttons with labels, pronunciation guides.","- Reduced-motion support for animations, large touch targets, page titles per section."]],
+["Known limits",["- Some images may need better alternative text; user-posted photos depend on the poster.","- Facebook's embedded video player and captions are controlled by Facebook.","- Some icon-only controls and complex games may be harder with a screen reader or keyboard only."]],
+["Feedback",["Tell us what blocks you via the French in 100 Days Facebook Page (facebook.com/frenchin100days). Accessibility feedback contact details must be added to the Legal Notice by the owner before business use."]]]}
+};
+function legalSectionsHtml(tab){return (LEGAL_PAGES[tab].sections||[]).map(sec=>{
+ const items=sec[1],bullets=items.filter(x=>x.startsWith("- ")),paras=items.filter(x=>!x.startsWith("- "));
+ return `<h2>${esc(sec[0])}</h2>${paras.map(p=>`<p>${esc(p)}</p>`).join("")}${bullets.length?`<ul>${bullets.map(b=>`<li>${esc(b.slice(2))}</li>`).join("")}</ul>`:""}`}).join("")}
+function termsView(){const tab=LEGAL_ROUTES[legalTab]?legalTab:"terms";
+ const live=(typeof liveDbReady==="function"&&liveDbReady());
+ return `<button class="chip" onclick="go(termsReturn==='consent'?'home':'profile')">← Back</button>
+ <section class="card legal" style="margin-top:12px"><h1>${LEGAL_PAGES[tab].icon} ${esc(LEGAL_TITLES[tab])}</h1>
+ <p class="dim small">French in 100 Days · Legal pages version ${LEGAL_VERSION} · Last updated 1 January 2027 · Simple English</p>
+ <nav class="legalnav" aria-label="Legal pages">${Object.keys(LEGAL_ROUTES).map(k=>`<button type="button" class="chip" aria-pressed="${k===tab}" onclick="goLegal('${k}')">${LEGAL_PAGES[k].icon} ${esc(LEGAL_TITLES[k])}</button>`).join("")}</nav>
+ <div class="notice"><b>Honest current status:</b> no payment is taken on this website. ${live?"Shared live accounts are switched on; see Privacy Policy for the provider details.":"Shared live accounts are not switched on yet — your data is saved on your device."} Publisher/company details are not invented here; the owner must complete the Legal Notice before business use.</div>
+ ${legalSectionsHtml(tab)}
+ <p class="dim small">Questions? Public contact route today: <a href="https://www.facebook.com/frenchin100days" target="_blank" rel="noopener">French in 100 Days on Facebook</a>.</p>
  </section>`}
+/* LEGAL PAGES END */
 /* ---------- sidebar drawer (grouped; Settings & Account closed;
    no duplicate Profile / Notifications / Settings rows) ---------- */
 const LEARN=[["🏠","News Feed","home"],["🎬","Video · Day 1–100","video"],["🧩","Puzzle","puzzle"],
@@ -1962,8 +2042,8 @@ function drawerHtml(){if(!menuOpen)return "";
   <button class="sidebtn" onclick="exportBackup()"><span class="ic">💾</span>Export backup code</button>
   <button class="sidebtn" onclick="importBackup()"><span class="ic">📥</span>Import backup code</button>
   <button class="sidebtn" onclick="clearCache()"><span class="ic">🧹</span>Clear cache (keeps progress)</button>
-  <button class="sidebtn" onclick="termsReturn='app';go('terms')"><span class="ic">📖</span>Terms, Privacy & Community Rules</button>
-  <p class="dim small" style="font-weight:700;padding:8px">✅ Consent agreed ${esc(S.consent)} · version 2026-12-29-v1</p>
+  <button class="sidebtn" onclick="termsReturn='app';legalTab='terms';go('terms')"><span class="ic">📖</span>Legal pages · Terms, Privacy, Cookies</button>
+  <p class="dim small" style="font-weight:700;padding:8px">✅ Consent agreed ${esc(S.consent)}</p>
   <button class="sidebtn" onclick="S.consent='';save();menuOpen=false;render()"><span class="ic">↩️</span>Withdraw consent</button>
  </div>`:""}
  <p class="dim small" style="padding:12px 6px;font-weight:700">🇫🇷 French in 100 Days · Learn · Practice · Speak<br>
@@ -1995,10 +2075,10 @@ function consentHtml(){if(S.consent)return "";
  <div class="rule">🚫 No illegal, hate, sexual, minor-unsafe, spam or copyright posts — they are removed.</div>
  <div class="rule">🛡️ Posts can be reported; accounts can be restricted or banned by moderation.</div>
  <div class="rule">🔐 Permissions (camera, microphone, photos, location, notifications) are asked only when you tap that feature. You may deny any of them.</div></div>
- <button class="btn-soft" style="width:100%;border:2px solid var(--bleu);background:var(--surface)" onclick="termsReturn='consent';S.consent='terms';go('terms');S.consent='';save()">📖 Read Terms & Conditions, Privacy & Community Rules</button>
+ <button class="btn-soft" style="width:100%;border:2px solid var(--bleu);background:var(--surface)" onclick="termsReturn='consent';legalTab='terms';S.consent='terms';go('terms');S.consent='';save()">📖 Read legal pages — Terms, Privacy, Cookies & Community Rules</button>
  <label style="display:flex;gap:12px;text-align:left;border:2px solid var(--border);border-radius:18px;padding:14px;margin:12px 0;font-weight:800">
  <input type="checkbox" id="consentBox" style="width:22px;height:22px" onchange="consentChecked=this.checked;render()">
- <span>I agree to the Terms & Conditions, Privacy Policy and Community Rules.<span class="dim small" style="display:block">Version 2026-12-29-v1</span></span></label>
+ <span>I agree to the Terms & Conditions, Privacy Policy, Cookie & Storage Policy and Community Rules.<span class="dim small" style="display:block">Legal pages version 2027-01-01-v2</span></span></label>
  <button class="btn" style="width:100%;padding:16px;font-size:17px" ${consentChecked?"":"disabled"} onclick="agreeConsent()">✅ Agree & enter</button>
  <button style="width:100%;padding:14px;font-weight:800;color:var(--dim)" onclick="toast('You need to agree to enter the learning community.')">Decline</button>
  </div><div style="height:5px;background:linear-gradient(90deg,#2b5ea7 0 20%,#fff 20% 40%,#c8102e 40% 60%,#2e8b57 60% 80%,#f2c230 80%)"></div>
@@ -2172,7 +2252,10 @@ function rightRail(){const total=GRAMMAR_COURSE.reduce((a,st)=>a+st.lessons.leng
  <button class="chip" onclick="grammarLesson=null;go('grammar')">Continue grammar</button></section>
  <section class="card"><h2 style="margin-top:0">👥 Contacts</h2>
  ${S.friends.length?S.friends.map(f=>`<button class="vrow" onclick="openChat(${jsq(f)})"><img class="avatar" src="assets/avatar-mascot.webp" alt="" style="width:38px;height:38px"><b>${esc(f)}</b></button>`).join(""):`<p class="dim small" style="font-weight:700;padding:4px 8px">No contacts yet — add friends in Profile.</p>`}</section>
- </aside>`}
+  <section class="card"><h2 style="margin-top:0">📖 Legal pages</h2>
+ <p class="dim small" style="font-weight:800">Terms · Privacy · Cookies · Community Rules · Legal Notice · Refunds · Accessibility</p>
+ <button class="chip" onclick="termsReturn='app';legalTab='terms';go('terms')">Open legal pages</button></section>
+  </aside>`}
 function bottomNav(){const un=S.done.includes(PUBLISHED[PUBLISHED.length-1])?0:1;
  const b=(v,icon,label,badge)=>`<button class="${view===v?"on":""}" aria-label="${label}${badge?", "+badge+" new":""}" aria-current="${view===v}" onclick="go('${v}')">${icon}<span>${label}</span>${badge?`<span class="badge">${badge>99?"99+":badge}</span>`:""}</button>`;
  return `<nav class="bottomnav" aria-label="Main navigation">
