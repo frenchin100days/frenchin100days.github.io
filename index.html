@@ -4,6 +4,7 @@
 <title>French in 100 Days — Zero to Master level French</title>
 <meta name="description" content="French in 100 Days: learn French free — daily video lessons Day 1-100, puzzles, speaking, writing, dictionary robot and a learning community. Zero to Master level French.">
 <meta name="theme-color" content="#0a3d91">
+<meta name="f100-build" content="20270101-audio2">
 <link rel="canonical" href="https://frenchin100days.github.io/">
 <meta property="og:type" content="website"><meta property="og:site_name" content="French in 100 Days"><meta property="og:title" content="French in 100 Days — Zero to Master level French"><meta property="og:description" content="Learn French free: daily video lessons, puzzles, speaking, writing and a dictionary robot."><meta property="og:url" content="https://frenchin100days.github.io/"><meta property="og:image" content="https://frenchin100days.github.io/assets/cover.webp">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="French in 100 Days — Zero to Master level French"><meta name="twitter:description" content="Learn French free: daily video lessons, puzzles, speaking, writing and a dictionary robot."><meta name="twitter:image" content="https://frenchin100days.github.io/assets/cover.webp">
@@ -419,6 +420,59 @@ html[data-theme=dark] .trophy.earned{background:linear-gradient(160deg,#4a3a08,#
 .gquizopt.ok{border-color:#22a866;background:#d9f5e5;color:#147a4b}
 .gquizopt.no{border-color:#e30613;background:#ffe1e4;color:#b3001b}
 .profiletabbadge{background:var(--rouge);color:#fff;border-radius:999px;padding:1px 7px;font-size:11px;margin-left:4px}
+
+/* FX10 effects (1 Jan 2027): search expand, skeleton, tab pill, toggle squash,
+   origin menu, magnetic, progress velocity, tilt, hold confirm, liquid heart */
+header{position:relative}
+.hsearch{transition:width .45s cubic-bezier(.34,1.4,.64,1),box-shadow .3s}
+.hsearch:focus-within{width:min(360px,38vw);box-shadow:0 0 0 3px rgba(227,6,19,.25),0 8px 22px rgba(10,61,145,.18)}
+.searchrow{transition:box-shadow .3s,transform .35s cubic-bezier(.34,1.4,.64,1)}
+.searchrow:focus-within{box-shadow:0 0 0 3px rgba(227,6,19,.25),0 10px 26px rgba(10,61,145,.18);transform:scale(1.012)}
+.fx-msearch{position:absolute;right:52px;top:50%;transform:translateY(-50%);width:44px;height:42px;display:flex;align-items:center;gap:6px;background:var(--surface2);border:2px solid var(--border);border-radius:999px;padding:0 6px 0 14px;opacity:0;pointer-events:none;transition:width .45s cubic-bezier(.34,1.4,.64,1),opacity .25s;z-index:45;box-shadow:0 10px 26px rgba(10,61,145,.22)}
+.fx-msearch.open{width:min(72vw,330px);opacity:1;pointer-events:auto}
+.fx-msearch input{flex:1;min-width:0;background:transparent;border:0;outline:0;font:inherit;font-weight:800;color:var(--text)}
+.fx-msearch button{background:var(--rouge);color:#fff;border-radius:999px;padding:7px 13px;font-weight:900}
+@media(min-width:1024px){.fx-msearch{display:none}}
+img.fx-skel{background:linear-gradient(100deg,var(--surface2) 40%,#fff 50%,var(--surface2) 60%);background-size:200% 100%;animation:fx-shimmer 1.15s linear infinite;min-height:60px}
+@keyframes fx-shimmer{to{background-position:-200% 0}}
+.fx-skelwrap{position:fixed;z-index:44;pointer-events:none;display:flex;flex-direction:column;gap:10px;padding:12px;animation:fx-skelfade .38s ease both}
+.fx-skelcard{height:92px;border-radius:20px;background:linear-gradient(100deg,var(--surface2) 40%,#fff 50%,var(--surface2) 60%);background-size:200% 100%;animation:fx-shimmer 1s linear infinite;box-shadow:var(--shadow)}
+@keyframes fx-skelfade{0%{opacity:0}25%{opacity:.92}100%{opacity:0}}
+.tabs,.dnav,.bottomnav,.notiffilters{position:relative}
+.fx-pill{position:absolute;left:0;top:0;z-index:0;pointer-events:none;transition:transform .45s cubic-bezier(.34,1.45,.64,1),width .45s cubic-bezier(.34,1.45,.64,1),height .3s}
+.tabs .fx-pill{background:linear-gradient(135deg,#0a3d91,#1450b4);border-radius:999px;box-shadow:0 4px 14px rgba(10,61,145,.35)}
+.tabs.fx-ready button,.dnav.fx-ready button,.bottomnav.fx-ready button,.notiffilters.fx-ready button{position:relative;z-index:1}
+.tabs.fx-ready button.on{background:transparent;box-shadow:none;color:#fff}
+.dnav .fx-pill{background:var(--surface2);border-radius:16px;box-shadow:inset 0 -3px 0 var(--rouge)}
+.dnav.fx-ready button.on{background:transparent;box-shadow:none}
+.bottomnav .fx-pill{background:var(--surface2);border-radius:999px;box-shadow:inset 0 3px 0 var(--rouge)}
+.bottomnav.fx-ready button.on{box-shadow:none}
+.notiffilters .fx-pill{background:linear-gradient(135deg,#0a3d91,#1450b4);border-radius:999px}
+.notiffilters.fx-ready button.on{background:transparent;color:#fff}
+@keyframes fx-squash{0%{transform:scale(1,1)}35%{transform:scale(1.1,.82)}65%{transform:scale(.96,1.06)}100%{transform:scale(1,1)}}
+.fx-squash{animation:fx-squash .38s cubic-bezier(.34,1.56,.64,1)}
+[aria-pressed]:active,.fontsize-btn:active{transform:scale(1.07,.86)}
+.drawer{transform-origin:var(--fx-ox,24px) var(--fx-oy,24px);animation:fx-origin-in .4s cubic-bezier(.22,1,.36,1) both}
+@keyframes fx-origin-in{from{opacity:0;transform:translateX(-28px) scale(.94)}to{opacity:1;transform:none}}
+.sheet{transform-origin:var(--fx-sox,50%) 100%;animation:fx-sheet-origin .42s cubic-bezier(.22,1,.36,1) both}
+@keyframes fx-sheet-origin{from{opacity:0;transform:translateY(36px) scale(.96)}to{opacity:1;transform:none}}
+.fx-magnetic{transform:translate(var(--mx,0px),var(--my,0px));transition:transform .18s ease-out}
+#fxProgress{position:fixed;left:0;top:0;height:3px;width:100%;z-index:90;pointer-events:none;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,#0a3d91,#fff,#e30613);border-radius:0 999px 999px 0;transition:height .2s,filter .2s}
+.gamebar>i,.timerbar>i{transition:width var(--fx-pdur,.5s) cubic-bezier(.22,1.25,.36,1)}
+.fx-velocity{filter:brightness(1.25) saturate(1.4);box-shadow:0 0 12px rgba(227,6,19,.55)}
+.fx-tilt{transform:perspective(720px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(-2px);transition:transform .16s ease-out;will-change:transform}
+.story.fx-tilt::after,.stagecard.fx-tilt::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at var(--gx,50%) var(--gy,50%),rgba(255,255,255,.35),transparent 55%)}
+.stagecard{position:relative;overflow:hidden}
+.fx-hold{position:relative;isolation:isolate;overflow:hidden}
+.fx-hold::before{content:"";position:absolute;inset:0;z-index:-1;width:0;background:rgba(227,6,19,.28)}
+.fx-hold.fx-holding::before{width:100%;transition:width .9s linear}
+.fx-hold.fx-armed{outline:2px solid var(--rouge);outline-offset:1px}
+.fx-heart-burst{position:fixed;z-index:130;pointer-events:none;transform:translate(-50%,-50%);font-size:30px}
+.fx-heart-burst .fx-core{display:block;animation:fx-liquid .75s cubic-bezier(.34,1.56,.64,1) both;filter:drop-shadow(0 4px 10px rgba(227,6,19,.5))}
+@keyframes fx-liquid{0%{transform:scale(.3,.5);opacity:0}35%{transform:scale(1.25,.85);opacity:1}60%{transform:scale(.9,1.15)}100%{transform:scale(1.05) translateY(-26px);opacity:0}}
+.fx-drop{position:absolute;left:50%;top:50%;width:8px;height:11px;border-radius:60% 60% 60% 60%/75% 75% 45% 45%;background:var(--rouge);animation:fx-drop .7s ease-out both}
+@keyframes fx-drop{to{transform:translate(var(--dx),var(--dy)) scale(.35);opacity:0}}
+@media(prefers-reduced-motion:reduce){.hsearch,.searchrow,.fx-msearch,.fx-pill,.drawer,.sheet,.fx-magnetic,.fx-tilt,.gamebar>i,.timerbar>i{transition:none!important;animation:none!important}img.fx-skel,.fx-skelcard,.fx-squash,.fx-heart-burst .fx-core,.fx-drop{animation:none!important}.fx-skelwrap{display:none}}
 </style></head><body>
 <div id="app"></div>
 <button id="splash" type="button" aria-label="Welcome animation — tap to enter French in 100 Days" onclick="dismissSplash()">
@@ -734,6 +788,17 @@ if(window.speechSynthesis){primeSpeech();speechSynthesis.onvoiceschanged=primeSp
  document.addEventListener("pointerdown",primeSpeech,{capture:true,passive:true});
  document.addEventListener("touchstart",primeSpeech,{capture:true,passive:true});
  document.addEventListener("visibilitychange",()=>{if(!document.hidden)primeSpeech()})}
+/* Self-update (1 Jan): an in-app browser tab kept open across a push keeps
+   running old JS (silent TTS speaker). Compare build marker with the live
+   index (no-store) on load + when tab becomes visible; reload once if newer. */
+const F100_BUILD="20270101-audio2";
+function checkForUpdate(){if(!/^https?:$/.test(location.protocol)||!window.fetch)return;
+ fetch(location.origin+"/index.html?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
+  const m=t.match(/name="f100-build" content="([^"]+)"/);if(!m||m[1]===F100_BUILD)return;
+  try{if(sessionStorage.getItem("f100-reloaded")==m[1])return;sessionStorage.setItem("f100-reloaded",m[1])}catch(e){}
+  location.reload()}).catch(()=>{})}
+setTimeout(checkForUpdate,2500);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(checkForUpdate,600)});
 function cleanSpeech(t){return String(t||"").replace(/[\u2600-\u27BF\uFE0F\u{1F000}-\u{1FAFF}\u{200D}]/gu," ").replace(/\s*\/\s*/g,", ").replace(/[·•|«»"]/g," ").replace(/\s+/g," ").trim().slice(0,600)}
 function restoreSpeakBtn(){if(speakBtn){speakBtn.innerHTML=speakOrig;speakBtn.classList.remove("playing");speakBtn.removeAttribute("aria-busy")}speaking="";speakBtn=null;speakUtter=null;if(speakTimer){clearTimeout(speakTimer);speakTimer=null}}
 function stopSpeak(){speakToken++;try{if(window.__f100AudioEl){window.__f100AudioEl.pause();window.__f100AudioEl.currentTime=0}}catch(e){}try{if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}restoreSpeakBtn()}
@@ -787,15 +852,26 @@ function speak(text,rate,btn){rate=Math.max(0.55,Math.min(1.05,rate||0.92));cons
     speechSynthesis entirely; an <audio> MP3 plays as media. Pack covers feed
     objects/routine/sentences/news/levels/grammar; 404 -> TTS fallback below. */
  try{let _h=5381;for(const _b of new TextEncoder().encode(clean))_h=((_h*33)+_b)>>>0;
-  try{if(window.__f100AudioEl){window.__f100AudioEl.pause();window.__f100AudioEl.currentTime=0}}catch(e){}
-  const _a=new Audio("assets/audio/"+_h.toString(16).padStart(8,"0")+".mp3");
-  _a.preload="auto";_a.playbackRate=Math.max(0.5,Math.min(1.15,rate/0.92));window.__f100AudioEl=_a;
+  /* One persistent in-DOM <audio> (1 Jan speaker fix 2): a detached
+     new Audio() can stay silent in iPhone in-app browsers (WKWebView);
+     an element in the page with playsinline plays as media. Absolute
+     URL so folder routes/base can never break the path. */
+  let _a=window.__f100AudioEl;
+  if(!_a||!_a.isConnected){_a=document.createElement("audio");_a.setAttribute("playsinline","");_a.preload="auto";_a.style.display="none";document.body.appendChild(_a);window.__f100AudioEl=_a}
+  try{_a.pause();_a.currentTime=0}catch(e){}
+  _a.muted=false;_a.volume=1;
+  _a.src=(/^https?:$/.test(location.protocol)?location.origin+"/":"")+"assets/audio/"+_h.toString(16).padStart(8,"0")+".mp3?v=2";
+  _a.playbackRate=Math.max(0.5,Math.min(1.15,rate/0.92));
   let _fell=false;const _fallback=()=>{if(_fell||token!==speakToken)return;_fell=true;
    try{_a.pause();_a.currentTime=0}catch(e){}
    speakTts(clean,rate,btn,orig,token,finish,fail)};
   _a.onplaying=()=>{if(speakTimer){clearTimeout(speakTimer);speakTimer=null}};
   _a.onended=()=>{if(speakTimer){clearTimeout(speakTimer);speakTimer=null}finish(true)};_a.onerror=_fallback;
-  const _pr=_a.play();if(_pr&&_pr.catch)_pr.catch(_fallback);
+  try{_a.load()}catch(e){}
+  const _tryPlay=()=>{const _pr=_a.play();if(_pr&&_pr.catch)_pr.catch(()=>{if(token!==speakToken||_fell)return;
+   const _once=()=>{_a.removeEventListener("canplay",_once);const _p2=_a.play();if(_p2&&_p2.catch)_p2.catch(_fallback)};
+   _a.addEventListener("canplay",_once);setTimeout(()=>{_a.removeEventListener("canplay",_once);if(token===speakToken&&_a.paused&&_a.currentTime===0)_fallback()},1800)})};
+  _tryPlay();
   if(btn)btn.innerHTML=orig;
   speakTimer=setTimeout(()=>{if(token===speakToken&&_a.paused&&_a.currentTime===0)_fallback()},2500);
   return}catch(e){}
@@ -2118,5 +2194,123 @@ setInterval(()=>{const m=document.getElementById("mainScroll");if(!m||view!=="ho
 let _newsKey=newsDayKey();
 setInterval(()=>{const k=newsDayKey();if(k!==_newsKey){_newsKey=k;newsTr={};if(view==="home")toast("🗞️ Today's 5 French news updated — 08:00");else render()}},30000);
 applyRoute(location.pathname);syncUrl(true);render();
+
+/* FX10 effects layer */
+(function(){if(window.__fx10)return;window.__fx10=1;
+var reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+var fine=matchMedia('(hover:hover) and (pointer:fine)').matches;
+var pillFrom={};
+function keyOf(c){return c.classList.contains('bottomnav')?'bottom':c.classList.contains('dnav')?'dnav':c.classList.contains('notiffilters')?'notif':'tabs'}
+function placePill(c,from){var b=c.querySelector('button.on');if(!b)return;var p=c.querySelector(':scope > .fx-pill');
+ if(!p){p=document.createElement('span');p.className='fx-pill';p.setAttribute('aria-hidden','true');c.insertBefore(p,c.firstChild)}
+ c.classList.add('fx-ready');var inset=c.classList.contains('bottomnav')?6:0;
+ var x=b.offsetLeft+inset,y=c.classList.contains('bottomnav')?6:b.offsetTop,w=b.offsetWidth-inset*2,h=c.classList.contains('bottomnav')?48:b.offsetHeight;
+ if(from&&!reduced){p.style.transition='none';p.style.width=from.w+'px';p.style.height=h+'px';p.style.transform='translate('+from.x+'px,'+y+'px)';
+  requestAnimationFrame(function(){requestAnimationFrame(function(){p.style.transition='';p.style.width=w+'px';p.style.transform='translate('+x+'px,'+y+'px)'})});return}
+ p.style.width=w+'px';p.style.height=h+'px';p.style.transform='translate('+x+'px,'+y+'px)'}
+function enhance(){
+ document.querySelectorAll('.tabs,.dnav,.bottomnav,.notiffilters').forEach(function(c){var k=keyOf(c);placePill(c,pillFrom[k]);delete pillFrom[k]});
+ document.querySelectorAll('img').forEach(function(im){if(im.complete){im.classList.remove('fx-skel')}else if(!im.dataset.fxSkel){im.dataset.fxSkel=1;im.classList.add('fx-skel');
+  im.addEventListener('load',function(){im.classList.remove('fx-skel')},{once:true});im.addEventListener('error',function(){im.classList.remove('fx-skel')},{once:true})}});
+ if(!document.getElementById('fxProgress')){var bar=document.createElement('div');bar.id='fxProgress';bar.setAttribute('aria-hidden','true');document.body.appendChild(bar)}
+ var hb=document.querySelector('header button[aria-label="Search French words"]');
+ if(hb&&!document.querySelector('.fx-msearch')){var f=document.createElement('form');f.className='fx-msearch';f.setAttribute('aria-label','Search French words');
+  f.innerHTML='<input aria-label="Search French words" placeholder="Search French…" autocomplete="off" enterkeyhint="search"><button type="submit">Search</button>';
+  if(window.__fxSearchOpen){f.classList.add('open');f.querySelector('input').value=window.__fxSearchVal||''}
+  f.querySelector('input').addEventListener('input',function(e){window.__fxSearchVal=e.target.value});
+  f.addEventListener('submit',function(e){e.preventDefault();var v=f.querySelector('input').value;window.__fxSearchOpen=false;f.classList.remove('open');if(window.openDict)openDict(v)});
+  f.querySelector('input').addEventListener('keydown',function(e){if(e.key==='Escape'){window.__fxSearchOpen=false;f.classList.remove('open');hb.focus()}});
+  hb.closest('header').appendChild(f)}
+}
+var deb;new MutationObserver(function(){clearTimeout(deb);deb=setTimeout(enhance,16)}).observe(document.body,{childList:true,subtree:true});
+addEventListener('resize',enhance);enhance();setTimeout(enhance,350);
+try{if(typeof render==='function'&&!render.__fx){var _fxRender=render;render=function(){var r=_fxRender.apply(this,arguments);enhance();return r};render.__fx=1}}catch(e){}
+/* search expand (mobile header) + origin menu + toggle squash + pill FLIP + skeleton on nav */
+document.addEventListener('pointerdown',function(e){
+ var t=e.target.closest&&e.target.closest('.menubtn,.robotpill,header .iconbtn,.groupbtn');
+ if(t){var r=t.getBoundingClientRect();document.documentElement.style.setProperty('--fx-ox',(r.left+r.width/2)+'px');
+  document.documentElement.style.setProperty('--fx-oy',(r.top+r.height/2)+'px');
+  document.documentElement.style.setProperty('--fx-sox',Math.round((r.left+r.width/2)/innerWidth*100)+'%')}
+ var tg=e.target.closest&&e.target.closest('[aria-pressed],.fontsize-btn,.tabs button,.notiffilters button');
+ if(tg&&!reduced){tg.classList.remove('fx-squash');void tg.offsetWidth;tg.classList.add('fx-squash')}
+ var nav=e.target.closest&&e.target.closest('.tabs,.dnav,.bottomnav,.notiffilters');
+ if(nav){var cur=nav.querySelector('button.on');if(cur)pillFrom[keyOf(nav)]={x:cur.offsetLeft+(nav.classList.contains('bottomnav')?6:0),w:cur.offsetWidth-(nav.classList.contains('bottomnav')?12:0)}}
+},true);
+document.addEventListener('click',function(e){
+ var hb=e.target.closest&&e.target.closest('header button[aria-label="Search French words"]');
+ if(hb&&innerWidth<1024){var f=document.querySelector('.fx-msearch');if(f){e.preventDefault();e.stopPropagation();
+  f.classList.toggle('open');window.__fxSearchOpen=f.classList.contains('open');if(f.classList.contains('open'))setTimeout(function(){f.querySelector('input').focus()},80);return}}
+ var nav=e.target.closest&&e.target.closest('.bottomnav button,.dnav button,.tabs button');
+ if(nav&&!reduced){setTimeout(function(){var m=document.getElementById('mainScroll');if(!m)return;var r=m.getBoundingClientRect();
+  var w=document.createElement('div');w.className='fx-skelwrap';w.setAttribute('aria-hidden','true');
+  w.style.left=r.left+'px';w.style.top=(r.top+8)+'px';w.style.width=r.width+'px';
+  w.innerHTML='<div class="fx-skelcard"></div><div class="fx-skelcard" style="height:64px"></div>';
+  document.body.appendChild(w);setTimeout(function(){w.remove()},400)},30)}
+ /* liquid heart */
+ var like=e.target.closest&&e.target.closest('.actionrow button[aria-label="Like"]');
+ if(like&&!reduced){var r=like.getBoundingClientRect();var b=document.createElement('div');b.className='fx-heart-burst';
+  b.style.left=(r.left+r.width/2)+'px';b.style.top=(r.top+r.height/2)+'px';
+  var html='<span class="fx-core">❤️</span>';for(var i=0;i<8;i++){var a=i/8*Math.PI*2;
+   html+='<span class="fx-drop" style="--dx:'+Math.round(Math.cos(a)*44)+'px;--dy:'+Math.round(Math.sin(a)*38-14)+'px"></span>'}
+  b.innerHTML=html;document.body.appendChild(b);setTimeout(function(){b.remove()},820)}
+},true);
+/* magnetic buttons + tilt cards (desktop hover only) */
+if(fine&&!reduced){var raf=0,lastEv=null;
+ document.addEventListener('pointermove',function(e){lastEv=e;if(raf)return;raf=requestAnimationFrame(function(){raf=0;var e=lastEv;if(!e)return;
+  var mb=e.target.closest&&e.target.closest('.btn,.btn-blue,.robotpill');
+  document.querySelectorAll('.fx-magnetic').forEach(function(el){if(el!==mb){el.classList.remove('fx-magnetic');el.style.removeProperty('--mx');el.style.removeProperty('--my')}});
+  if(mb){var r=mb.getBoundingClientRect();mb.classList.add('fx-magnetic');
+   mb.style.setProperty('--mx',Math.max(-5,Math.min(5,(e.clientX-r.left-r.width/2)*.14))+'px');
+   mb.style.setProperty('--my',Math.max(-4,Math.min(4,(e.clientY-r.top-r.height/2)*.18))+'px')}
+  var tc=e.target.closest&&e.target.closest('.story,.stagecard,.trophy,.tile');
+  document.querySelectorAll('.fx-tilt').forEach(function(el){if(el!==tc)el.classList.remove('fx-tilt')});
+  if(tc){var r2=tc.getBoundingClientRect(),px=(e.clientX-r2.left)/r2.width,py=(e.clientY-r2.top)/r2.height;
+   tc.classList.add('fx-tilt');tc.style.setProperty('--ry',((px-.5)*6).toFixed(2)+'deg');
+   tc.style.setProperty('--rx',((.5-py)*6).toFixed(2)+'deg');
+   tc.style.setProperty('--gx',Math.round(px*100)+'%');tc.style.setProperty('--gy',Math.round(py*100)+'%')}
+ })});
+}
+/* progress velocity: scroll bar + bar speed */
+var lastY=0,lastT=0,decay;
+document.addEventListener('scroll',function(e){var m=e.target;if(!m||m.id!=='mainScroll')return;
+ var bar=document.getElementById('fxProgress');if(!bar)return;
+ var max=m.scrollHeight-m.clientHeight,ratio=max>0?m.scrollTop/max:0,now=performance.now();
+ var vel=lastT?Math.abs(m.scrollTop-lastY)/Math.max(1,now-lastT):0;lastY=m.scrollTop;lastT=now;
+ bar.style.transform='scaleX('+ratio+')';bar.style.height=(3+Math.min(5,vel*4))+'px';
+ bar.style.filter='saturate('+(1+Math.min(1.2,vel))+')';
+ clearTimeout(decay);decay=setTimeout(function(){bar.style.height='3px';bar.style.filter=''},180)},true);
+new MutationObserver(function(ms){ms.forEach(function(mu){var el=mu.target;
+ if(el.matches&&el.matches('.gamebar>i,.timerbar>i')){var w=parseFloat(el.style.width)||0,old=parseFloat(el.dataset.fxW||w);
+  el.style.setProperty('--fx-pdur',Math.max(.25,Math.min(.9,Math.abs(w-old)/60))+'s');
+  if(Math.abs(w-old)>8&&!reduced){el.classList.add('fx-velocity');setTimeout(function(){el.classList.remove('fx-velocity')},650)}
+  el.dataset.fxW=w}})}).observe(document.body,{attributes:true,attributeFilter:['style'],subtree:true});
+/* hold-to-confirm destructive actions */
+function destructive(b){if(!b||b.tagName!=='BUTTON')return false;
+ var oc=b.getAttribute('onclick')||'',tx=b.textContent||'';
+ return /deleteAccount|resetGuestData|deleteChat|deletePost|deleteComment/.test(oc)||/^\s*(🗑️\s*)?(Delete|Reset guest|Erase)/.test(tx)}
+var armed=null,armTimer=null,holdTimer=null,bypass=false;
+function disarm(){if(armed&&armed.isConnected&&armed.dataset.fxHtml!=null)armed.innerHTML=armed.dataset.fxHtml;
+ if(armed)armed.classList.remove('fx-armed','fx-holding');armed=null;clearTimeout(armTimer);clearTimeout(holdTimer)}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('button');
+ if(bypass){bypass=false;return}
+ if(!destructive(b))return;
+ e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+ if(armed!==b){disarm();armed=b;b.dataset.fxHtml=b.innerHTML;b.classList.add('fx-hold','fx-armed');
+  b.innerHTML=b.dataset.fxHtml+' <span>· Hold to confirm</span>';
+  b.setAttribute('aria-label',(b.textContent||'Delete').trim()+' — press and hold to confirm');
+  armTimer=setTimeout(disarm,3500)}},true);
+function startHold(b){if(armed!==b)return;clearTimeout(armTimer);b.classList.add('fx-holding');
+ holdTimer=setTimeout(function(){var oc=window.confirm;window.confirm=function(){return true};bypass=true;
+  try{b.click()}finally{window.confirm=oc}disarm()},900)}
+function endHold(b){if(armed===b){b.classList.remove('fx-holding');clearTimeout(holdTimer);
+ armTimer=setTimeout(disarm,2500)}}
+document.addEventListener('pointerdown',function(e){var b=e.target.closest&&e.target.closest('button');if(b)startHold(b)},true);
+document.addEventListener('pointerup',function(e){var b=e.target.closest&&e.target.closest('button');if(b)endHold(b)},true);
+document.addEventListener('pointercancel',function(){if(armed)endHold(armed)},true);
+document.addEventListener('keydown',function(e){var b=e.target.closest&&e.target.closest('button');
+ if(b&&armed===b&&(e.key==='Enter'||e.key===' ')&&!e.repeat){e.preventDefault();startHold(b)}},true);
+document.addEventListener('keyup',function(e){var b=e.target.closest&&e.target.closest('button');
+ if(b&&armed===b&&(e.key==='Enter'||e.key===' '))endHold(b)},true);
+})();
 </script>
 </body></html>
